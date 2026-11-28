@@ -2,6 +2,19 @@
 
 Dated log, newest first. One entry per real choice, with the reason.
 
+## 2026-11-28 — Slice 139: an OpenAPI description of the hiring API
+
+Agents load tools from OpenAPI, and `/api/v2` had only prose. The document is
+written by hand like v1's (Slice 61), but its limits are read from the code
+(`receipt.LIMITS`, `MAX_BODY_BYTES`, the format names), and the tests check real
+responses against its schemas with a small validator rather than a new
+dependency. The receipt and preflight schemas forbid extra fields, so a new field
+must be documented before it ships. The API catalog gains a second linkset entry
+for `/api/v2`, anchored at a new `GET /api/v2` index (the site's own tests refused an
+anchor nothing served), made in its generator, `tools/build_site_machine.py`; the Flashy
+fence pins only the file's place, not its bytes, so the fence did not move. The v1 entry, its OpenAPI and the FlashyOS section of
+llms.txt are untouched.
+
 ## 2026-11-28 — Slice 138: one unit of work, named by its invoice id
 
 Plan item C-FIN-4. One unit of work is one verified deliverable for one engagement

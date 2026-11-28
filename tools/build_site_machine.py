@@ -66,6 +66,7 @@ def generated_files():
               f"- [OpenAPI 3.1]({BASE}/api/v1/openapi.json): every endpoint, request and response",
               f"- [API index]({BASE}/api/v1): machine-readable list of endpoints and limits",
               f"- [Role catalog]({BASE}/api/v2/catalog): every role you can hire, its limits, how it was tested, and its questions",
+              f"- [OpenAPI 3.1 for hiring]({BASE}/api/v2/openapi.json): /api/v2 (catalog, preflight, hire, budget, receipt), its limits read from the code",
               f"- `POST {BASE}/api/v2/engagements`: hire a role for one problem (access code required; each request is a paid model call). "
               "The response is the role's format (its catalog `delivers_today`): .pptx, .docx or .xlsx, named in the "
               "`X-AnalystOS-Format` header; with `?format=json` it is `output` {format, media_type, filename, base64}. "
@@ -108,7 +109,7 @@ def generated_files():
 
     urls = [f"{BASE}/", f"{BASE}/details.html", f"{BASE}/upload.html", f"{BASE}/hire.html", f"{BASE}/glossary.html",
             f"{BASE}/llms.txt", f"{BASE}/llms-full.txt",
-            f"{BASE}/api/v1/openapi.json"] + [f"{BASE}/docs/{n}" for n, _, _ in GUIDES]
+            f"{BASE}/api/v1/openapi.json", f"{BASE}/api/v2/openapi.json"] + [f"{BASE}/docs/{n}" for n, _, _ in GUIDES]
     out["sitemap.xml"] = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -119,13 +120,18 @@ def generated_files():
     # sitemap, llms.txt and the api-catalog, so they are allowed by a longer (more specific) rule: the
     # longest match wins (RFC 9309), and '$' keeps "/api/v1" from opening everything below it.
     out["robots.txt"] = ("User-agent: *\nAllow: /\n"
-                         "Allow: /api/v1$\nAllow: /api/v1/openapi.json$\nAllow: /api/v2/catalog$\n"
+                         "Allow: /api/v1$\nAllow: /api/v1/openapi.json$\nAllow: /api/v2$\nAllow: /api/v2/catalog$\nAllow: /api/v2/openapi.json$\n"
                          f"Disallow: /api/\n\nSitemap: {BASE}/sitemap.xml\n")
     out[".well-known/api-catalog"] = json.dumps({"linkset": [{
         "anchor": f"{BASE}/api/v1",
         "service-desc": [{"href": f"{BASE}/api/v1/openapi.json", "type": "application/vnd.oai.openapi+json"}],
         "service-doc": [{"href": f"{BASE}/docs/api.md", "type": "text/markdown"}],
         "status": [{"href": f"{BASE}/api/v1", "type": "application/json"}],
+    }, {  # Slice 139: the hiring API
+        "anchor": f"{BASE}/api/v2",
+        "service-desc": [{"href": f"{BASE}/api/v2/openapi.json", "type": "application/vnd.oai.openapi+json"}],
+        "service-doc": [{"href": f"{BASE}/docs/hiring-api.md", "type": "text/markdown"}],
+        "status": [{"href": f"{BASE}/api/v2", "type": "application/json"}],
     }]}, indent=2) + "\n"
     return out
 

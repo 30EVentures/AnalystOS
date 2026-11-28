@@ -6,6 +6,8 @@ through this API.
 
 | Method and path | Auth | What |
 |---|---|---|
+| `GET /api/v2` | none | an index: where everything is, and the limits |
+| `GET /api/v2/openapi.json` | none | this API as OpenAPI 3.1, its limits read from the code |
 | `GET /api/v2/catalog` | none | every role: family, boundary, how it was tested, what it delivers, and the questions it asks |
 | `POST /api/v2/engagements/preflight` | none | the same checks as a hire, with no model call: would it be taken on, and what would it use at most |
 | `POST /api/v2/engagements` | access code (`X-Access-Code`) | hire one role for one problem; answers in one request with the finished file |

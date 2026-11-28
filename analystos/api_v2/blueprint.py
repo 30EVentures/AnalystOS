@@ -1,5 +1,7 @@
 """``/api/v2``: the catalog, and hiring a role for one engagement (Slice 118).
 
+- ``GET  /api/v2`` public: an index of these endpoints and the limits (Slice 139).
+- ``GET  /api/v2/openapi.json`` public: this API as OpenAPI 3.1 (Slice 139).
 - ``GET  /api/v2/catalog``     public. Every role: its family, boundary, how it was
   tested (``eval.method``), pricing, what it delivers today, and the scoping
   questions it will ask. People and agents read the same document.
@@ -27,6 +29,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, Response, jsonify, request
 
 from analystos.api_v2 import receipt as receipts
+from analystos.api_v2.openapi import build_openapi
 from analystos.catalog import load_catalog
 from analystos.l3 import engagement as eng
 from analystos.l4.deck import spec_digest
@@ -68,6 +71,34 @@ def _failed(status, code, message, record, budget, meter, **extra):
 
 def questions_for_role(role_id, catalog, scoping):
     return eng.questions_for([role_id], catalog, scoping)
+
+
+@bp.get("")
+def index():
+    """A machine-readable index of /api/v2 (Slice 139): where everything is, and the limits."""
+    if _rate_limit and (limited := _rate_limit()):
+        return limited
+    return jsonify({
+        "api": "analystos", "version": "2",
+        "openapi": "/api/v2/openapi.json", "guide": "/docs/hiring-api.md",
+        "endpoints": [
+            {"method": "GET", "path": "/api/v2", "auth": "none"},
+            {"method": "GET", "path": "/api/v2/catalog", "auth": "none"},
+            {"method": "POST", "path": "/api/v2/engagements/preflight", "auth": "none", "model_calls": 0},
+            {"method": "POST", "path": "/api/v2/engagements", "auth": "X-Access-Code"},
+            {"method": "GET", "path": "/api/v2/openapi.json", "auth": "none"}],
+        "limits": {"max_body_bytes": MAX_BODY_BYTES, "budget": receipts.LIMITS},
+        "pricing": "Price: to be determined. No price has been set for any role, and nothing is charged through this API.",
+    })
+
+
+@bp.get("/openapi")  # the path a Vercel rewrite of /openapi.json lands on (vercel.json)
+@bp.get("/openapi.json")
+def openapi():
+    """The OpenAPI 3.1 description of /api/v2 (Slice 139). Public; rate limited like the catalog."""
+    if _rate_limit and (limited := _rate_limit()):
+        return limited
+    return jsonify(build_openapi(MAX_BODY_BYTES))
 
 
 @bp.get("/catalog")

@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-11-28T22:20:44.678Z",
+  "generated": "2026-11-28T22:52:05.430Z",
   "entries": [
+    {
+      "id": "ship/analystos/21b3909e13d1",
+      "repo": "repo/analystos",
+      "at": "2026-11-28T17:51:58-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #116 from 30EVentures/slice-136-record-deploy-order",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-11-28",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 136: the record refresh always deploys last",
+      "refs": {
+        "commit": "21b3909e13d10635fab2675668d67734ee508261",
+        "pr": "https://github.com/30EVentures/analystos/pull/116"
+      },
+      "digest": "b520752c214176a36b0d841f071558b03054964a735739801c1b1c45bdc89006"
+    },
     {
       "id": "ship/analystos/3947d1f12da3",
       "repo": "repo/analystos",

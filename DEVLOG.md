@@ -5,6 +5,7 @@ _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconc
 
 ## 2026-11-28
 
+- Merge pull request #116 from 30EVentures/slice-136-record-deploy-order ([`21b3909e13d1`](https://github.com/30EVentures/analystos/commit/21b3909e13d10635fab2675668d67734ee508261))
 - Merge pull request #115 from 30EVentures/slice-135-preflight ([`3947d1f12da3`](https://github.com/30EVentures/analystos/commit/3947d1f12da329d0167a2999a27d6b5815f32a11))
 
 ## 2026-11-26

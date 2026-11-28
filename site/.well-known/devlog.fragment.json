@@ -2,8 +2,15 @@
   "devlog": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-11-28T22:20:44.678Z",
+  "generated": "2026-11-28T22:52:05.431Z",
   "entries": [
+    {
+      "id": "devlog/analystos/21b3909e13d1",
+      "at": "2026-11-28T17:51:58-05:00",
+      "summary": "Merge pull request #116 from 30EVentures/slice-136-record-deploy-order",
+      "commitSha": "21b3909e13d10635fab2675668d67734ee508261",
+      "ref": "https://github.com/30EVentures/analystos/commit/21b3909e13d10635fab2675668d67734ee508261"
+    },
     {
       "id": "devlog/analystos/3947d1f12da3",
       "at": "2026-11-28T17:20:36-05:00",

@@ -3,19 +3,38 @@ every engagement taken on gets.
 
 No money is involved. No price has been set for any role, so a receipt records
 ``pricing: "tbd"`` and ``charged_cents: 0``, and meters work in model calls and
-tokens. Receipts are not signed yet (``signed: false``): a verifier must not treat
-one as attested by AnalystOS until a published key signs them.
+tokens. A delivered receipt names its unit of work by ``invoice_id`` (Slice 138).
+Receipts are not signed yet (``signed: false``): a verifier must not treat one as
+attested by AnalystOS until a published key signs them.
 """
 
 import base64
 import hashlib
 import json
+import re
 
 from analystos.packs import consulting
 
 FORMAT = "analystos-receipt/1"
+_ENGAGEMENT_ID = re.compile(r"[0-9a-f]{32}")
+_ROLE_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 LIMITS = {"max_model_calls": consulting.MAX_MODEL_CALLS, "max_output_tokens_per_call": consulting.MAX_TOKENS}
 OUTCOMES = ("delivered", "not_verified", "unavailable")
+
+
+UNIT_OF_WORK = ("One unit of work is one verified deliverable, in the role's format, for one engagement with one "
+                "role. Each delivered unit is named by its invoice id, engagement:<engagement id>:<role id>, which "
+                "is derived from the engagement and never from a clock, so a payer can refuse to pay the same id "
+                "twice. No price is set and nothing is invoiced today.")
+
+
+def invoice_id(engagement_id, role_id):
+    """The name of one delivered unit of work (Slice 138, plan item C-FIN-4)."""
+    if not isinstance(engagement_id, str) or not _ENGAGEMENT_ID.fullmatch(engagement_id):
+        raise ValueError("an invoice id needs an engagement id of 32 lowercase hex characters")
+    if not isinstance(role_id, str) or not _ROLE_ID.fullmatch(role_id):
+        raise ValueError("an invoice id needs a role id of lowercase words joined by hyphens")
+    return f"engagement:{engagement_id}:{role_id}"
 
 
 def parse_budget(raw):
@@ -66,11 +85,13 @@ def header_value(receipt):
     return base64.urlsafe_b64encode(canonical(receipt)).decode("ascii").rstrip("=")
 
 
-def build(engagement, outcome, budget, meter, finished, spec_sha256=None, output=None, fmt=None):
+def build(engagement, outcome, budget, meter, finished, spec_sha256=None, output=None, fmt=None, role=None):
     if outcome not in OUTCOMES:
         raise ValueError(f"unknown outcome {outcome!r}")
     if (outcome == "delivered") != (output is not None):
         raise ValueError("a receipt names an output exactly when the work was delivered")
+    if (outcome == "delivered") != (role is not None):
+        raise ValueError("a receipt names the delivered role exactly when the work was delivered")
     return {
         "format": FORMAT,
         "engagement_id": engagement["id"],
@@ -85,6 +106,7 @@ def build(engagement, outcome, budget, meter, finished, spec_sha256=None, output
         "output": None if output is None else {
             "format": fmt["name"], "media_type": fmt["media_type"],
             "bytes": len(output), "sha256": hashlib.sha256(output).hexdigest()},
+        "invoice_id": invoice_id(engagement["id"], role) if role is not None else None,
         "pricing": "tbd",
         "charged_cents": 0,
         "signed": False,

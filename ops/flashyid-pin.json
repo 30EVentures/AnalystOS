@@ -1,0 +1,14 @@
+{
+  "issuer": "https://id.flashyid.com",
+  "jwks_uri": "https://id.flashyid.com/jwks",
+  "kid": "2c494ed7-056c-4988-920e-cd5aaaa5ee44",
+  "thumbprint": "Lr62jQoqGVTp_zZbp2sakPf_l3aX6xBE3YBCxnMdwIg",
+  "pinned": "2026-11-28",
+  "how": "Trust on first use: on 2026-11-28 flashyID published exactly these keys, and the first one signed its revocation feed. The canary fails if any key is added, removed or changed. Re-pin only after checking the change with Flashy through a second channel.",
+  "keys": [
+    {
+      "kid": "2c494ed7-056c-4988-920e-cd5aaaa5ee44",
+      "thumbprint": "Lr62jQoqGVTp_zZbp2sakPf_l3aX6xBE3YBCxnMdwIg"
+    }
+  ]
+}

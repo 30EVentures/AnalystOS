@@ -67,6 +67,26 @@
    "moved": [
     "file changed: .github/workflows/record.yml"
    ]
+  },
+  {
+   "date": "2026-11-28",
+   "reason": "Slice 137 (Flashy plan C-ID-8): verify flashyID's JWS (EdDSA only, key by kid, canonical base64url) from its discovery and JWKS in analystos/identity/flashyid.py; pin its signing key (trust on first use, 28 Nov 2026) in ops/flashyid-pin.json; a read-only nightly workflow, .github/workflows/flashyid-canary.yml, fails when the key, the key set or the signature changes; captured documents in fixtures/flashyid as a test vector. The fence gains the workflow, analystos/identity and fixtures/flashyid. Owner's request of 2026-11-28 to start the 30E-side items that need nobody else.",
+   "moved": [
+    "file changed: .github/workflows/flashyid-canary.yml",
+    "file changed: tools/flashy_freeze.py",
+    "directory not pinned: analystos/identity/",
+    "directory not pinned: fixtures/flashyid/",
+    "file added inside a fenced directory: ops/flashyid-pin.json"
+   ]
+  },
+  {
+   "date": "2026-11-28",
+   "reason": "Slice 137 review fixes (C-ID-8): pin flashyID's whole key set, not only the signing key; refuse other token types, extra audiences, a mismatched azp, a missing nonce, an old auth_time and an old feed copy; refuse hostile input without crashing; a TLS failure names its reason; the workflow checkout keeps no credentials.",
+   "moved": [
+    "file changed: .github/workflows/flashyid-canary.yml",
+    "file changed: analystos/identity/flashyid.py",
+    "file changed: ops/flashyid-pin.json"
+   ]
   }
  ],
  "files": {
@@ -76,6 +96,7 @@
   ".checkpoint/config.json": "6a9d24018f51c83ae474221ea16745580b14aec4d53bfb463a46eca3668592a5",
   "tools/emit_record.mjs": "c4815f687802dd799a724020d8ed2d6e0fa2a4a40c1bcafad6685f3e000fc56d",
   ".github/workflows/record.yml": "4803856d5c9baa3cc159408686b99739ed683c8887f120c0efe65af4e4618505",
+  ".github/workflows/flashyid-canary.yml": "5676b626724a1095a4d64d0042ab4a593be087a755b1ddc4de287b5da7b2d40c",
   "solwayholdings.aao.json": "f85915cfa9ffb8c4f83ba35b54fda8a389a05dd23f6107930689967c3dd95349",
   "site/.well-known/flashyos.json": "b47cea76a39ef50c70e3d41cbadf2c12fcda877510d6b8ecf396c1fcd2b5af6f",
   "site/.well-known/flashyos-charter.json": "53a6e57a66c2bbbbbcf6be48cd86aae978ab8142e8b62385375a134231392dfe",
@@ -97,7 +118,7 @@
   "tools/build_jwks.py": "50cc7a9be51e91818e74484dfdb9c257e1bd80f96ac5cdc3df996c848716c260",
   "tools/aao_differential.py": "01dcbc8fec2181515beebdffc0b1b87b4ec38538bdc526e4cd877c2500f293a3",
   "tools/seal_facts_check.mjs": "de188998ed65eb113f4a395f3fa92a26c76b2f1cc1ad9e19e5653970de6b1277",
-  "tools/flashy_freeze.py": "4183830cf7bb36fdbc530f4a98a06e83cc3e4b008541c1f7d2be5c6e579ab362",
+  "tools/flashy_freeze.py": "ebad3013bbbf4459dac9292d5ddf75b4015aa4ee085e17f8ddc3f0b1fdb0df07",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "45ab7af937e46b9a01040f2f55213e9e476e4b6e19e99030189708b282dedbaf",
   "docs/seal.md": "ebbf8df7d6a8880815bc757012bb3e8efd0694a1070186f58ee70ef20c622731",
@@ -114,6 +135,15 @@
    "analystos/aao/aao.schema.json": "99f520bb9244e83a7ef7eb5e505ad4f3b999b7a3fd9d0519a54e8274c748df69",
    "analystos/aao/kit.py": "a58688b24cceab5545c4ccc3cb957ae23eff480ea735485f8c34d9b86585f7cb",
    "analystos/aao/validate.py": "e704e133ed7ca97a55eb159f80fa2796d706f454f626d99fc5419ca482139111"
+  },
+  "analystos/identity": {
+   "analystos/identity/__init__.py": "492309f768b285e7c398fa08df56c7df78e0afd8125231165ecb003119df9972",
+   "analystos/identity/flashyid.py": "86b8e6fa83420a150c276a82abadbf69f4a75341f6563e339f8ba62d5f893537"
+  },
+  "fixtures/flashyid": {
+   "fixtures/flashyid/jwks.json": "e733aaaef2aec33e24f74dbe84f0e2d25787944d2c916d305cd1f2993c865dc9",
+   "fixtures/flashyid/openid-configuration.json": "b8984b6e3d759f108eebaacbae9181438eae8ee6c3a78804d959f4aa38b34f95",
+   "fixtures/flashyid/revocations.jws": "fc96b76c796710e71c1d584868e2c488b5df5da38c3b0386a03c36f16a449c69"
   },
   "conformance": {
    "conformance/flashyos-aao-0.1.json": "9bf33dc5e74d4dd5dbbc4e1f8216940b3ffaffb509be52ff11bc8ee92b97f1da",
@@ -145,6 +175,7 @@
    "ops/README.md": "7c017fe14be09c7bf8c2283ee68a026e2ab5746eb37878f7d5f531fb0a6bda4f",
    "ops/flashy_decide.py": "062a917204f03321b70744c3df8c5ffb64d746d3a047c76aca5a0ce17f9756b0",
    "ops/flashy_declare.py": "b8d220326f07e558699247423d0888ec69641d031d423d46fe7bae32f17ed1bb",
+   "ops/flashyid-pin.json": "93a3e4d4cbd1c4b21d38e663632ddd591a31bbf1dd5c669a6edd06e76b5245f7",
    "ops/mesh_ids.py": "8bab6c37b71f926672bd223f002b8ef1d60d1e70f2dd4fbd95f6ddb8b4f92d8c"
   },
   "tools/flashyos-check": {
@@ -188,6 +219,7 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "2290f0f5447da5f6ef4123e5b3cc5f22445c16f28bb5298a20af12c56412ca00",
     "e25cbef6995b1c13bc776a8514ed4526ee7daca7bb0559be3077da629b976c1a",
     "255fe03c81c22f4c0bc8a4d88da5d345dd41aa941be470ffb6e1bb5c690b7ca0",
     "d0e24cedf3fbbe63a4e5624bf26323f6ea821b9d9a486d93e32fbc1f9516d09a",
@@ -244,6 +276,7 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "dc07761805e4e64306004b54f48e784508ed008a877b8432e331915626d0c249",
     "b30c45ef6344558b8323f2a0cf18f44036479ec10ad8bc2c029d9499cbddc6fc",
     "01c2ca8bb48360fe9294d91bc22945c555b7d4ef1f0b7dcc4542ca7fb1b4b859",
     "00bec3219d74c16cd5c3eb0836ec0753e42e26b779631a5c95448081d025588f",

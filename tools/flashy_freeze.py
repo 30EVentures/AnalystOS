@@ -40,6 +40,7 @@ EXACT_FILES = (
     ".checkpoint/config.json",
     "tools/emit_record.mjs",
     ".github/workflows/record.yml",
+    ".github/workflows/flashyid-canary.yml",  # Slice 137: the nightly flashyID key canary
     "solwayholdings.aao.json",
     "site/.well-known/flashyos.json",
     "site/.well-known/flashyos-charter.json",
@@ -75,6 +76,8 @@ EXACT_FILES = (
 # Directories frozen whole: every file's bytes, and the set of files (a new file is drift).
 EXACT_DIRS = (
     "analystos/aao",
+    "analystos/identity",  # Slice 137: verifying what flashyID signs
+    "fixtures/flashyid",  # Slice 137: flashyID documents captured as a test vector
     "conformance",
     "drafts",
     "findings",

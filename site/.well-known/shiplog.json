@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-11-28T23:16:25.052Z",
+  "generated": "2026-11-28T23:54:28.331Z",
   "entries": [
+    {
+      "id": "ship/analystos/138dea335a7e",
+      "repo": "repo/analystos",
+      "at": "2026-11-28T18:54:21-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #118 from 30EVentures/slice-139-v2-openapi",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-11-28",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 139: OpenAPI 3.1 for the hiring API, and a /api/v2 index",
+      "refs": {
+        "commit": "138dea335a7e8fabbf1266443529cd3527ffc109",
+        "pr": "https://github.com/30EVentures/analystos/pull/118"
+      },
+      "digest": "bb8bdd43f5c2428b86a63beb04d6ad63ebd4475064100e9960c887078f6a91f8"
+    },
     {
       "id": "ship/analystos/6dbe2816eea8",
       "repo": "repo/analystos",

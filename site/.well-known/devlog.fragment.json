@@ -2,8 +2,15 @@
   "devlog": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-11-28T23:16:25.053Z",
+  "generated": "2026-11-28T23:54:28.331Z",
   "entries": [
+    {
+      "id": "devlog/analystos/138dea335a7e",
+      "at": "2026-11-28T18:54:21-05:00",
+      "summary": "Merge pull request #118 from 30EVentures/slice-139-v2-openapi",
+      "commitSha": "138dea335a7e8fabbf1266443529cd3527ffc109",
+      "ref": "https://github.com/30EVentures/analystos/commit/138dea335a7e8fabbf1266443529cd3527ffc109"
+    },
     {
       "id": "devlog/analystos/6dbe2816eea8",
       "at": "2026-11-28T18:16:16-05:00",

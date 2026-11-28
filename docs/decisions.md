@@ -2,6 +2,19 @@
 
 Dated log, newest first. One entry per real choice, with the reason.
 
+## 2026-11-28 — Slice 138: one unit of work, named by its invoice id
+
+Plan item C-FIN-4. One unit of work is one verified deliverable for one engagement
+with one role, named `engagement:<engagement id>:<role id>`, carried in delivered
+receipts and stated in the catalog. The id comes from the engagement and never
+from a clock (the plan's rule), so one unit can be invoiced at most once; the
+engagement id is already 32 random hex characters, so two hires never share one.
+A receipt that delivered nothing carries `null`: there is nothing to invoice. No
+price is set. Two limits are stated rather than hidden: receipts are unsigned
+(signing waits on the owner's one-key-per-purpose decision), and a retried
+request is a new engagement, so the guide tells callers to keep the first
+receipt until an idempotency key exists.
+
 ## 2026-11-28 — Slice 137: verify flashyID from Python; a nightly canary on its key
 
 Plan item C-ID-8, started at the owner's request (28 Nov) as one of the 30E-side

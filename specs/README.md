@@ -149,3 +149,4 @@ spec folder must appear below, and every slice without one must be marked.
 | 135 | preflight: check a hire before spending anything | [spec](slice-135/spec.md) |
 | 136 | the record refresh always deploys last | [spec](slice-136/spec.md) |
 | 137 | verify flashyID from Python, and a nightly canary on its keys | [spec](slice-137/spec.md) |
+| 138 | one unit of work, and the invoice id that names it | [spec](slice-138/spec.md) |

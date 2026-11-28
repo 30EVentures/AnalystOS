@@ -111,6 +111,7 @@ no model call could be made (then `model_calls` is 0):
             "calls": [{"input_tokens": 5012, "output_tokens": 3120, "stop_reason": "tool_use"}]},
   "spec_sha256": "...",
   "output": {"format": "deck", "media_type": "...", "bytes": 48213, "sha256": "..."},
+  "invoice_id": "engagement:<engagement id>:management-consulting-analyst",
   "pricing": "tbd", "charged_cents": 0, "signed": false
 }
 ```
@@ -132,9 +133,29 @@ no model call could be made (then `model_calls` is 0):
 - `receipt_sha256` is the sha256 of the canonical JSON: keys sorted, separators
   `,` and `:`, UTF-8, with non-ASCII characters written as themselves (not
   `\u` escapes).
+- `invoice_id` names the unit of work this receipt delivered (see below); it is
+  `null` when nothing was delivered.
 - **Receipts are not signed yet** (`signed: false`). A receipt is a record of what
   this server says it did, not an attestation a stranger can check. Signing waits
   for a published key; until then, do not treat one as proof.
+
+## Unit of work
+
+One unit of work is one verified deliverable, in the role's format, for one
+engagement with one role. Its name is its invoice id,
+`engagement:<engagement id>:<role id>`, carried in the delivered receipt. The id
+is derived from the engagement, never from a clock, so one unit can be invoiced
+at most once, and two hires never share one. No price is set for any unit, and
+nothing is invoiced or charged through this API today.
+
+Two things are not true yet:
+
+- A payer cannot yet verify a unit offline under a key it pinned: receipts are
+  unsigned. Until they are signed, the receipt binds the delivered file
+  (`output.sha256`) to the invoice id only on this server's word.
+- A retried request is a new engagement, with a new engagement id and so a new
+  invoice id. Keep the first receipt; a caller-supplied idempotency key does not
+  exist yet.
 
 ## Errors
 

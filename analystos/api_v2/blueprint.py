@@ -88,6 +88,7 @@ def catalog():
     return jsonify({
         "format": "analystos-v2-catalog/1",
         "pricing": "Price: to be determined. No price has been set for any role, and nothing is charged through this API.",
+        "unit_of_work": receipts.UNIT_OF_WORK,
         "testing": "tested = 'mock': checked on a worked example written for this role, in development, with no "
                    "model call; 'mock-family': checked the same way on a worked example written for another role "
                    "in the same family; 'live': checked with the production model.",
@@ -222,7 +223,8 @@ def create_engagement():
                        + message[:300], accepted, budget, meter)
 
     digest = spec_digest(spec)
-    receipt = receipts.build(accepted, "delivered", budget, meter, _now(), spec_sha256=digest, output=data, fmt=fmt)
+    receipt = receipts.build(accepted, "delivered", budget, meter, _now(), spec_sha256=digest, output=data, fmt=fmt,
+                             role=spec["role"])
     filename = f'analystos-{spec["role"]}-{accepted["id"][:8]}.{fmt["extension"]}'
     if request.args.get("format") == "json":
         body = {"engagement": accepted, "spec": spec, "spec_sha256": digest,

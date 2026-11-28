@@ -34,19 +34,19 @@ if flashyID changed its signing key.
 
 ## Done when
 
-- [ ] Tokens are refused with a named reason for: `alg` none, HS256, RS256, an
+- [x] Tokens are refused with a named reason for: `alg` none, HS256, RS256, an
   unknown `kid`, a key that is not Ed25519, a `crit` header, a tampered payload or
   signature, malformed base64 or JSON, a wrong issuer, a wrong audience, an
   expired token, a token not yet valid, several audiences without a matching
   `azp`.
-- [ ] A valid ID token signed by a test key verifies, and its claims come back.
-- [ ] The real feed and keys captured on 28 Nov (`fixtures/flashyid/`) verify
+- [x] A valid ID token signed by a test key verifies, and its claims come back.
+- [x] The real feed and keys captured on 28 Nov (`fixtures/flashyid/`) verify
   offline, as a test vector; one changed byte fails.
-- [ ] The canary passes against the captured documents, and fails with a named
+- [x] The canary passes against the captured documents, and fails with a named
   reason when the key, the kid, the issuer or the signature differs, when a fetch
   redirects, or when the issuer is unreachable.
-- [ ] The workflow runs the canary with read-only permissions.
-- [ ] `python3 -m unittest discover -s tests` OK; refresh, samples, studio chrome,
+- [x] The workflow runs the canary with read-only permissions.
+- [x] `python3 -m unittest discover -s tests` OK; refresh, samples, studio chrome,
   site machine and the Flashy fence checks clean.
 
 ## Not in this slice

@@ -1,0 +1,8 @@
+{
+  "issuer": "https://id.flashyid.com",
+  "jwks_uri": "https://id.flashyid.com/jwks",
+  "kid": "2c494ed7-056c-4988-920e-cd5aaaa5ee44",
+  "thumbprint": "Lr62jQoqGVTp_zZbp2sakPf_l3aX6xBE3YBCxnMdwIg",
+  "pinned": "2026-11-28",
+  "how": "Trust on first use: the key that signed flashyID's revocation feed when this pin was written. Re-pin only after checking a new key with Flashy through a second channel."
+}

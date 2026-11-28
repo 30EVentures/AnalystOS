@@ -1,0 +1,30 @@
+# Nightly check of flashyID's signing key (Slice 137, plan item C-ID-8).
+#
+# Fetches flashyID's discovery document, its JWKS and its signed revocation feed,
+# verifies the feed's EdDSA signature, and compares the signing key with the pin in
+# ops/flashyid-pin.json. A failed run is the alarm: a new key, a moved key set, a
+# bad signature, a redirect or an unreachable issuer. It only reads; it holds no
+# secret, writes nothing and commits nothing.
+name: flashyid-canary
+
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the one library the check needs (pinned as in requirements.txt)
+        run: python3 -m pip install "$(grep '^cryptography==' requirements.txt)"
+      - name: Verify flashyID's feed under the pinned key
+        run: python3 -m analystos.identity.flashyid canary

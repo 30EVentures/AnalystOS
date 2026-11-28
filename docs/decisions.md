@@ -2,6 +2,22 @@
 
 Dated log, newest first. One entry per real choice, with the reason.
 
+## 2026-11-28 — Slice 137: verify flashyID from Python; a nightly canary on its key
+
+Plan item C-ID-8, started at the owner's request (28 Nov) as one of the 30E-side
+items that need nobody else. `analystos/identity/flashyid.py` checks flashyID's
+compact JWS against its published JWKS with `cryptography` (already pinned since
+Slice 16; no new dependency): EdDSA only, key by `kid`, Ed25519 only, no `crit`,
+then the ID-token claims or the `revocation/1` feed's shape. It refuses rather
+than defaults, and a redirect is refused like a bad signature, because a moved
+key set is exactly what a canary exists to notice. The pin in
+`ops/flashyid-pin.json` is trust on first use: the key that signed the feed on
+28 Nov, identified by kid and RFC 7638 thumbprint. A pass therefore proves the
+key did not change, not that it is Flashy's; re-pinning needs a second channel.
+Revocation entries are counted, not interpreted, because their shape is not
+published yet (the feed is empty). The workflow only reads: no secrets, no
+writes, no commits, so it cannot race the record workflow's deploys.
+
 ## 2026-11-26 — Slice 135: preflight, a free check before a hire
 
 An agent preparing a hire had to send the real request to learn that an answer

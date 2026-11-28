@@ -3,6 +3,10 @@
 _This is the changelog. "Devlog" and "changelog" name the same document here —_
 _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconciling._
 
+## 2026-11-28
+
+- Merge pull request #115 from 30EVentures/slice-135-preflight ([`3947d1f12da3`](https://github.com/30EVentures/analystos/commit/3947d1f12da329d0167a2999a27d6b5815f32a11))
+
 ## 2026-11-26
 
 - Merge pull request #114 from 30EVentures/slice-134-record-ci ([`a2e32e32492b`](https://github.com/30EVentures/analystos/commit/a2e32e32492b8c0d68e16aa287bd5ab1705c2053))

@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-11-26T22:26:46.774Z",
+  "generated": "2026-11-28T22:20:44.678Z",
   "entries": [
+    {
+      "id": "ship/analystos/3947d1f12da3",
+      "repo": "repo/analystos",
+      "at": "2026-11-28T17:20:36-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #115 from 30EVentures/slice-135-preflight",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-11-28",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 135: preflight - check a hire for free before sending it",
+      "refs": {
+        "commit": "3947d1f12da329d0167a2999a27d6b5815f32a11",
+        "pr": "https://github.com/30EVentures/analystos/pull/115"
+      },
+      "digest": "4005db6c47dadf1ce2f4ac6d4113865f151f1b8b1c6b4dd97132ee08e42e9457"
+    },
     {
       "id": "ship/analystos/a2e32e32492b",
       "repo": "repo/analystos",

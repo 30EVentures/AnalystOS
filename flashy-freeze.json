@@ -78,6 +78,15 @@
     "directory not pinned: fixtures/flashyid/",
     "file added inside a fenced directory: ops/flashyid-pin.json"
    ]
+  },
+  {
+   "date": "2026-11-28",
+   "reason": "Slice 137 review fixes (C-ID-8): pin flashyID's whole key set, not only the signing key; refuse other token types, extra audiences, a mismatched azp, a missing nonce, an old auth_time and an old feed copy; refuse hostile input without crashing; a TLS failure names its reason; the workflow checkout keeps no credentials.",
+   "moved": [
+    "file changed: .github/workflows/flashyid-canary.yml",
+    "file changed: analystos/identity/flashyid.py",
+    "file changed: ops/flashyid-pin.json"
+   ]
   }
  ],
  "files": {
@@ -87,7 +96,7 @@
   ".checkpoint/config.json": "6a9d24018f51c83ae474221ea16745580b14aec4d53bfb463a46eca3668592a5",
   "tools/emit_record.mjs": "c4815f687802dd799a724020d8ed2d6e0fa2a4a40c1bcafad6685f3e000fc56d",
   ".github/workflows/record.yml": "4803856d5c9baa3cc159408686b99739ed683c8887f120c0efe65af4e4618505",
-  ".github/workflows/flashyid-canary.yml": "3cf6038567577d34697a467268850ebb37866846642e1df9d933456d186e6a07",
+  ".github/workflows/flashyid-canary.yml": "5676b626724a1095a4d64d0042ab4a593be087a755b1ddc4de287b5da7b2d40c",
   "solwayholdings.aao.json": "f85915cfa9ffb8c4f83ba35b54fda8a389a05dd23f6107930689967c3dd95349",
   "site/.well-known/flashyos.json": "b47cea76a39ef50c70e3d41cbadf2c12fcda877510d6b8ecf396c1fcd2b5af6f",
   "site/.well-known/flashyos-charter.json": "53a6e57a66c2bbbbbcf6be48cd86aae978ab8142e8b62385375a134231392dfe",
@@ -129,7 +138,7 @@
   },
   "analystos/identity": {
    "analystos/identity/__init__.py": "492309f768b285e7c398fa08df56c7df78e0afd8125231165ecb003119df9972",
-   "analystos/identity/flashyid.py": "7fdea19e5834cd1e5ec8fcaeb763809155d7bf410db576249b5248c5d77a7bb6"
+   "analystos/identity/flashyid.py": "86b8e6fa83420a150c276a82abadbf69f4a75341f6563e339f8ba62d5f893537"
   },
   "fixtures/flashyid": {
    "fixtures/flashyid/jwks.json": "e733aaaef2aec33e24f74dbe84f0e2d25787944d2c916d305cd1f2993c865dc9",
@@ -166,7 +175,7 @@
    "ops/README.md": "7c017fe14be09c7bf8c2283ee68a026e2ab5746eb37878f7d5f531fb0a6bda4f",
    "ops/flashy_decide.py": "062a917204f03321b70744c3df8c5ffb64d746d3a047c76aca5a0ce17f9756b0",
    "ops/flashy_declare.py": "b8d220326f07e558699247423d0888ec69641d031d423d46fe7bae32f17ed1bb",
-   "ops/flashyid-pin.json": "7e2864f99925626dbba3661e2bdeb05edd2c1e3c18888d2d4b7719063a08b9bc",
+   "ops/flashyid-pin.json": "93a3e4d4cbd1c4b21d38e663632ddd591a31bbf1dd5c669a6edd06e76b5245f7",
    "ops/mesh_ids.py": "8bab6c37b71f926672bd223f002b8ef1d60d1e70f2dd4fbd95f6ddb8b4f92d8c"
   },
   "tools/flashyos-check": {

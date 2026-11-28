@@ -109,16 +109,53 @@ class JwsTest(unittest.TestCase):
         self.refused(self.s.sign(claims(iss="https://evil.example")), "issuer")
         self.refused(self.s.sign(claims(aud="someone-else")), "not for audience")
         self.refused(self.s.sign(claims(aud=None)), "no audience")
-        self.refused(self.s.sign(claims(aud=["analystos", "other"])), "azp")
-        f.verify_id_token(self.s.sign(claims(aud=["analystos", "other"], azp="analystos")), self.jwks,
+        self.refused(self.s.sign(claims(aud=["analystos", "other"], azp="analystos")), "besides this one")
+        self.refused(self.s.sign(claims(aud=["analystos", ""])), "besides this one")
+        self.refused(self.s.sign(claims(azp="evil-client")), "issued to")
+        f.verify_id_token(self.s.sign(claims(aud=["analystos"], azp="analystos")), self.jwks,
                           issuer=ISSUER, audience="analystos", now=NOW)
         self.refused(self.s.sign(claims(sub=None)), "subject")
         self.refused(self.s.sign(claims(exp=NOW - 61)), "expired")
         self.refused(self.s.sign(claims(exp=None)), "exp")
-        self.refused(self.s.sign(claims(exp=True)), "exp")
+        self.refused(self.s.sign(claims(exp=True)), "whole-number exp")
+        self.refused(self.s.sign(claims(exp=str(NOW + 300))), "whole-number exp")
+        self.refused(self.s.sign(claims(iat=float(NOW))), "whole-number iat")
         self.refused(self.s.sign(claims(iat=NOW + 120)), "future")
         self.refused(self.s.sign(claims(nbf=NOW + 120)), "not valid yet")
         f.verify_id_token(self.s.sign(claims(exp=NOW - 30)), self.jwks, issuer=ISSUER, audience="analystos", now=NOW)
+
+    def test_nonce_and_max_age_are_checked_when_the_caller_asks(self):
+        token = self.s.sign(claims(nonce="n-123", auth_time=NOW - 100))
+        f.verify_id_token(token, self.jwks, issuer=ISSUER, audience="analystos", nonce="n-123", max_age=600, now=NOW)
+        self.refused(token, "nonce", nonce="n-999")
+        self.refused(self.s.sign(claims()), "nonce", nonce="n-123")
+        self.refused(token, "older than max_age", max_age=10)
+        self.refused(self.s.sign(claims()), "auth_time", max_age=600)
+
+    def test_other_token_types_are_not_id_tokens(self):
+        for typ in ("at+jwt", "logout+jwt", "JOSE"):
+            with self.subTest(typ=typ):
+                self.refused(self.s.sign(claims(), header={"alg": "EdDSA", "kid": self.s.kid, "typ": typ}), "not an ID token")
+        self.refused(self.s.sign(claims(events={"http://schemas.openid.net/event/backchannel-logout": {}})), "events")
+        f.verify_id_token(self.s.sign(claims(), header={"alg": "EdDSA", "kid": self.s.kid, "typ": "JWT"}),
+                          self.jwks, issuer=ISSUER, audience="analystos", now=NOW)
+
+    def test_hostile_input_is_refused_not_crashed_on(self):
+        deep = b64(("[" * 100_000 + "]" * 100_000).encode())
+        huge = b64(('{"alg":"EdDSA","kid":"test-key","x":' + "9" * 5000 + "}").encode())
+        for token, reason in ((f"{deep}.{enc(claims())}.AA", "longer than"),
+                              (f"{huge}.{enc(claims())}.AA", "not JSON"),
+                              ("a" * 70_000, "longer than")):
+            with self.subTest(reason=reason):
+                self.refused(token, reason)
+        nested = b64(("[" * 20_000 + "]" * 20_000).encode())  # under the length cap, deep enough to recurse
+        self.refused(f"{nested}.{enc(claims())}.AA", "JSON")
+
+    def test_leeway_is_bounded(self):
+        for bad in (-1, 301, 1.5, True):
+            with self.subTest(leeway=bad), self.assertRaises(ValueError):
+                f.verify_id_token(self.s.sign(claims()), self.jwks, issuer=ISSUER, audience="analystos", now=NOW,
+                                  leeway=bad)
 
 
 class RealFeedTest(unittest.TestCase):
@@ -127,6 +164,11 @@ class RealFeedTest(unittest.TestCase):
     def test_the_captured_feed_verifies_offline(self):
         feed = f.verify_revocation_feed(REAL_FEED, REAL_JWKS, issuer=ISSUER, now=NOW)
         self.assertEqual((feed["typ"], feed["head"], feed["entries"]), ("revocation/1", 0, []))
+
+    def test_an_old_copy_of_the_feed_is_refused(self):
+        with self.assertRaisesRegex(f.Refused, "old copy"):
+            f.verify_revocation_feed(REAL_FEED, REAL_JWKS, issuer=ISSUER, now=NOW + 365 * 86400)
+        f.verify_revocation_feed(REAL_FEED, REAL_JWKS, issuer=ISSUER, max_age=None, now=NOW + 365 * 86400)
 
     def test_one_changed_byte_fails(self):
         head, body, sig = REAL_FEED.split(".")
@@ -141,7 +183,9 @@ class RealFeedTest(unittest.TestCase):
         f.verify_revocation_feed(s.sign(good), jwks, issuer=ISSUER, now=NOW)
         for change, reason in (({"typ": "revocation/2"}, "revocation/1"), ({"iss": "https://x"}, "issuer"),
                                ({"head": -1}, "head"), ({"head": "1"}, "head"), ({"entries": {}}, "entries"),
-                               ({"head": 0}, "more entries"), ({"iat": NOW + 600}, "future")):
+                               ({"head": 0}, "more entries"), ({"iat": NOW + 600}, "future"),
+                               ({"v": "revocation/0"}, "revocation/1"), ({"iat": NOW - 7200}, "old copy"),
+                               ({"iat": 0}, "old copy")):
             with self.subTest(change=change), self.assertRaisesRegex(f.Refused, reason):
                 f.verify_revocation_feed(s.sign(dict(good, **change)), jwks, issuer=ISSUER, now=NOW)
 
@@ -164,6 +208,9 @@ class CanaryTest(unittest.TestCase):
     def run_canary(self):
         return f.canary(self.pin, get=self.get, now=NOW)
 
+    def feed_payload(self):
+        return json.loads(base64.urlsafe_b64decode(REAL_FEED.split(".")[1] + "=="))
+
     def test_the_pin_is_the_key_that_signed_the_captured_feed(self):
         self.assertEqual(self.pin["issuer"], ISSUER)
         self.assertEqual(self.pin["thumbprint"], f.thumbprint(f.key_for(REAL_JWKS, self.pin["kid"])))
@@ -171,23 +218,45 @@ class CanaryTest(unittest.TestCase):
 
     def test_a_new_key_is_an_alarm(self):
         s = Signer(kid="new-key")
-        feed = json.loads(base64.urlsafe_b64decode(REAL_FEED.split(".")[1] + "=="))
         self.served[self.pin["jwks_uri"]] = json.dumps({"keys": [s.jwk]}).encode()
-        self.served[ISSUER + f.REVOCATION_PATH] = s.sign(feed).encode()
-        with self.assertRaisesRegex(f.Refused, "signing key changed"):
+        self.served[ISSUER + f.REVOCATION_PATH] = s.sign(self.feed_payload()).encode()
+        with self.assertRaisesRegex(f.Refused, "key set changed"):
             self.run_canary()
+
+    def test_a_key_added_beside_the_pinned_one_is_an_alarm(self):
+        # the feed is still signed by the pinned key, but the added key could sign ID tokens
+        extra = Signer(kid="added-key")
+        self.served[self.pin["jwks_uri"]] = json.dumps({"keys": REAL_JWKS["keys"] + [extra.jwk]}).encode()
+        with self.assertRaisesRegex(f.Refused, r"key set changed \(added or changed: \['added-key'\]"):
+            self.run_canary()
+
+    def test_the_signing_kid_must_be_the_pinned_one(self):
+        s = Signer(kid="second")
+        pin = dict(self.pin, keys=self.pin["keys"] + [{"kid": "second", "thumbprint": f.thumbprint(s.jwk)}])
+        self.served[self.pin["jwks_uri"]] = json.dumps({"keys": REAL_JWKS["keys"] + [s.jwk]}).encode()
+        self.served[ISSUER + f.REVOCATION_PATH] = s.sign(self.feed_payload()).encode()
+        with self.assertRaisesRegex(f.Refused, "signing key changed"):
+            f.canary(pin, get=self.get, now=NOW)
+
+    def test_the_canary_checks_the_feed_shape(self):
+        s = Signer(kid="only")
+        pin = dict(self.pin, kid="only", thumbprint=f.thumbprint(s.jwk),
+                   keys=[{"kid": "only", "thumbprint": f.thumbprint(s.jwk)}])
+        self.served[self.pin["jwks_uri"]] = json.dumps({"keys": [s.jwk]}).encode()
+        self.served[ISSUER + f.REVOCATION_PATH] = s.sign(dict(self.feed_payload(), typ="other/1")).encode()
+        with self.assertRaisesRegex(f.Refused, "revocation/1"):
+            f.canary(pin, get=self.get, now=NOW)
 
     def test_a_different_key_under_the_same_kid_is_an_alarm(self):
         s = Signer(kid=self.pin["kid"])
-        feed = json.loads(base64.urlsafe_b64decode(REAL_FEED.split(".")[1] + "=="))
         self.served[self.pin["jwks_uri"]] = json.dumps({"keys": [s.jwk]}).encode()
-        self.served[ISSUER + f.REVOCATION_PATH] = s.sign(feed).encode()
-        with self.assertRaisesRegex(f.Refused, "changed under the same id"):
+        self.served[ISSUER + f.REVOCATION_PATH] = s.sign(self.feed_payload()).encode()
+        with self.assertRaisesRegex(f.Refused, "key set changed"):
             self.run_canary()
 
     def test_a_missing_key_a_bad_signature_or_moved_documents_fail(self):
         cases = [
-            (self.pin["jwks_uri"], json.dumps({"keys": []}).encode(), "no published key"),
+            (self.pin["jwks_uri"], json.dumps({"keys": []}).encode(), "has no keys"),
             (ISSUER + f.REVOCATION_PATH, (REAL_FEED[:-4] + "AAAA").encode(), "does not verify"),
             (ISSUER + "/.well-known/openid-configuration",
              json.dumps(dict(REAL_DISCOVERY, jwks_uri="https://id.flashyid.com/keys2")).encode(), "moved the keys"),
@@ -216,6 +285,19 @@ class CanaryTest(unittest.TestCase):
             self.assertEqual(f.main(["canary"]), 0)
         self.assertEqual(f.main([]), 2)
 
+    def test_a_broken_pin_is_refused(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pin.json"
+            with self.assertRaisesRegex(f.Refused, "cannot be read"):
+                f.load_pin(path)
+            path.write_text(json.dumps({k: v for k, v in self.pin.items() if k != "keys"}))
+            with self.assertRaisesRegex(f.Refused, "list of keys"):
+                f.load_pin(path)
+            path.write_text(json.dumps(dict(self.pin, keys=[{"kid": "x", "thumbprint": "y"}])))
+            with self.assertRaisesRegex(f.Refused, "not in the pinned key set"):
+                f.load_pin(path)
+
 
 class FetchTest(unittest.TestCase):
     def test_only_https_and_no_redirects(self):
@@ -227,6 +309,44 @@ class FetchTest(unittest.TestCase):
         with self.assertRaisesRegex(f.Refused, "redirects are refused"):
             handler.redirect_request(req, None, 302, "Found", {}, "https://evil.example/jwks")
 
+    def test_the_default_opener_refuses_redirects_and_size(self):
+        import urllib.request
+        from unittest.mock import patch
+        seen = []
+
+        class Body:
+            def __init__(self, size):
+                self.size = size
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+            def read(self, n):
+                return b"x" * min(n, self.size)
+
+        class Opener:
+            def __init__(self, size):
+                self.size = size
+            def open(self, request, timeout):
+                return Body(self.size)
+
+        real = urllib.request.build_opener
+        with patch.object(urllib.request, "build_opener", lambda *h: seen.append(h) or Opener(10)):
+            self.assertEqual(f.fetch("https://id.flashyid.com/jwks"), b"x" * 10)
+        self.assertEqual(seen, [(f._NoRedirect,)])
+        with self.assertRaisesRegex(f.Refused, "more than"):
+            f.fetch("https://id.flashyid.com/jwks", opener=Opener(f.MAX_BYTES + 5))
+        self.assertIs(urllib.request.build_opener, real)
+
+    def test_an_unreachable_host_says_why(self):
+        import urllib.error
+
+        class Failing:
+            def open(self, request, timeout):
+                raise urllib.error.URLError("certificate verify failed")
+        with self.assertRaisesRegex(f.Refused, "certificate verify failed"):
+            f.fetch("https://id.flashyid.com/jwks", opener=Failing())
+
     def test_the_workflow_only_reads(self):
         wf = (ROOT / ".github" / "workflows" / "flashyid-canary.yml").read_text()
         self.assertIn("permissions:\n  contents: read", wf)
@@ -234,6 +354,7 @@ class FetchTest(unittest.TestCase):
         self.assertNotIn("git push", wf)
         self.assertIn("python3 -m analystos.identity.flashyid canary", wf)
         self.assertIn("cron:", wf)
+        self.assertIn("persist-credentials: false", wf)
 
 
 if __name__ == "__main__":

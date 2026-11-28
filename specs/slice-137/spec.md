@@ -17,15 +17,23 @@ if flashyID changed its signing key.
    checks a compact JWS against flashyID's published JWKS: EdDSA only, the key
    chosen by `kid`, an Ed25519 key only, no `crit` header, the signature checked
    with `cryptography`. On top of it:
-   - an **ID token** check: issuer, audience (and `azp` when there are several
-     audiences), expiry, not-before, issued-at, with a small leeway;
+   - an **ID token** check (OIDC Core 3.1.3.7): issuer; this audience and no
+     other; `azp`, when present, equal to it; expiry, not-before, issued-at with a
+     leeway of at most 5 minutes; the caller's `nonce` and `max_age` when it sent
+     them; and no other token type (`typ` other than JWT, or an `events` claim);
+   - robustness: a token over 64,000 characters, deep JSON nesting and huge
+     numbers are refused, never a crash;
    - a **revocation feed** check for `revocation/1`, which flashyID serves signed
      at `/.well-known/revocations.json`: issuer, type, a whole-number `head`, a
-     list of entries no longer than `head`.
+     list of entries no longer than `head`, and issued within the last hour (an
+     older copy could hide later revocations). [INFERENCE] `head` is read as a
+     count; if flashyID means something else by it, this refuses the real feed and
+     the canary fails loudly rather than passing.
    Every failure is a refusal with a reason; nothing passes by default.
 2. **A pin and a canary.** `ops/flashyid-pin.json` records the issuer, the JWKS
-   address, and the key id and RFC 7638 thumbprint of the key that signed the
-   feed on 28 Nov. `python3 -m analystos.identity.flashyid canary` fetches the
+   address, every published key (key id and RFC 7638 thumbprint) and which of
+   them signed the feed on 28 Nov. Every published key can sign ID tokens, so the
+   whole set is pinned: a key added, removed or changed is an alarm. `python3 -m analystos.identity.flashyid canary` fetches the
    discovery document, the keys and the feed, verifies the feed and compares the
    key with the pin. It exits non-zero, naming what changed, on a new key, a
    missing key, a bad signature, a redirect or an unreachable issuer.

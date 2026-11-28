@@ -24,8 +24,10 @@ Slice 16; no new dependency): EdDSA only, key by `kid`, Ed25519 only, no `crit`,
 then the ID-token claims or the `revocation/1` feed's shape. It refuses rather
 than defaults, and a redirect is refused like a bad signature, because a moved
 key set is exactly what a canary exists to notice. The pin in
-`ops/flashyid-pin.json` is trust on first use: the key that signed the feed on
-28 Nov, identified by kid and RFC 7638 thumbprint. A pass therefore proves the
+`ops/flashyid-pin.json` is trust on first use: every key flashyID published on
+28 Nov (kid and RFC 7638 thumbprint), and which one signed the feed. The fresh
+review found that pinning only the signing key would miss a key added beside it,
+which ID tokens would then trust; the whole set is pinned. A pass therefore proves the
 key did not change, not that it is Flashy's; re-pinning needs a second channel.
 Revocation entries are counted, not interpreted, because their shape is not
 published yet (the feed is empty). The workflow only reads: no secrets, no

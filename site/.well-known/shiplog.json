@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-11-28T22:52:05.430Z",
+  "generated": "2026-11-28T23:16:25.052Z",
   "entries": [
+    {
+      "id": "ship/analystos/6dbe2816eea8",
+      "repo": "repo/analystos",
+      "at": "2026-11-28T18:16:16-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #117 from 30EVentures/slice-137-138-flashyid-and-unit",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-11-28",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slices 137 and 138: verify flashyID with a nightly key canary; one unit of work named by its invoice id",
+      "refs": {
+        "commit": "6dbe2816eea858805341f75178e2c4f013340e7b",
+        "pr": "https://github.com/30EVentures/analystos/pull/117"
+      },
+      "digest": "3ec761f9d37e3f1ae32b273279789a59a6124c7c5ed5c450796563ca4779bb03"
+    },
     {
       "id": "ship/analystos/21b3909e13d1",
       "repo": "repo/analystos",

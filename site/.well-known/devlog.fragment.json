@@ -2,8 +2,15 @@
   "devlog": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-11-28T22:52:05.431Z",
+  "generated": "2026-11-28T23:16:25.053Z",
   "entries": [
+    {
+      "id": "devlog/analystos/6dbe2816eea8",
+      "at": "2026-11-28T18:16:16-05:00",
+      "summary": "Merge pull request #117 from 30EVentures/slice-137-138-flashyid-and-unit",
+      "commitSha": "6dbe2816eea858805341f75178e2c4f013340e7b",
+      "ref": "https://github.com/30EVentures/analystos/commit/6dbe2816eea858805341f75178e2c4f013340e7b"
+    },
     {
       "id": "devlog/analystos/21b3909e13d1",
       "at": "2026-11-28T17:51:58-05:00",

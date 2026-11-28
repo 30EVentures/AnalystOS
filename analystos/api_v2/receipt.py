@@ -11,24 +11,29 @@ attested by AnalystOS until a published key signs them.
 import base64
 import hashlib
 import json
+import re
 
 from analystos.packs import consulting
 
 FORMAT = "analystos-receipt/1"
+_ENGAGEMENT_ID = re.compile(r"[0-9a-f]{32}")
+_ROLE_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 LIMITS = {"max_model_calls": consulting.MAX_MODEL_CALLS, "max_output_tokens_per_call": consulting.MAX_TOKENS}
 OUTCOMES = ("delivered", "not_verified", "unavailable")
 
 
 UNIT_OF_WORK = ("One unit of work is one verified deliverable, in the role's format, for one engagement with one "
                 "role. Each delivered unit is named by its invoice id, engagement:<engagement id>:<role id>, which "
-                "is derived from the engagement and never from a clock, so one unit can be invoiced at most once.")
+                "is derived from the engagement and never from a clock, so a payer can refuse to pay the same id "
+                "twice. No price is set and nothing is invoiced today.")
 
 
 def invoice_id(engagement_id, role_id):
     """The name of one delivered unit of work (Slice 138, plan item C-FIN-4)."""
-    for part, what in ((engagement_id, "engagement id"), (role_id, "role id")):
-        if not isinstance(part, str) or not part or ":" in part or any(c.isspace() for c in part):
-            raise ValueError(f"an invoice id needs a {what} with no colon or space")
+    if not isinstance(engagement_id, str) or not _ENGAGEMENT_ID.fullmatch(engagement_id):
+        raise ValueError("an invoice id needs an engagement id of 32 lowercase hex characters")
+    if not isinstance(role_id, str) or not _ROLE_ID.fullmatch(role_id):
+        raise ValueError("an invoice id needs a role id of lowercase words joined by hyphens")
     return f"engagement:{engagement_id}:{role_id}"
 
 

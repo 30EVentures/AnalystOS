@@ -1,6 +1,9 @@
 """Slice 138 - one unit of work, named by an invoice id derived from the engagement. No price is
 set and nothing is charged. Every model call is a ReplayClient; no test reaches the paid API."""
 
+import base64
+import hashlib
+import json
 import os
 import re
 import unittest
@@ -37,7 +40,17 @@ class UnitOfWorkTest(unittest.TestCase):
         doc = self.hire().get_json()
         receipt = doc["receipt"]
         self.assertEqual(receipt["invoice_id"], f"engagement:{doc['engagement']['id']}:{doc['spec']['role']}")
-        self.assertEqual(doc["receipt_sha256"], receipts.digest(receipt))  # the digest covers it
+        canonical = receipts.canonical(receipt)
+        self.assertIn(f'"invoice_id":"{receipt["invoice_id"]}"'.encode(), canonical)  # the digest covers it
+        self.assertEqual(doc["receipt_sha256"], hashlib.sha256(
+            json.dumps(receipt, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest())
+
+    def test_the_file_response_header_carries_the_unit(self):
+        response = self.http.post("/api/v2/engagements", json=body(), headers={"X-Access-Code": CODE})
+        raw = response.headers["X-AnalystOS-Receipt"]
+        receipt = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+        self.assertEqual(receipt["invoice_id"],
+                         f"engagement:{response.headers['X-AnalystOS-Engagement']}:{receipt['roles'][0]}")
         self.assertEqual((receipt["pricing"], receipt["charged_cents"]), ("tbd", 0))
 
     def test_nothing_delivered_means_nothing_to_invoice(self):
@@ -56,10 +69,13 @@ class UnitOfWorkTest(unittest.TestCase):
             self.assertNotIn(d["engagement"]["created"][:10], d["receipt"]["invoice_id"])
 
     def test_the_id_is_refused_when_it_could_be_ambiguous(self):
-        for engagement, role in (("a:b", "r"), ("e", "r:x"), ("", "r"), ("e", " "), (None, "r"), ("e", "r s")):
+        good = "e" * 32
+        self.assertEqual(receipts.invoice_id(good, "fp-a-analyst"), f"engagement:{good}:fp-a-analyst")
+        for engagement, role in (("a:b", "r"), (good, "r:x"), ("", "r"), (good, " "), (None, "r"), (good, "r s"),
+                                 ("E" * 32, "r"), (good, "Role"), (good, "r\u00e9"), (good, "r\x00"), (good, "-r")):
             with self.subTest(engagement=engagement, role=role), self.assertRaises(ValueError):
                 receipts.invoice_id(engagement, role)
-        record = {"id": "e" * 32, "roles": ["r"], "created": "t"}
+        record = {"id": "e" * 32, "roles": ["fp-a-analyst"], "created": "t"}
         with self.assertRaises(ValueError):
             receipts.build(record, "delivered", receipts.LIMITS, [], "t", output=b"x",
                            fmt={"name": "deck", "media_type": "m"})  # delivered, but no role named
@@ -79,8 +95,11 @@ class UnitOfWorkTest(unittest.TestCase):
         self.assertIn("receipts are unsigned", section)
         self.assertIn("new invoice id", section)
         self.assertIn("No price is set", section)
+        self.assertNotIn("invoiced at most once", guide)
         glossary = (ROOT / "site" / "glossary.html").read_text(encoding="utf-8")
-        self.assertIn('<div class="g-term" id="unit-of-work">', glossary)
+        entry = re.search(r'<div class="g-term" id="unit-of-work">(.*?)</div>', glossary, re.S).group(1)
+        self.assertIn("not signed yet", entry)
+        self.assertIn("a retried request is a new engagement", entry)
 
 
 if __name__ == "__main__":

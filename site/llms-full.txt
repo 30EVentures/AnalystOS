@@ -1213,8 +1213,9 @@ no model call could be made (then `model_calls` is 0):
 One unit of work is one verified deliverable, in the role's format, for one
 engagement with one role. Its name is its invoice id,
 `engagement:<engagement id>:<role id>`, carried in the delivered receipt. The id
-is derived from the engagement, never from a clock, so one unit can be invoiced
-at most once, and two hires never share one. No price is set for any unit, and
+is derived from the engagement, never from a clock, and each engagement id is
+random, so a payer can refuse to pay the same id twice. Nothing on this server
+enforces that yet: no invoices exist. No price is set for any unit, and
 nothing is invoiced or charged through this API today.
 
 Two things are not true yet:

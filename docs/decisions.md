@@ -7,8 +7,10 @@ Dated log, newest first. One entry per real choice, with the reason.
 Plan item C-FIN-4. One unit of work is one verified deliverable for one engagement
 with one role, named `engagement:<engagement id>:<role id>`, carried in delivered
 receipts and stated in the catalog. The id comes from the engagement and never
-from a clock (the plan's rule), so one unit can be invoiced at most once; the
-engagement id is already 32 random hex characters, so two hires never share one.
+from a clock (the plan's rule), so a payer can refuse to pay the same id twice;
+the engagement id is 32 random hex characters, so two hires sharing one is
+astronomically unlikely. Nothing enforces "at most once" on this server: no
+invoices exist (fresh review).
 A receipt that delivered nothing carries `null`: there is nothing to invoice. No
 price is set. Two limits are stated rather than hidden: receipts are unsigned
 (signing waits on the owner's one-key-per-purpose decision), and a retried

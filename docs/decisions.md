@@ -3364,3 +3364,15 @@ This is the repository's first workflow and the first automated commit to
 `main` directly" convention, which governs people and sessions, does not cover
 this one job. `main` is unprotected today; adding protection later needs a rule
 that lets this job push.
+
+## 2026-11-26 — Slice 136: the record refresh always deploys last
+
+Slice 134's first run committed the refreshed record (885c73a, 49 entries), but
+Vercel built the triggering merge (a2e32e3) and the refresh at the same time and
+the merge finished last, so production kept the 45-entry record; the live file
+matched a2e32e3 byte for byte. The next merge (#115, 3947d1f) did the same to the
+refresh ca216dd. The workflow now waits for the triggering
+commit's own Vercel status to finish (15-second checks, 15 minutes at most)
+before it pushes the refresh, so the refresh deploys last. If Vercel never
+reports, it warns and pushes anyway, because a record on `main` beats a record
+held back. The only new permission is `statuses: read`.

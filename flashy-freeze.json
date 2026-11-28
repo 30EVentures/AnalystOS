@@ -60,6 +60,13 @@
     "file changed: .github/workflows/record.yml",
     "file changed: tools/flashy_freeze.py"
    ]
+  },
+  {
+   "date": "2026-11-28",
+   "reason": "Slice 136 (follow-up to Slice 134, C-REC-9): record.yml waits for the triggering commit's own Vercel deploy before pushing the refresh, so the refresh deploys last (the first two runs' merge deploys finished after the refresh and kept production on the old record). Adds statuses: read. Owner's go-ahead 2026-11-26.",
+   "moved": [
+    "file changed: .github/workflows/record.yml"
+   ]
   }
  ],
  "files": {
@@ -68,7 +75,7 @@
   "vendor-checkpoint.mjs": "05af4820382a000ab15da581e16ab994cfbe672aeb637f49a1b3e4334046a907",
   ".checkpoint/config.json": "6a9d24018f51c83ae474221ea16745580b14aec4d53bfb463a46eca3668592a5",
   "tools/emit_record.mjs": "c4815f687802dd799a724020d8ed2d6e0fa2a4a40c1bcafad6685f3e000fc56d",
-  ".github/workflows/record.yml": "70e51d9c8e4815308db5920beb2d6a6f5924270b2520203486124002213e7775",
+  ".github/workflows/record.yml": "4803856d5c9baa3cc159408686b99739ed683c8887f120c0efe65af4e4618505",
   "solwayholdings.aao.json": "f85915cfa9ffb8c4f83ba35b54fda8a389a05dd23f6107930689967c3dd95349",
   "site/.well-known/flashyos.json": "b47cea76a39ef50c70e3d41cbadf2c12fcda877510d6b8ecf396c1fcd2b5af6f",
   "site/.well-known/flashyos-charter.json": "53a6e57a66c2bbbbbcf6be48cd86aae978ab8142e8b62385375a134231392dfe",
@@ -181,6 +188,11 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "e25cbef6995b1c13bc776a8514ed4526ee7daca7bb0559be3077da629b976c1a",
+    "255fe03c81c22f4c0bc8a4d88da5d345dd41aa941be470ffb6e1bb5c690b7ca0",
+    "d0e24cedf3fbbe63a4e5624bf26323f6ea821b9d9a486d93e32fbc1f9516d09a",
+    "53c8ea4423efdbb94803def638b68b42da7ace15088a89d5e86e8b683b0adab0",
+    "ad07890ff3eb83075971f59d3d7067f6a7b130465a419c54532a0fa30c439920",
     "216bdac4be28248166392f0c4cacadad7f6143d315251d5beea313602b4ab077",
     "ae25bff90ad304ae052c861bc436c7fe4d8679037cb72938a453a53c2db6267d",
     "52abb52fe82c91282ae4fe2139b8de898994f2f135c9a12f6ea7d925ea14cc9c",
@@ -232,6 +244,11 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "b30c45ef6344558b8323f2a0cf18f44036479ec10ad8bc2c029d9499cbddc6fc",
+    "01c2ca8bb48360fe9294d91bc22945c555b7d4ef1f0b7dcc4542ca7fb1b4b859",
+    "00bec3219d74c16cd5c3eb0836ec0753e42e26b779631a5c95448081d025588f",
+    "6fa1c48857b67b18c75bbcf70d802a50c62e94f4003bab1763cf0145d15e2301",
+    "64939c69258106fc7ac02e2878b335c0ad63648b0eaf61b5288887753aa826ac",
     "28f134573d35e14619112ce08116c2fedbabca3394942a08928f935fd3a8f903",
     "f8304c56913ae271d8c678a49210e0765b4ee71e74d77c2f359731b609edd548",
     "8da05b5909178624277b6c11ff0060d80ba87b1e00ca1c4ec26c13aed03877bd",

@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  statuses: read  # to wait for this commit's own Vercel deploy before pushing
 
 concurrency:
   group: record
@@ -56,6 +57,27 @@ jobs:
           node vendor-shiplog.mjs verify site/.well-known/shiplog.json
           node vendor-checkpoint.mjs verify site/.well-known/checkpoint.json
           python3 tools/redact_served_devlog.py --check
+      - name: Wait for this commit's own deploy to finish
+        # Vercel deploys the merge that triggered this run and, separately, the
+        # refresh this job pushes. If both build at once, whichever finishes last
+        # takes production, and on 2026-11-26 that was the merge, so the site kept
+        # the old record. Pushing only after the merge's deploy has finished makes
+        # the refresh deploy last. If Vercel never reports, push anyway: the record
+        # still lands on main, and the worst case is the race this step avoids.
+        if: steps.emit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 60); do
+            state=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/status" \
+              -q '[.statuses[] | select(.context == "Vercel") | .state][0] // "none"')
+            echo "Vercel status for ${GITHUB_SHA}: ${state} (check ${attempt})"
+            if [ "$state" != "pending" ] && [ "$state" != "none" ]; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::warning::Vercel did not report on ${GITHUB_SHA} within 15 minutes; pushing anyway"
       - name: Commit the refreshed record
         if: steps.emit.outputs.changed == 'true'
         run: |

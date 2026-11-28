@@ -42,6 +42,19 @@ class RecordWorkflowTest(unittest.TestCase):
             block = WORKFLOW[WORKFLOW.index(step):]
             self.assertIn("if: steps.emit.outputs.changed == 'true'", block.split("run:")[0], step)
 
+    def test_waits_for_the_merge_deploy_before_pushing_the_refresh(self):
+        # 2026-11-26: the merge's Vercel deploy finished after the refresh's and
+        # took production, so the site kept the old record. The refresh is now
+        # pushed only after the triggering commit's own deploy has finished.
+        self.assertIn("statuses: read", WORKFLOW)
+        wait = WORKFLOW.index("Wait for this commit's own deploy to finish")
+        self.assertLess(wait, WORKFLOW.index("git push origin HEAD:main"))
+        block = WORKFLOW[wait:WORKFLOW.index("Commit the refreshed record")]
+        self.assertIn("if: steps.emit.outputs.changed == 'true'", block)
+        self.assertIn('select(.context == "Vercel")', block)
+        self.assertIn('"$state" != "pending"', block)
+        self.assertIn("pushing anyway", block)  # a silent Vercel never blocks the record
+
     def test_stands_down_only_when_main_moved_on(self):
         self.assertIn('"$(git rev-parse origin/main)" != "$GITHUB_SHA"', WORKFLOW)
 

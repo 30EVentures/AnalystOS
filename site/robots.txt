@@ -2,7 +2,9 @@ User-agent: *
 Allow: /
 Allow: /api/v1$
 Allow: /api/v1/openapi.json$
+Allow: /api/v2$
 Allow: /api/v2/catalog$
+Allow: /api/v2/openapi.json$
 Disallow: /api/
 
 Sitemap: https://analystos.dev/sitemap.xml

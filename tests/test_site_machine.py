@@ -70,6 +70,7 @@ class LlmsTxtTest(unittest.TestCase):
         urls = re.findall(r"\]\((https://analystos\.dev[^)]*)\)", self.TEXT)
         self.assertGreater(len(urls), 8)
         spec_paths = set(json.loads(app.test_client().get("/api/v1/openapi.json").get_data())["paths"])
+        spec_paths |= set(json.loads(app.test_client().get("/api/v2/openapi.json").get_data())["paths"])  # Slice 139
         for url in urls:
             with self.subTest(url=url):
                 path = local_path(url)
@@ -95,11 +96,15 @@ class CatalogSitemapRobotsTest(unittest.TestCase):
 
     def test_api_catalog_is_a_valid_linkset_pointing_at_real_things(self):
         catalog = json.loads((SITE / ".well-known" / "api-catalog").read_text())
-        (entry,) = catalog["linkset"]
-        self.assertEqual(entry["anchor"], f"{BASE}/api/v1")
-        self.assertEqual(entry["service-desc"][0]["href"], f"{BASE}/api/v1/openapi.json")
-        self.assertTrue(local_path(entry["service-doc"][0]["href"]).exists())
-        self.assertEqual(app.test_client().get("/api/v1/openapi.json").status_code, 200)
+        v1, v2 = catalog["linkset"]  # Slice 139 added the hiring API's entry after v1's
+        client = app.test_client()
+        for entry, version in ((v1, "v1"), (v2, "v2")):
+            with self.subTest(version=version):
+                self.assertEqual(entry["anchor"], f"{BASE}/api/{version}")
+                self.assertEqual(entry["service-desc"][0]["href"], f"{BASE}/api/{version}/openapi.json")
+                self.assertTrue(local_path(entry["service-doc"][0]["href"]).exists())
+                self.assertEqual(client.get(f"/api/{version}/openapi.json").status_code, 200)
+                self.assertEqual(client.get(f"/api/{version}").status_code, 200)
 
     def test_sitemap_is_well_formed_and_every_url_resolves(self):
         root = ET.parse(SITE / "sitemap.xml").getroot()

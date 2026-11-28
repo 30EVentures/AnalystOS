@@ -63,6 +63,7 @@ STATIC = [
     ("/docs/mesh-identity.md", "text/markdown"), ("/docs/architecture.md", "text/markdown"),
     ("/docs/using-analystos.md", "text/markdown"),
     ("/api/v1", JSON_CT), ("/api/v1/openapi.json", JSON_CT),
+    ("/api/v2", JSON_CT), ("/api/v2/openapi.json", JSON_CT), ("/api/v2/catalog", JSON_CT),
 ]
 UNKNOWN_ID = "a" * 64
 

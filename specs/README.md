@@ -150,3 +150,4 @@ spec folder must appear below, and every slice without one must be marked.
 | 136 | the record refresh always deploys last | [spec](slice-136/spec.md) |
 | 137 | verify flashyID from Python, and a nightly canary on its keys | [spec](slice-137/spec.md) |
 | 138 | one unit of work, and the invoice id that names it | [spec](slice-138/spec.md) |
+| 139 | an OpenAPI description of the hiring API | [spec](slice-139/spec.md) |

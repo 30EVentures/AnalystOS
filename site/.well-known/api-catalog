@@ -20,6 +20,27 @@
           "type": "application/json"
         }
       ]
+    },
+    {
+      "anchor": "https://analystos.dev/api/v2",
+      "service-desc": [
+        {
+          "href": "https://analystos.dev/api/v2/openapi.json",
+          "type": "application/vnd.oai.openapi+json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://analystos.dev/docs/hiring-api.md",
+          "type": "text/markdown"
+        }
+      ],
+      "status": [
+        {
+          "href": "https://analystos.dev/api/v2",
+          "type": "application/json"
+        }
+      ]
     }
   ]
 }

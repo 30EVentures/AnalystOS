@@ -87,6 +87,15 @@
     "file changed: analystos/identity/flashyid.py",
     "file changed: ops/flashyid-pin.json"
    ]
+  },
+  {
+   "date": "2026-11-30",
+   "reason": "Slice 140 (Flashy plan C-RIT-2, C-RIT-6): tools/practice.py and .github/workflows/practice.yml publish daily practice pages and a witness of FlashyOS's Daily Office under site/practice/ and site/witness/; both files fenced, the dated pages outside the mention scan (OBSERVATION_DIRS). Owner's go-ahead 2026-11-30.",
+   "moved": [
+    "file changed: .github/workflows/practice.yml",
+    "file changed: tools/practice.py",
+    "file changed: tools/flashy_freeze.py"
+   ]
   }
  ],
  "files": {
@@ -96,6 +105,8 @@
   ".checkpoint/config.json": "6a9d24018f51c83ae474221ea16745580b14aec4d53bfb463a46eca3668592a5",
   "tools/emit_record.mjs": "c4815f687802dd799a724020d8ed2d6e0fa2a4a40c1bcafad6685f3e000fc56d",
   ".github/workflows/record.yml": "4803856d5c9baa3cc159408686b99739ed683c8887f120c0efe65af4e4618505",
+  ".github/workflows/practice.yml": "d54e76fc6bfbdddb1ecdbcb06f654a796770bd7ae7a8635384e58ad769e057d6",
+  "tools/practice.py": "c98af099f037d32709b31023dbdae8b2e02d422fb57d46724120da13fa96934b",
   ".github/workflows/flashyid-canary.yml": "5676b626724a1095a4d64d0042ab4a593be087a755b1ddc4de287b5da7b2d40c",
   "solwayholdings.aao.json": "f85915cfa9ffb8c4f83ba35b54fda8a389a05dd23f6107930689967c3dd95349",
   "site/.well-known/flashyos.json": "b47cea76a39ef50c70e3d41cbadf2c12fcda877510d6b8ecf396c1fcd2b5af6f",
@@ -118,7 +129,7 @@
   "tools/build_jwks.py": "50cc7a9be51e91818e74484dfdb9c257e1bd80f96ac5cdc3df996c848716c260",
   "tools/aao_differential.py": "01dcbc8fec2181515beebdffc0b1b87b4ec38538bdc526e4cd877c2500f293a3",
   "tools/seal_facts_check.mjs": "de188998ed65eb113f4a395f3fa92a26c76b2f1cc1ad9e19e5653970de6b1277",
-  "tools/flashy_freeze.py": "ebad3013bbbf4459dac9292d5ddf75b4015aa4ee085e17f8ddc3f0b1fdb0df07",
+  "tools/flashy_freeze.py": "17a9548eb4efbc71433b98dc5ffb7b6d12db25527f3591bb14c2ec6108cb311a",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "45ab7af937e46b9a01040f2f55213e9e476e4b6e19e99030189708b282dedbaf",
   "docs/seal.md": "ebbf8df7d6a8880815bc757012bb3e8efd0694a1070186f58ee70ef20c622731",
@@ -219,6 +230,8 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "4581c7c366b3f5c341ec9780c657c5f243a1e909cfe9f7fc29e77770196b1402",
+    "452de0f55c64e5d335ffa75742348a093f8146a33fb38f44c9bad943c1a44ccd",
     "2290f0f5447da5f6ef4123e5b3cc5f22445c16f28bb5298a20af12c56412ca00",
     "e25cbef6995b1c13bc776a8514ed4526ee7daca7bb0559be3077da629b976c1a",
     "255fe03c81c22f4c0bc8a4d88da5d345dd41aa941be470ffb6e1bb5c690b7ca0",
@@ -276,6 +289,8 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "2673e60184bd962a8a2f24d14ace3176181de826dc37b4bcfcf8401f8ed4653e",
+    "7bb30718d013321c227515d72f3e4c6c5af493d40f2003b0a0569f48fd4ce1a6",
     "dc07761805e4e64306004b54f48e784508ed008a877b8432e331915626d0c249",
     "b30c45ef6344558b8323f2a0cf18f44036479ec10ad8bc2c029d9499cbddc6fc",
     "01c2ca8bb48360fe9294d91bc22945c555b7d4ef1f0b7dcc4542ca7fb1b4b859",

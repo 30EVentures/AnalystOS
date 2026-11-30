@@ -82,7 +82,6 @@ class OpenApiDocumentTest(unittest.TestCase):
             if str(rule).startswith("/api/v2"):
                 for m in rule.methods - {"HEAD", "OPTIONS"}:
                     served.add((str(rule), m))
-        served.discard(("/api/v2/openapi", "GET"))  # the bare path the Vercel rewrite lands on
         self.assertEqual(served - documented, set(), "routes with no OpenAPI entry")
         self.assertEqual(documented - served, set(), "OpenAPI entries with no route")
 

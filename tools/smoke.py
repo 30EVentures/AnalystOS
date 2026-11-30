@@ -226,6 +226,16 @@ class Smoke:
             listed = {e["path"] for e in idx.get("endpoints", [])}
             self.record("every endpoint the index lists is in the OpenAPI document", listed <= documented,
                         f"not documented: {sorted(listed - documented)}")
+            # /api/v2 and its OpenAPI reach the catalog's function through rewrites (Slice 139 fix): check the
+            # bodies, because a rewrite that lost its ?view= would serve the catalog with a 200.
+            idx2, spec2 = self.get("/api/v2").json(), self.get("/api/v2/openapi.json").json()
+            self.record("the v2 index is the index, not the catalog", idx2.get("version") == "2"
+                        and idx2.get("openapi") == "/api/v2/openapi.json", f"version={idx2.get('version')}")
+            self.record("the v2 OpenAPI document is served", spec2.get("openapi", "").startswith("3.")
+                        and "/api/v2/engagements" in spec2.get("paths", {}), f"openapi={spec2.get('openapi')}")
+            listed2 = {e["path"] for e in idx2.get("endpoints", [])}
+            self.record("every endpoint the v2 index lists is in its OpenAPI document",
+                        listed2 <= set(spec2.get("paths", {})), f"not documented: {sorted(listed2 - set(spec2.get('paths', {})))}")
         self.guarded("api discovery", index)
         catalog = self.get("/.well-known/api-catalog")
 

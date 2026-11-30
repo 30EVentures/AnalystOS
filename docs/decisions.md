@@ -3428,9 +3428,13 @@ held back. The only new permission is `statuses: read`.
 Flashy plan C-RIT-2 and C-RIT-6. A scheduled workflow publishes, once a day,
 three read-only self-checks of the live site and a statement for each fresh
 FlashyOS Daily Office observance, all as JSON under `site/practice/` and
-`site/witness/flashyos/`. Every Flashy check is recomputed from Flashy's public
-files with the recipes Flashy's own evidence record states; the digest recipe
-reproduces Flashy's published digest for `office-2026-11-28` exactly. Pages are
+`site/witness/flashyos/`. Three of the four Flashy checks are recomputed from
+Flashy's public files with the recipes Flashy's own evidence record states (the
+digest recipe reproduces Flashy's published digest for `office-2026-11-28`
+exactly); the fourth is AnalystOS's own conformance run against flashyos.com.
+A fresh review of the first version found two errors and nine risks, all fixed
+before merge (see the spec); one of them changed `record.yml`, which now replays
+its refresh when `main` moved instead of standing down. Pages are
 written once and committed even when a check fails, under the emitter's
 bookkeeping subject, so practice is never sealed as shipped work.
 

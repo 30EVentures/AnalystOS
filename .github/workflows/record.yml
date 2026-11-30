@@ -89,14 +89,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "shipped/1: refresh the log"
-          if ! git push origin HEAD:main; then
-            # Rejected because main moved on during this run: the run for that newer
-            # push refreshes the record, so this one stands down. Any other push
-            # failure (auth, protection) still fails the job.
+          for attempt in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            # Rejected because main moved on during this run (a merge, or the daily
+            # practice commit, which starts no run of its own). Replay this refresh
+            # on top; if that conflicts, a newer refresh already rewrote the record
+            # and this one stands down. Any other failure retries, then fails.
             git fetch -q origin main
-            if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
-              echo "main moved on; the run for the newer push refreshes the record"
+            if ! git rebase -q origin/main; then
+              git rebase --abort
+              echo "a newer refresh already changed the record; standing down"
               exit 0
             fi
-            exit 1
-          fi
+            sleep 5
+          done
+          exit 1

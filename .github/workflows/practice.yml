@@ -30,16 +30,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # No push token left in .git/config while third-party code runs below;
+          # only the commit step is given one.
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install the conformance checker (pinned, no install scripts)
+        run: npm install --ignore-scripts --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/conformance" @flashyos/conformance@0.2.3
       - name: Practice and witness
         id: observe
+        env:
+          CONFORMANCE_BIN: ${{ runner.temp }}/conformance/node_modules/@flashyos/conformance/dist/bin.js
         run: |
           set +e
           python3 tools/practice.py
           echo "exit=$?" >> "$GITHUB_OUTPUT"
       - name: Commit the pages
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           git add site/practice site/witness
           if git diff --cached --quiet; then
@@ -49,9 +59,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "ritual/1: observe the office"
+          remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           for attempt in 1 2 3; do
-            # main may have moved on during the run: replay this one commit on top.
-            git pull --rebase -q origin main && git push origin HEAD:main && exit 0
+            # main may have moved on during the run: replay this one commit (new
+            # files only, so it cannot conflict) on top and push again.
+            git pull --rebase -q "$remote" main && git push "$remote" HEAD:main && exit 0
             sleep 10
           done
           exit 1

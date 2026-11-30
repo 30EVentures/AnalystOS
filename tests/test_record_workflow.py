@@ -56,7 +56,11 @@ class RecordWorkflowTest(unittest.TestCase):
         self.assertIn("pushing anyway", block)  # a silent Vercel never blocks the record
 
     def test_stands_down_only_when_main_moved_on(self):
-        self.assertIn('"$(git rev-parse origin/main)" != "$GITHUB_SHA"', WORKFLOW)
+        # Slice 140: main can move because of the daily practice commit, which starts no
+        # run of its own, so a rejected push replays the refresh on top instead of
+        # standing down; only a conflicting (newer) refresh makes it stand down.
+        self.assertIn("git rebase -q origin/main", WORKFLOW)
+        self.assertIn("git rebase --abort", WORKFLOW)
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_the_refresh_commit_never_enters_the_record(self):

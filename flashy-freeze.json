@@ -90,8 +90,9 @@
   },
   {
    "date": "2026-11-30",
-   "reason": "Slice 140 (Flashy plan C-RIT-2, C-RIT-6): tools/practice.py and .github/workflows/practice.yml publish daily practice pages and a witness of FlashyOS's Daily Office under site/practice/ and site/witness/; both files fenced, the dated pages outside the mention scan (OBSERVATION_DIRS). Owner's go-ahead 2026-11-30.",
+   "reason": "Slice 140 (Flashy plan C-RIT-2, C-RIT-6): tools/practice.py and .github/workflows/practice.yml publish daily practice pages and a check of FlashyOS's Daily Office under site/practice/ and site/witness/ (both files fenced; only the exact page shapes outside the mention scan); smoke.py --deployed skips those pages; record.yml replays its refresh when main moved instead of standing down. Review findings fixed before merge. Owner's go-ahead 2026-11-30.",
    "moved": [
+    "file changed: .github/workflows/record.yml",
     "file changed: .github/workflows/practice.yml",
     "file changed: tools/practice.py",
     "file changed: tools/flashy_freeze.py"
@@ -104,9 +105,9 @@
   "vendor-checkpoint.mjs": "05af4820382a000ab15da581e16ab994cfbe672aeb637f49a1b3e4334046a907",
   ".checkpoint/config.json": "6a9d24018f51c83ae474221ea16745580b14aec4d53bfb463a46eca3668592a5",
   "tools/emit_record.mjs": "c4815f687802dd799a724020d8ed2d6e0fa2a4a40c1bcafad6685f3e000fc56d",
-  ".github/workflows/record.yml": "4803856d5c9baa3cc159408686b99739ed683c8887f120c0efe65af4e4618505",
-  ".github/workflows/practice.yml": "d54e76fc6bfbdddb1ecdbcb06f654a796770bd7ae7a8635384e58ad769e057d6",
-  "tools/practice.py": "c98af099f037d32709b31023dbdae8b2e02d422fb57d46724120da13fa96934b",
+  ".github/workflows/record.yml": "cf4cf1bbcc4ed9aca7b405515e4e192bb93aaa777f9579c2dd965b1c8dde1081",
+  ".github/workflows/practice.yml": "2d33c20a26b1e8f7bc8a674f6fe95bab8c35544d40ac6ace278237af348643e7",
+  "tools/practice.py": "6e56f2c662aae9e25179febbfc50f533fef008d2e83acb6049161ce71822f505",
   ".github/workflows/flashyid-canary.yml": "5676b626724a1095a4d64d0042ab4a593be087a755b1ddc4de287b5da7b2d40c",
   "solwayholdings.aao.json": "f85915cfa9ffb8c4f83ba35b54fda8a389a05dd23f6107930689967c3dd95349",
   "site/.well-known/flashyos.json": "b47cea76a39ef50c70e3d41cbadf2c12fcda877510d6b8ecf396c1fcd2b5af6f",
@@ -129,7 +130,7 @@
   "tools/build_jwks.py": "50cc7a9be51e91818e74484dfdb9c257e1bd80f96ac5cdc3df996c848716c260",
   "tools/aao_differential.py": "01dcbc8fec2181515beebdffc0b1b87b4ec38538bdc526e4cd877c2500f293a3",
   "tools/seal_facts_check.mjs": "de188998ed65eb113f4a395f3fa92a26c76b2f1cc1ad9e19e5653970de6b1277",
-  "tools/flashy_freeze.py": "17a9548eb4efbc71433b98dc5ffb7b6d12db25527f3591bb14c2ec6108cb311a",
+  "tools/flashy_freeze.py": "29a1b03c1ea878c2e53d0dbcedb02f26a637f5ddfb39c87e38c6eca3ab1ddcc0",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "45ab7af937e46b9a01040f2f55213e9e476e4b6e19e99030189708b282dedbaf",
   "docs/seal.md": "ebbf8df7d6a8880815bc757012bb3e8efd0694a1070186f58ee70ef20c622731",

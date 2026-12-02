@@ -1,0 +1,193 @@
+{
+  "canon": "1",
+  "consumer": "",
+  "entries": [
+    {
+      "key": "vocabulary.terms",
+      "authority": "flashyos.com",
+      "rev": 3,
+      "value": [
+        {
+          "key": "web-4",
+          "term": "Web 4",
+          "aliases": [
+            "Web4",
+            "Web 4.0",
+            "the convergence layer"
+          ],
+          "owner": "gda.group",
+          "canonical": "https://gda.group/answers/what-is-web-4/",
+          "anchor": "Web 4",
+          "anchorVariants": [
+            "GDA Group",
+            "gda.group/answers/what-is-web-4",
+            "what Web 4 means"
+          ],
+          "answers": "The economic era: four conditions that have to hold at once, and why a portfolio spans all four.",
+          "definedTerm": null,
+          "companion": null
+        },
+        {
+          "key": "agentic-internet",
+          "term": "agentic internet",
+          "aliases": [
+            "the agentic internet",
+            "agent-native internet",
+            "internet of agents"
+          ],
+          "owner": "flashyos.com",
+          "canonical": "https://flashyos.com/concepts/agentic-internet",
+          "anchor": "agentic internet",
+          "anchorVariants": [
+            "FlashyOS",
+            "flashyos.com/concepts/agentic-internet",
+            "what the agentic internet is"
+          ],
+          "answers": "The internet whose participants are agents acting for principals: six verbs, one open protocol each, and the record a stranger re-verifies.",
+          "definedTerm": "defined/flashyos/agentic-internet",
+          "companion": null
+        },
+        {
+          "key": "agentic-autonomous-organization",
+          "term": "Agentic Autonomous Organization",
+          "aliases": [
+            "AAO",
+            "Agentic Autonomous Organisation",
+            "AI Autonomous Organization",
+            "Autonomous AI Organization"
+          ],
+          "owner": "flashyos.com",
+          "canonical": "https://flashyos.com/concepts/agentic-autonomous-organization",
+          "anchor": "Agentic Autonomous Organization",
+          "anchorVariants": [
+            "FlashyOS",
+            "flashyos.com/concepts/agentic-autonomous-organization",
+            "what an AAO is"
+          ],
+          "answers": "The category: an organisation whose operating work is done by a persistent fleet of agents under human governance.",
+          "definedTerm": "defined/flashyos/agentic-autonomous-organization",
+          "companion": {
+            "host": "gda.group",
+            "url": "https://gda.group/answers/what-is-an-ai-autonomous-organization/",
+            "answers": "What the category means for a board and a balance sheet."
+          }
+        },
+        {
+          "key": "aao-stack",
+          "term": "AAO stack",
+          "aliases": [
+            "AAO Stack",
+            "Agentic Autonomous Operating Stack",
+            "the AAO Stack"
+          ],
+          "owner": "flashyos.com",
+          "canonical": "https://flashyos.com/concepts/aao-stack",
+          "anchor": "AAO stack",
+          "anchorVariants": [
+            "FlashyOS",
+            "flashyos.com/concepts/aao-stack",
+            "the stack, layer by layer"
+          ],
+          "answers": "The stack: what ships, layer by layer, and what is live today.",
+          "definedTerm": "defined/flashyos/aao-stack",
+          "companion": {
+            "host": "gda.group",
+            "url": "https://gda.group/answers/what-is-the-agentic-autonomous-operating-stack/",
+            "answers": "The thesis: the capital frame, and why the stack is an investment position."
+          }
+        },
+        {
+          "key": "agentic-network",
+          "term": "agentic network",
+          "aliases": [
+            "the agentic network"
+          ],
+          "owner": "flashyos.com",
+          "canonical": "https://flashyos.com/",
+          "anchor": "the agentic network",
+          "anchorVariants": [
+            "FlashyOS",
+            "flashyos.com",
+            "FlashyOS, the network"
+          ],
+          "answers": "What FlashyOS is. The sentence is canon/1 `flashyos.position.*`; the home page is the ranking page for the brand, not the term.",
+          "definedTerm": null,
+          "companion": null
+        },
+        {
+          "key": "agentic-web",
+          "term": "agentic web",
+          "aliases": [
+            "the agentic web"
+          ],
+          "owner": "flashyos.com",
+          "canonical": "https://flashyos.com/concepts/agentic-web",
+          "anchor": "agentic web",
+          "anchorVariants": [
+            "FlashyOS",
+            "flashyos.com/concepts/agentic-web",
+            "what the agentic web is"
+          ],
+          "answers": "The surface layer of the agentic internet: pages, APIs and well-known files rewritten so an agent, not a person, is the reader that acts. Distinct from the agentic internet (the infrastructure) and cited to Web 4 (the era).",
+          "definedTerm": null,
+          "companion": null
+        },
+        {
+          "key": "agentic-mesh-network",
+          "term": "agentic mesh network",
+          "aliases": [
+            "the agentic mesh network"
+          ],
+          "owner": "flashyos.com",
+          "canonical": "https://flashyos.com/concepts/agentic-mesh-network",
+          "anchor": "agentic mesh network",
+          "anchorVariants": [
+            "FlashyOS",
+            "flashyos.com/concepts/agentic-mesh-network",
+            "how an agentic mesh network works"
+          ],
+          "answers": "The agentic internet seen as a network: many organisations’ agents discovering and transacting with one another, governed and recorded at the mesh layer rather than by a central coordinator.",
+          "definedTerm": null,
+          "companion": null
+        },
+        {
+          "key": "financial-layer-of-the-agentic-internet",
+          "term": "financial layer of the agentic internet",
+          "aliases": [
+            "the financial layer of the agentic internet"
+          ],
+          "owner": "flashy.financial",
+          "canonical": "https://flashy.financial/agentic-internet/",
+          "anchor": "the financial layer of the agentic internet",
+          "anchorVariants": [
+            "Flashy Financial",
+            "flashy.financial/agentic-internet",
+            "the wallet for the agentic internet"
+          ],
+          "answers": "What the phrase means, what is live today, and what a wallet on the agentic internet owes its holder.",
+          "definedTerm": null,
+          "companion": null
+        },
+        {
+          "key": "identity-layer-of-the-agentic-internet",
+          "term": "identity layer of the agentic internet",
+          "aliases": [
+            "the identity layer of the agentic internet"
+          ],
+          "owner": "flashyid.com",
+          "canonical": "https://flashyid.com/answers/what-is-the-identity-layer-of-the-agentic-internet",
+          "anchor": "the identity layer of the agentic internet",
+          "anchorVariants": [
+            "Flashy ID",
+            "flashyid.com",
+            "the identity and delegated-authority layer for AI agents"
+          ],
+          "answers": "What the phrase means, what an identity layer owes the person an agent acts for, and what is live today.",
+          "definedTerm": null,
+          "companion": null
+        }
+      ],
+      "accepted": "2026-11-30"
+    }
+  ]
+}

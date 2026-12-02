@@ -3454,3 +3454,13 @@ Slice 139 (Vercel reports failure on 138dea3 and aa07276; the likely cause is
 the 12-function limit on Vercel's Hobby plan, which 139's two new functions
 exceed, and the rebuild session owns the fix), and FlashyOS's Daily Office has
 no observance for 2026-11-29 or 2026-11-30.
+
+## 2026-11-30 — Slice 141: FlashyOS's term map, locked, and "the agentic internet" cited
+
+Flashy plan C-GLO-4. Owner's decision: cite FlashyOS for "agentic internet",
+the only one of the term map's nine terms on AnalystOS's pages (the header's
+Learn blurb and the footer). `canon.lock.json` locks `vocabulary.terms` at
+revision 3 from flashyos.com, and `tools/studio_chrome.py` links the phrase
+through `_cited`, which reads the canonical URL from the lock. A test holds every
+served page that says a mapped term to linking its owner. The lock is fenced;
+the five pages are watched, because they now name FlashyOS's URL.

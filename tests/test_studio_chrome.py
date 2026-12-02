@@ -1,12 +1,18 @@
 """Slice 78 - the 30E Ventures studio bar and footer are on every public page, come from
 one source, and cannot silently go stale. See specs/slice-78/spec.md."""
 
+import json
 import re
 import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# The owners' pages of terms cited from FlashyOS's term map (Slice 141): the only
+# off-site links allowed besides the studio, and only these exact URLs.
+CITED = {t["canonical"] for e in json.loads((ROOT / "canon.lock.json").read_text(encoding="utf-8"))["entries"]
+         if e["key"] == "vocabulary.terms" for t in e["value"]}
 sys.path.insert(0, str(ROOT / "tools"))
 import refresh  # noqa: E402
 import studio_chrome  # noqa: E402
@@ -46,6 +52,8 @@ class TheBlocksAreHonestAndSelfContainedTest(unittest.TestCase):
             self.assertTrue(hrefs)
             for href in hrefs:
                 self.assertFalse(href.startswith("https://30eventures.com"), f"bare host: {href}")
+                if href in CITED:
+                    continue  # a cited term's owner, from canon.lock.json (Slice 141)
                 if href.startswith("http"):
                     self.assertTrue(href.startswith("https://www.30eventures.com/"), href)
                 else:

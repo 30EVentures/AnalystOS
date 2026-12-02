@@ -152,3 +152,4 @@ spec folder must appear below, and every slice without one must be marked.
 | 138 | one unit of work, and the invoice id that names it | [spec](slice-138/spec.md) |
 | 139 | an OpenAPI description of the hiring API | [spec](slice-139/spec.md) |
 | 140 | daily practice pages, and a witness of FlashyOS's Daily Office | [spec](slice-140/spec.md) |
+| 141 | FlashyOS's term map, locked, and "the agentic internet" cited | [spec](slice-141/spec.md) |

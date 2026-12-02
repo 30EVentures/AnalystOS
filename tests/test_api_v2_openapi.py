@@ -82,7 +82,6 @@ class OpenApiDocumentTest(unittest.TestCase):
             if str(rule).startswith("/api/v2"):
                 for m in rule.methods - {"HEAD", "OPTIONS"}:
                     served.add((str(rule), m))
-        served.discard(("/api/v2/openapi", "GET"))  # the bare path the Vercel rewrite lands on
         self.assertEqual(served - documented, set(), "routes with no OpenAPI entry")
         self.assertEqual(documented - served, set(), "OpenAPI entries with no route")
 
@@ -135,12 +134,13 @@ class OpenApiMatchesResponsesTest(unittest.TestCase):
         self.assertEqual(problems(schema, value), [])
 
     def test_the_served_document_is_this_one(self):
-        for path in ("/api/v2/openapi.json", "/api/v2/openapi"):
+        for path in ("/api/v2/openapi.json", "/api/v2/catalog?view=openapi"):  # the second is where Vercel lands
             with self.subTest(path=path):
                 self.assertEqual(self.http.get(path).get_json(), json.loads(json.dumps(SPEC)))
 
     def test_the_index_fits_and_lists_exactly_the_documented_operations(self):
         index = self.http.get("/api/v2").get_json()
+        self.assertEqual(self.http.get("/api/v2/catalog?view=index").get_json(), index)  # where Vercel lands
         self.fits(response_schema("/api/v2", "get", 200), index)
         listed = {(e["path"], e["method"].lower()) for e in index["endpoints"]}
         documented = {(p, m) for p, item in SPEC["paths"].items() for m in item}
@@ -232,12 +232,32 @@ class OpenApiMatchesResponsesTest(unittest.TestCase):
                     self.fits(response_schema(path, method, 429), response.get_json())
 
 
+class VercelLimitsTest(unittest.TestCase):
+    """Slice 139's merge failed every deploy: it took the API from 11 to 13 functions, and the
+    Vercel plan allows 12 per deployment. Production kept the last good build until the fix."""
+
+    MAX_FUNCTIONS = 12
+
+    def test_the_api_stays_within_the_plans_function_limit(self):
+        functions = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "api").rglob("*.py") if p.name != "__init__.py")
+        self.assertLessEqual(len(functions), self.MAX_FUNCTIONS, functions)
+
+    def test_every_api_rewrite_lands_on_a_function(self):
+        for r in json.loads((ROOT / "vercel.json").read_text())["rewrites"]:
+            dest = r["destination"].split("?", 1)[0]
+            if dest.startswith("/api/"):
+                door = ROOT / (dest.lstrip("/") + ".py")
+                index = ROOT / dest.lstrip("/") / "index.py"
+                with self.subTest(source=r["source"]):
+                    self.assertTrue(door.is_file() or index.is_file(), f"{r['source']} -> {dest} has no function")
+
+
 class OpenApiServedTest(unittest.TestCase):
     def test_it_is_routed_on_vercel_and_advertised(self):
-        for door in (ROOT / "api" / "v2" / "openapi.py", ROOT / "api" / "v2" / "index.py"):
-            self.assertIn("from api.analyze import app", door.read_text())
         rewrites = {r["source"]: r["destination"] for r in json.loads((ROOT / "vercel.json").read_text())["rewrites"]}
-        self.assertEqual(rewrites["/api/v2/openapi.json"], "/api/v2/openapi")
+        self.assertEqual(rewrites["/api/v2"], "/api/v2/catalog?view=index")
+        self.assertEqual(rewrites["/api/v2/openapi.json"], "/api/v2/catalog?view=openapi")
+        self.assertIn("from api.analyze import app", (ROOT / "api" / "v2" / "catalog.py").read_text())
         site = ROOT / "site"
         self.assertIn("Allow: /api/v2/openapi.json$", (site / "robots.txt").read_text())
         self.assertIn("Allow: /api/v2$", (site / "robots.txt").read_text())

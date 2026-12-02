@@ -5,6 +5,7 @@ _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconc
 
 ## 2026-12-02
 
+- Merge pull request #120 from 30EVentures/slice-140-practice ([`38e4c6b38827`](https://github.com/30EVentures/analystos/commit/38e4c6b38827b7a354e7b19502e690417e86a112))
 - Merge pull request #119 from 30EVentures/slice-139-fix-function-count ([`0d5a76e48ce7`](https://github.com/30EVentures/analystos/commit/0d5a76e48ce7e53551f2568a4c59561f2931015d))
 
 ## 2026-11-28

@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-02T22:19:58.135Z",
+  "generated": "2026-12-02T22:32:26.913Z",
   "entries": [
+    {
+      "id": "ship/analystos/38e4c6b38827",
+      "repo": "repo/analystos",
+      "at": "2026-12-02T17:32:15-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #120 from 30EVentures/slice-140-practice",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-02",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 140: daily practice pages, and a witness of FlashyOS's Daily Office",
+      "refs": {
+        "commit": "38e4c6b38827b7a354e7b19502e690417e86a112",
+        "pr": "https://github.com/30EVentures/analystos/pull/120"
+      },
+      "digest": "9c1486f8191564039aa054892b7e21b1f557121bd2f30ecf63e1c8b90fe0b60f"
+    },
     {
       "id": "ship/analystos/0d5a76e48ce7",
       "repo": "repo/analystos",

@@ -258,7 +258,7 @@ class HiringDocsTest(unittest.TestCase):
         import studio_chrome
         self.assertIn('href="/docs/hiring-api.md"', studio_chrome.render_nav())
         glossary = (self.root / "site" / "glossary.html").read_text(encoding="utf-8")
-        for term in ("budget", "receipt"):
+        for term in ("budget", "engagement-receipt"):
             self.assertIn(f'<div class="g-term" id="{term}">', glossary)
 
 

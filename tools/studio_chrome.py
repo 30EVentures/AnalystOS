@@ -10,6 +10,7 @@ a marker, or carrying one twice, is an error rather than a silent skip, so the
 blocks cannot quietly stop being kept true.
 """
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -20,6 +21,19 @@ PAGES = [ROOT / "site" / "index.html", ROOT / "site" / "details.html", ROOT / "s
 sys.path.insert(0, str(ROOT))
 
 STUDIO = "https://www.30eventures.com"
+
+def _cited(key, text):
+    """`text` linked to the canonical page of a term in canon.lock.json (Slice 141).
+    The owner and URL come from the lock, so a link can't drift from the term map;
+    an unknown key is an error, never a silent unlinked phrase."""
+    lock = json.loads((Path(__file__).resolve().parents[1] / "canon.lock.json").read_text(encoding="utf-8"))
+    for entry in lock["entries"]:
+        if entry["key"] == "vocabulary.terms":
+            for term in entry["value"]:
+                if term["key"] == key:
+                    return f'<a href="{term["canonical"]}">{text}</a>'
+    raise KeyError(f"{key} is not in canon.lock.json")
+
 PRODUCT = "AnalystOS"
 BAR_LINKS = [("Portfolio", "/portfolio/"), ("About", "/about/"), ("Press", "/press/")]
 # the footer: (heading, [(label, href, small note or "")]). Studio links are absolute; this product's links are root-relative.
@@ -91,7 +105,7 @@ def menus():
           ("Seal specification", "/docs/seal.md", "Re-check a sealed report offline, against a key you pin."),
           ("API catalog", "/.well-known/api-catalog", "Where each API and its documents live.")], None),
         ("learn", "Learn", "Learn", "The words and ideas behind the work.",
-         "Plain definitions, and the studio's thinking on the agentic internet.", ("Read the glossary", "/glossary.html"),
+         "Plain definitions, and the studio's thinking on " + _cited("agentic-internet", "the agentic internet") + ".", ("Read the glossary", "/glossary.html"),
          [("AnalystOS glossary", "/glossary.html", "Figure tags, work products, boundaries and more."),
           ("Concepts", STUDIO + "/concepts/", "Seven ideas the studio's products are built on."),
           ("Why we build", STUDIO + "/why/", "What is changing, what breaks, and what is needed."),
@@ -244,7 +258,7 @@ def render_footer(note=""):
         f'<div><a class="af-name" href="/">{PRODUCT}</a><p class="af-line">Specialist work, ready the moment you need it.</p>'
         f'<div class="af-pill"><span>{STATUS_NOTE}</span></div></div>{cols}</div>'
         f'<div class="af-note">{NOTE_START}{note}{NOTE_END}</div>'
-        f'<div class="af-mid"><span>{PRODUCT} is built by <a href="{STUDIO}/">30E Ventures</a>, a machine-native venture studio in Toronto building the agentic internet.</span>'
+        f'<div class="af-mid"><span>{PRODUCT} is built by <a href="{STUDIO}/">30E Ventures</a>, a machine-native venture studio in Toronto building {_cited("agentic-internet", "the agentic internet")}.</span>'
         "<span>Status: <b>live, early stage</b>.</span></div>"
         '<div class="af-bot"><span>&copy; 2026 30E Ventures &middot; Toronto, Canada</span><span>Use non-confidential documents only.</span></div>'
         "</div></footer>"

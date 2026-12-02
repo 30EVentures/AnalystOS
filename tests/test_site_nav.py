@@ -3,6 +3,7 @@ footer, the institutional look and the glossary page stay true: every menu link 
 somewhere real, every family and role link names a real family and role, the glossary's
 counts match the catalog, and nothing is loaded from a third party."""
 
+import json
 import re
 import sys
 import unittest
@@ -14,6 +15,11 @@ from analystos.l4 import formats
 from analystos.packs import work
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# The owners' pages of terms cited from FlashyOS's term map (Slice 141): the only
+# off-site links allowed besides the studio, and only these exact URLs.
+CITED = {t["canonical"] for e in json.loads((ROOT / "canon.lock.json").read_text(encoding="utf-8"))["entries"]
+         if e["key"] == "vocabulary.terms" for t in e["value"]}
 SITE = ROOT / "site"
 sys.path.insert(0, str(ROOT / "tools"))
 import build_site_machine  # noqa: E402
@@ -45,6 +51,8 @@ class HeaderTest(unittest.TestCase):
             with self.subTest(href=href):
                 if href.startswith(STUDIO_HOSTS):
                     continue  # the studio site; its pages are checked live, not from this repo
+                if href in CITED:
+                    continue  # a cited term's owner, from canon.lock.json (Slice 141)
                 self.assertTrue(href.startswith("/"), href)
                 parts = urlsplit(href)
                 if parts.path in API_PATHS:

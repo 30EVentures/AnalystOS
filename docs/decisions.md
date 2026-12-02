@@ -3433,3 +3433,24 @@ commit's own Vercel status to finish (15-second checks, 15 minutes at most)
 before it pushes the refresh, so the refresh deploys last. If Vercel never
 reports, it warns and pushes anyway, because a record on `main` beats a record
 held back. The only new permission is `statuses: read`.
+
+## 2026-11-30 — Slice 140: daily practice pages, and a witness of FlashyOS's Daily Office
+
+Flashy plan C-RIT-2 and C-RIT-6. A scheduled workflow publishes, once a day,
+three read-only self-checks of the live site and a statement for each fresh
+FlashyOS Daily Office observance, all as JSON under `site/practice/` and
+`site/witness/flashyos/`. Three of the four Flashy checks are recomputed from
+Flashy's public files with the recipes Flashy's own evidence record states (the
+digest recipe reproduces Flashy's published digest for `office-2026-11-28`
+exactly); the fourth is AnalystOS's own conformance run against flashyos.com.
+A fresh review of the first version found two errors and nine risks, all fixed
+before merge (see the spec); one of them changed `record.yml`, which now replays
+its refresh when `main` moved instead of standing down. Pages are
+written once and committed even when a check fails, under the emitter's
+bookkeeping subject, so practice is never sealed as shipped work.
+
+The first rehearsal found two real things: production has not deployed since
+Slice 139 (Vercel reports failure on 138dea3 and aa07276; the likely cause is
+the 12-function limit on Vercel's Hobby plan, which 139's two new functions
+exceed, and the rebuild session owns the fix), and FlashyOS's Daily Office has
+no observance for 2026-11-29 or 2026-11-30.

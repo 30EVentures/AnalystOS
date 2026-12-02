@@ -40,6 +40,8 @@ EXACT_FILES = (
     ".checkpoint/config.json",
     "tools/emit_record.mjs",
     ".github/workflows/record.yml",
+    ".github/workflows/practice.yml",
+    "tools/practice.py",
     ".github/workflows/flashyid-canary.yml",  # Slice 137: the nightly flashyID key canary
     "solwayholdings.aao.json",
     "site/.well-known/flashyos.json",
@@ -145,6 +147,16 @@ WATCHED = {
 MENTION = re.compile(r"flashy|\baao\b", re.IGNORECASE)
 SKIP_PARTS = {"__pycache__", "node_modules", ".venv", ".git"}
 COVERAGE_EXCLUDED_TOPS = {"tests", "specs"}
+# Dated observation pages written once a day by the fenced tools/practice.py (Slice 140).
+# They mention FlashyOS because they witness it; they are evidence, not integration,
+# and a new page every day is the design, so they are outside the mention scan.
+OBSERVATION_DIRS = ("site/practice/", "site/witness/")
+# Only the exact shapes tools/practice.py writes are exempt; anything else under
+# those folders is scanned like any other file.
+OBSERVATION_PAGE = re.compile(
+    r"^site/practice/(index\.json|[a-z][a-z-]*/\d{4}-\d{2}-\d{2}\.json)$"
+    r"|^site/witness/flashyos/(index\.json|baseline\.json|[a-z0-9][a-z0-9._-]*\.json)$"
+)
 
 
 def _sha(data):
@@ -319,6 +331,8 @@ def unfenced_mentions(root=ROOT, state=None):
     found = []
     for rel in tracked_files(root):
         if rel.split("/", 1)[0] in COVERAGE_EXCLUDED_TOPS or rel in covered:
+            continue
+        if OBSERVATION_PAGE.match(rel):
             continue
         try:
             text = (root / rel).read_bytes().decode("utf-8", errors="replace")

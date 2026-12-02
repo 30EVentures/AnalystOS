@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-02T22:40:08.277Z",
+  "generated": "2026-12-02T22:55:56.586Z",
   "entries": [
+    {
+      "id": "ship/analystos/1d12a80488b6",
+      "repo": "repo/analystos",
+      "at": "2026-12-02T17:55:47-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #122 from 30EVentures/slice-142-glossary-owners",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-02",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 142: one owner per term; the AnalystOS glossary cites the studio's",
+      "refs": {
+        "commit": "1d12a80488b6082af9f2ec5767fdcad09d7fbe7d",
+        "pr": "https://github.com/30EVentures/analystos/pull/122"
+      },
+      "digest": "0974869545162474f3b839f298a33297238c68feab4d7d5e0018779e09c30e79"
+    },
     {
       "id": "ship/analystos/4ca63f62c266",
       "repo": "repo/analystos",

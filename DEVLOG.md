@@ -3,6 +3,10 @@
 _This is the changelog. "Devlog" and "changelog" name the same document here —_
 _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconciling._
 
+## 2026-12-02
+
+- Merge pull request #119 from 30EVentures/slice-139-fix-function-count ([`0d5a76e48ce7`](https://github.com/30EVentures/analystos/commit/0d5a76e48ce7e53551f2568a4c59561f2931015d))
+
 ## 2026-11-28
 
 - Merge pull request #118 from 30EVentures/slice-139-v2-openapi ([`138dea335a7e`](https://github.com/30EVentures/analystos/commit/138dea335a7e8fabbf1266443529cd3527ffc109))

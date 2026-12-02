@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-11-28T23:54:28.331Z",
+  "generated": "2026-12-02T22:19:58.135Z",
   "entries": [
+    {
+      "id": "ship/analystos/0d5a76e48ce7",
+      "repo": "repo/analystos",
+      "at": "2026-12-02T17:19:46-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #119 from 30EVentures/slice-139-fix-function-count",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-02",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Fix: production hasn't deployed since #118 (over Vercel's 12-function limit)",
+      "refs": {
+        "commit": "0d5a76e48ce7e53551f2568a4c59561f2931015d",
+        "pr": "https://github.com/30EVentures/analystos/pull/119"
+      },
+      "digest": "fb6351b07ccb694d893deee8dc05e042d191e702852a348b642d7f15cc63e93c"
+    },
     {
       "id": "ship/analystos/138dea335a7e",
       "repo": "repo/analystos",

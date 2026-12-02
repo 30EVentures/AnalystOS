@@ -3464,3 +3464,31 @@ revision 3 from flashyos.com, and `tools/studio_chrome.py` links the phrase
 through `_cited`, which reads the canonical URL from the lock. A test holds every
 served page that says a mapped term to linking its owner. The lock is fenced;
 the five pages are watched, because they now name FlashyOS's URL.
+
+## 2026-12-02 — Slice 142: one owner per term; the AnalystOS glossary cites the studio's
+
+Flashy plan C-GLO-1. The owner accepted the vocabulary proposal's recommendations
+("Yes, go with them"). The studio owns general ideas, and AnalystOS owns its own
+mechanisms. A product term that narrows a studio idea keeps a distinct spelling and
+cites the studio's entry. The changes on this site:
+- Receipt becomes Engagement receipt, which says it is unsigned, unlike the studio's
+  signed receipt.
+- Verifier becomes Work verifier.
+- Reconciliation becomes Reconciliation (work product).
+- Calculated figure becomes Recomputed figure, the glossary's spelling, owned here.
+  Files still label these figures "Calculated", and the entry says so.
+- Fail closed and llms.txt keep only a pointer to the studio's entry, so the filter
+  still finds them.
+- Budget cites the studio's Spend envelope, the studio's limit on money; a budget holds none.
+- Unit of work now says "Engagement receipts".
+- Two new entries, Quality gate and Citation-backed report, so the studio can cite
+  AnalystOS for them; both describe the document-upload path, in the "How numbers
+  are traced" group.
+
+Anchors follow the new names. Nothing on this site linked the old ones, and the
+studio will cite `#recomputed-figure`. The studio anchors cited here were checked
+against www.30eventures.com/learn/ on 2026-12-02 (51 terms served). A test pins
+them; the check itself needs the network, so it was done by hand. The studio's half
+of the proposal belongs to the studio repository: Human gate cites FlashyOS, Front
+door becomes Intake contract, and the studio cites AnalystOS for Seal, Quality gate,
+Citation-backed report and Recomputed figure.

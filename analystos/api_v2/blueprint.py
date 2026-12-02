@@ -92,7 +92,6 @@ def index():
     })
 
 
-@bp.get("/openapi")  # the path a Vercel rewrite of /openapi.json lands on (vercel.json)
 @bp.get("/openapi.json")
 def openapi():
     """The OpenAPI 3.1 description of /api/v2 (Slice 139). Public; rate limited like the catalog."""
@@ -103,6 +102,13 @@ def openapi():
 
 @bp.get("/catalog")
 def catalog():
+    # Vercel's plan allows 12 functions per deployment, so /api/v2 and /api/v2/openapi.json are
+    # rewritten onto this function's door (api/v2/catalog.py) with ?view=, instead of doors of their own.
+    view = request.args.get("view")
+    if view == "index":
+        return index()
+    if view == "openapi":
+        return openapi()
     if _rate_limit and (limited := _rate_limit()):
         return limited
     cat, scoping = load_catalog(), eng.load_scoping()

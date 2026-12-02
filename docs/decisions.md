@@ -2,6 +2,17 @@
 
 Dated log, newest first. One entry per real choice, with the reason.
 
+## 2026-11-30 — Slice 139 fix: stay within the Vercel function limit
+
+Slice 139's two new door files (`api/v2/index.py`, `api/v2/openapi.py`) took the
+API to 13 functions; the Vercel plan allows 12 per deployment, and every deploy
+after the merge failed while production kept the previous build. Rather than
+ask for a plan upgrade, both paths are rewritten onto the catalog's existing
+function with `?view=`, the same pattern the v1 job routes use. The lesson is
+procedural as much as technical: the PR's preview deploy had already failed and
+it was called ready while that check was pending. A PR is now called ready only
+after its preview deploy succeeds, and a test guards the function count.
+
 ## 2026-11-28 — Slice 139: an OpenAPI description of the hiring API
 
 Agents load tools from OpenAPI, and `/api/v2` had only prose. The document is

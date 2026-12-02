@@ -31,6 +31,22 @@ its service-doc. The v1 entry is unchanged.
 - [x] `python3 -m unittest discover -s tests` OK; refresh, samples, studio
   chrome, site machine and Flashy fence checks clean.
 
+## Fix after merge (2026-11-30)
+
+The merge (#118) failed every Vercel deploy: two new door files took the API
+from 11 to 13 functions, and the Vercel plan allows 12 per deployment
+[INFERENCE: the deploy logs were not read; the count matches]. Production kept
+the last good build, so `/api/v2` and `/api/v2/openapi.json` were 404 and the
+machine files stale. The PR's own preview deploy had failed too, and the PR was
+called ready while that check was pending. The fix removes both doors and
+rewrites the two paths onto the catalog's function (`?view=index`,
+`?view=openapi`). A test now fails if the API exceeds 12 functions, and another
+if any API rewrite lands on no function.
+
+- [x] 11 functions; `/api/v2` and `/api/v2/openapi.json` served through the
+  catalog's door; both guards in place; the PR's preview deploy succeeds before
+  it is called ready.
+
 ## Not in this slice
 
 A JSON Schema library (the tests carry a small validator for the subset used);

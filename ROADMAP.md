@@ -142,10 +142,12 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
   log's first outside witness (a cosignature on a tree head). Waits on F-REC-10:
   Flashy's witness slot takes ES256 only and trusts a key carried inside the
   cosignature.
-- [ ] **A person before a job runs.** Built in Slice 151 (draft, approve, run on /api/v2;
-  owner-approved design and Neon store, 2026-12-03); live once the owner creates the
-  Neon database and sets the approver key. (The plan's hardening table noted that running
-  a job needed only the creator's key, and pointed at Flashy's draft-then-execute pattern.)
+- [x] ~~**A person before a job runs.**~~ Live 2026-12-03 (Slice 151): draft, approve,
+  run on /api/v2. The owner set up Neon and the approver key. Checked live: the site
+  recognises the owner's key and reaches the database. The Postgres store passed its
+  contract test (approve once, run once, refuse stale or expired) on a separate Neon
+  branch, run by the owner. (The plan's hardening table noted that running a job needed
+  only the creator's key, and pointed at Flashy's draft-then-execute pattern.)
 - [x] ~~**Owner's decision 8:** who the steward is, and which capabilities a beacon may
   disclose~~ - decided 2026-12-03: steward `person/30e-founder`, beacon limited to the 8 analysis capabilities.
 - [ ] **Joint decision:** which real introduction the first cross-custody drill uses

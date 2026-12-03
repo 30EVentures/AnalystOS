@@ -155,3 +155,4 @@ spec folder must appear below, and every slice without one must be marked.
 | 141 | FlashyOS's term map, locked, and "the agentic internet" cited | [spec](slice-141/spec.md) |
 | 142 | one owner per term: the AnalystOS glossary cites the studio's | [spec](slice-142/spec.md) |
 | 143 | the Flashy plan's 74 items, tracked in the roadmap | [spec](slice-143/spec.md) |
+| 144 | a seal names the agent that made it and the person who answers for it | [spec](slice-144/spec.md) |

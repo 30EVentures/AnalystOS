@@ -71,7 +71,7 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-ID-4 | 1 | Flashy | One mesh agent per role: needs F-ID-7 and a higher agent cap (F-MESH-8), then the owner's login |
 | C-ID-5 | 1 | Flashy | Bound chain per role, after C-ID-4 |
 | C-ID-8 | 1 | done | Slice 137: Python flashyID verifier and nightly canary |
-| C-ID-9 | 1 | ours | Name the acting agent and the accountable party inside the seal: not built (no seal field yet) |
+| C-ID-9 | 1 | in review | Slice 144: every seal names `agent:analystos/evidence` and `person/30e-founder` inside the signature; the mesh authority half waits on C-ID-5 |
 | C-REC-5 | 1 | Flashy | intent/1 items: the emitter is not obtainable (F-REC-6) |
 | C-REC-8 | 1 | done | Studio PR #19: the studio's own public record |
 | C-REC-9 | 1 | done | Slices 134 and 136: CI refreshes the record and deploys last |

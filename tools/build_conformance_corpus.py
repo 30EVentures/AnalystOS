@@ -120,8 +120,14 @@ add(S, "signed-valid-pinned", sealcase(BASE, public_key=PUB_A), True, note="a si
 add(S, "signed-valid-no-pin", sealcase(BASE), True, note="ok does not claim authenticity; the -authentic set refuses this")
 add(S, "unsigned-valid", sealcase(UNSIGNED), True, note="integrity only")
 add(S, "legacy-no-accountability-fields",
-    sealcase(rehash_facts(edit(BASE, lambda b: [b["payload"].pop(k) for k in ("model_id", "caller_id", "code_version")])), public_key=PUB_A),
+    sealcase(rehash_facts(edit(BASE, lambda b: [b["payload"].pop(k) for k in ("model_id", "caller_id", "code_version", "acting_agent", "accountable")])), public_key=PUB_A),
     True, note="a seal made before Slice 83 must keep verifying")
+add(S, "legacy-no-actor-fields",
+    sealcase(rehash_facts(edit(BASE, lambda b: [b["payload"].pop(k) for k in ("acting_agent", "accountable")])), public_key=PUB_A),
+    True, note="a seal made before Slice 144 must keep verifying")
+add(S, "actor-fields-null-and-org",
+    sealcase(resign(edit(BASE, lambda b: b["payload"].update(acting_agent=None, accountable="org/analystos"))), public_key=PUB_A), True,
+    note="null is 'not stated'; an organisation may be the accountable party")
 add(S, "accountability-fields-null",
     sealcase(resign(edit(BASE, lambda b: b["payload"].update(model_id=None, caller_id=None, code_version=None))), public_key=PUB_A), True,
     note="null is 'not stated'")
@@ -192,6 +198,13 @@ add(S, "version-as-true", sealcase(edit(BASE, lambda b: b["payload"].update(vers
 add(S, "accountability-field-129-chars", sealcase(edit(BASE, lambda b: b["payload"].update(caller_id="c" * 129)), public_key=PUB_A), False, ["structure"])
 add(S, "accountability-field-empty", sealcase(edit(BASE, lambda b: b["payload"].update(model_id="")), public_key=PUB_A), False, ["structure"])
 add(S, "accountability-field-a-list", sealcase(edit(BASE, lambda b: b["payload"].update(code_version=["x"])), public_key=PUB_A), False, ["structure"])
+add(S, "acting-agent-not-holder-form", sealcase(edit(BASE, lambda b: b["payload"].update(acting_agent="agent/analystos-ci")), public_key=PUB_A), False, ["structure"],
+    "acting_agent is agent:<org>/<role>; a mesh id is a different thing")
+add(S, "acting-agent-uppercase", sealcase(edit(BASE, lambda b: b["payload"].update(acting_agent="agent:Analystos/evidence")), public_key=PUB_A), False, ["structure"])
+add(S, "accountable-placeholder", sealcase(edit(BASE, lambda b: b["payload"].update(accountable="accountable-human")), public_key=PUB_A), False, ["structure"],
+    "a bare label names nobody")
+add(S, "accountable-an-agent", sealcase(edit(BASE, lambda b: b["payload"].update(accountable="agent/claude")), public_key=PUB_A), False, ["structure"],
+    "an agent does not answer for itself: a person or an organisation does")
 add(S, "raw-float-in-fact", sealcase(edit(BASE, lambda b: b["facts"][0]["record"].update(value=498000000.5)), public_key=PUB_A), False, ["structure"],
     "rule 1: no raw JSON numbers in a sealed record")
 add(S, "raw-integer-in-fact", sealcase(edit(BASE, lambda b: b["facts"][0]["record"].update(value=5)), public_key=PUB_A), False, ["structure"])

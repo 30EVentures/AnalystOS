@@ -2,8 +2,46 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-03T16:35:14.752Z",
+  "generated": "2026-12-03T17:00:55.552Z",
   "entries": [
+    {
+      "id": "ship/analystos/16e14ee8f6f8",
+      "repo": "repo/analystos",
+      "at": "2026-12-03T12:00:39-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #127 from 30EVentures/slice-146-flashy-watch",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-03",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 146: a watcher that says when a Flashy fix has landed",
+      "refs": {
+        "commit": "16e14ee8f6f8d660bbb334733a56204dd5e22720",
+        "pr": "https://github.com/30EVentures/analystos/pull/127"
+      },
+      "digest": "79786608b5b5c9f04507b775e8d568ef9d12a537cb36cfcbfe42366743a860df"
+    },
+    {
+      "id": "ship/analystos/883944d13242",
+      "repo": "repo/analystos",
+      "at": "2026-12-03T11:35:19-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #126 from 30EVentures/slice-145-drills",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-03",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 145: daily drills against our own public surfaces",
+      "refs": {
+        "commit": "883944d1324270cc3a0889528caba1b2b83c68eb",
+        "pr": "https://github.com/30EVentures/analystos/pull/126"
+      },
+      "digest": "c55380b9ed82a559405f2b39e545b7ee264f2a397196cbb7b063c519c8860278"
+    },
     {
       "id": "ship/analystos/976d3ba64632",
       "repo": "repo/analystos",

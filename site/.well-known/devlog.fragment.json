@@ -2,8 +2,22 @@
   "devlog": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-03T16:35:14.752Z",
+  "generated": "2026-12-03T17:00:55.553Z",
   "entries": [
+    {
+      "id": "devlog/analystos/16e14ee8f6f8",
+      "at": "2026-12-03T12:00:39-05:00",
+      "summary": "Merge pull request #127 from 30EVentures/slice-146-flashy-watch",
+      "commitSha": "16e14ee8f6f8d660bbb334733a56204dd5e22720",
+      "ref": "https://github.com/30EVentures/analystos/commit/16e14ee8f6f8d660bbb334733a56204dd5e22720"
+    },
+    {
+      "id": "devlog/analystos/883944d13242",
+      "at": "2026-12-03T11:35:19-05:00",
+      "summary": "Merge pull request #126 from 30EVentures/slice-145-drills",
+      "commitSha": "883944d1324270cc3a0889528caba1b2b83c68eb",
+      "ref": "https://github.com/30EVentures/analystos/commit/883944d1324270cc3a0889528caba1b2b83c68eb"
+    },
     {
       "id": "devlog/analystos/976d3ba64632",
       "at": "2026-12-03T11:34:52-05:00",

@@ -5,6 +5,8 @@ _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconc
 
 ## 2026-12-03
 
+- Merge pull request #127 from 30EVentures/slice-146-flashy-watch ([`16e14ee8f6f8`](https://github.com/30EVentures/analystos/commit/16e14ee8f6f8d660bbb334733a56204dd5e22720))
+- Merge pull request #126 from 30EVentures/slice-145-drills ([`883944d13242`](https://github.com/30EVentures/analystos/commit/883944d1324270cc3a0889528caba1b2b83c68eb))
 - Merge pull request #125 from 30EVentures/slice-144-seal-agent ([`976d3ba64632`](https://github.com/30EVentures/analystos/commit/976d3ba64632c12455254b8d64f82a8bf1958a82))
 - Merge pull request #123 from 30EVentures/slice-143-plan-tracker ([`4c664d413dfe`](https://github.com/30EVentures/analystos/commit/4c664d413dfe84983475d83fa9c7fc2f8b60ab89))
 

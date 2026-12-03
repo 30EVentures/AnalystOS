@@ -3507,3 +3507,17 @@ The same check found C-ID-1 counted done although its done-when (every author id
 a node in a served directory) was not met: the agent authors were undeclared. That
 fix is in the studio repository (its pull request #22), so the row reads `in review`.
 C-ID-9 was assigned in Slice 137 but never built, and now reads `ours`.
+
+Owner's decisions on the plan's open questions, 2026-12-03 (recorded in the tracker):
+- Separate accountable roots: yes, `org/analystos` and `org/30e-ventures` (C-ID-2).
+- One key per purpose: yes (seals, agent assertions, invoices, an org signing key per org).
+- Report leaves on Flashy's log: one leaf per sealed report, which shows volume and
+  timing. The owner chose this over one root a day. A leaf never carries the report id.
+- Testnet payments: AnalystOS both receives and pays. Paying waits on Flashy making
+  delegated spend grants safe (F-FIN-8), and on our own signer, seed and limits.
+- Steward: `person/30e-founder`; a beacon discloses only the 8 analysis capabilities.
+- No holding/1 log (C-PAR-9), no canon/1 document (C-GLO-9), and the 73 catalog role
+  ids are not declared on the mesh while all 73 are planned (C-MAG-5): `declined`.
+- The payment pieces are a Python port checked against Flashy's Node test vectors,
+  not a Node service (C-FIN-1).
+- A person approves before a job runs: yes in principle; the design comes first.

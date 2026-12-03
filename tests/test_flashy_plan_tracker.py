@@ -13,7 +13,7 @@ ROADMAP = (ROOT / "ROADMAP.md").read_text(encoding="utf-8")
 FAMILIES = {"ID": 10, "REC": 10, "PAR": 8, "RIT": 7, "GLO": 9, "MAG": 10, "MESH": 10, "FIN": 10}
 # Ids the plan folds into another item ("Also covers ...") and never lists on their own.
 FOLDED = {"C-PAR-1", "C-PAR-8", "C-RIT-1", "C-RIT-7", "C-RIT-10", "C-GLO-10"}
-STATUSES = {"done", "in review", "ours", "you", "Flashy", "optional"}
+STATUSES = {"done", "in review", "ours", "you", "Flashy", "optional", "declined"}
 
 
 def rows(text=ROADMAP):
@@ -53,6 +53,11 @@ class TrackerTest(unittest.TestCase):
             for pair in slices:
                 for n in filter(None, pair):
                     self.assertTrue((ROOT / "specs" / f"slice-{n}" / "spec.md").exists(), f"{item}: no Slice {n}")
+
+    def test_declined_names_the_date_it_was_decided(self):
+        for item, _, status, what in rows():
+            if status == "declined":
+                self.assertRegex(what, r"decided no.*\d{4}-\d{2}-\d{2}", item)
 
     def test_the_asks_without_an_id_are_listed(self):
         tail = ROADMAP.split("<!-- flashy-plan:end -->", 1)[1].split("\n## ", 1)[0]

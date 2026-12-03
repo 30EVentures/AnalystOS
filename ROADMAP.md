@@ -47,13 +47,13 @@ gates a stranger can check. This table replaces the separate status page of 28 N
 (evidence named), **in review** (a pull request is open), **ours** (we can build it
 now), **you** (needs the owner: a decision, a login, a key or a store), **Flashy**
 (waits on a Flashy release or fix), **optional** (the plan marks it optional; needs
-a yes or no). Checked 2026-12-03.
+a yes or no), **declined** (the owner decided not to, with a date). Checked 2026-12-03.
 
 <!-- flashy-plan:start -->
 | Item | Wave | Status | What / evidence |
 | --- | --- | --- | --- |
 | C-ID-1 | 0 | in review | Real author ids since Slice 131; the agent authors are declared in the studio directory by studio PR #22 |
-| C-ID-2 | 0 | you | Separate roots: both charters name the same address; changing the AnalystOS charter moves the freeze |
+| C-ID-2 | 0 | ours | Separate roots: decided yes 2026-12-03 (root `org/analystos` and `org/30e-ventures`); both charters to change, freeze moved with a reason |
 | C-ID-3 | 0 | done | Owner confirmed all six mesh organisations, 2026-11-26 |
 | C-ID-6 | 0 | done | Slice 132: jwks.json with the seal key; one key per purpose is added when something else signs |
 | C-REC-1 | 0 | done | Slice 131: shiplog.json at the apex |
@@ -64,7 +64,7 @@ a yes or no). Checked 2026-12-03.
 | C-PAR-5 | 0 | you | Agree the claim wording with Michael before anyone signs |
 | C-GLO-1 | 0 | done | Slice 142 and studio PR #20: one owner per term |
 | C-GLO-4 | 0 | done | Slice 141: canon.lock.json, owner links on every page |
-| C-MAG-5 | 0 | you | Slugs aligned (Slice 132); declaring the 73 catalog ids is permanent and needs a yes before the join grant expires 2026-12-25 |
+| C-MAG-5 | 0 | declined | Slugs aligned (Slice 132). Declaring the 73 catalog ids: decided no for now 2026-12-03, since all 73 are planned and a declaration is permanent; revisit when a role is available |
 | C-MESH-1 | 0 | done | Slice 132: organisation id resolved, guards refuse the slug |
 | C-MESH-6 | 0 | done | Slice 132: handshake advertises the eight slugs |
 | C-MESH-9 | 0 | done | Slice 132: 13 of 13 agree with Flashy's corpus (one run; repeating it is drill 3 below) |
@@ -92,12 +92,12 @@ a yes or no). Checked 2026-12-03.
 | C-FIN-2 | 1 | you | Consumption ledger: needs a durable store; production keeps nothing between requests |
 | C-FIN-3 | 1 | you | compute/1 per engagement: needs the same store |
 | C-FIN-4 | 1 | done | Slice 138: one unit of work and the invoice id that names it |
-| C-ID-7 | 2 | you | Agent assertions: needs an agent-assertion key (owner's decision 4) |
+| C-ID-7 | 2 | you | Agent assertions: a key per purpose decided yes 2026-12-03; needs the agent-assertion key made and its private half in Vercel |
 | C-ID-10 | 2 | Flashy | flashyID client and an enrolled person: F-ID-1, F-ID-2, F-ID-3 |
-| C-REC-7 | 2 | Flashy | Report leaves: F-REC-7 and F-REC-3, and the owner's decision 5 (leaf per report or a daily root) |
-| C-PAR-4 | 2 | you | A signing key per signing organisation (owner holds the private half) |
+| C-REC-7 | 2 | Flashy | Report leaves: one leaf per sealed report, decided 2026-12-03 (shows volume and timing; never the report id); needs F-REC-7 and F-REC-3 |
+| C-PAR-4 | 2 | you | A signing key per signing organisation (decided yes 2026-12-03); the private halves go to Vercel by the owner |
 | C-PAR-6 | 2 | Flashy | Sign the relationship: F-PAR-1 and F-PAR-4, after C-PAR-5 |
-| C-PAR-9 | 2 | optional | A holding/1 log of positions: yes or no |
+| C-PAR-9 | 2 | declined | A holding/1 log: decided no 2026-12-03 (nothing to record; invites an investment-tie reading) |
 | C-PAR-10 | 2 | Flashy | Assert in the other direction: F-PAR-2, F-PAR-5 |
 | C-RIT-4 | 2 | Flashy | Our ritual/1 calendar: the checker is not obtainable (F-RIT-3) |
 | C-RIT-5 | 2 | Flashy | Four liturgies: after C-RIT-3 and C-RIT-4 |
@@ -110,22 +110,22 @@ a yes or no). Checked 2026-12-03.
 | C-GLO-6 | 2 | Flashy | Cite estate terms by id: after C-GLO-2 |
 | C-GLO-7 | 2 | Flashy | Check on every push and weekly: F-GLO-3 |
 | C-GLO-8 | 2 | Flashy | Claim the unowned vocabulary: needs the fragment (C-GLO-2) |
-| C-GLO-9 | 2 | optional | A canon/1 document of our own facts: yes or no |
+| C-GLO-9 | 2 | declined | A canon/1 document of our own facts: decided no 2026-12-03, until a Flashy page needs them |
 | C-MAG-1 | 3 | you | A Magician store holding the owner's own contacts |
 | C-MAG-2 | 3 | you | One real introduction inside our custody, after C-MAG-1 |
-| C-MAG-3 | 3 | you | A beacon handed over: the owner decides what it may disclose (decision 8) |
-| C-MAG-4 | 3 | you | Name the circle, a steward and a key (decision 8) |
+| C-MAG-3 | 3 | you | A beacon handed over: decided 2026-12-03 it discloses only the 8 analysis capabilities; built from the owner's store (C-MAG-1) |
+| C-MAG-4 | 3 | you | Circle, steward and key: steward `person/30e-founder`, decided 2026-12-03; the key is the owner's |
 | C-MAG-8 | 3 | Flashy | ask/1 and reference/1: F-MAG-1 |
 | C-MAG-9 | 3 | Flashy | Founder's identity through flashyID: F-MAG-1, F-MAG-6 |
 | C-MAG-10 | 3 | Flashy | First cross-custody drill: F-MAG-2 to F-MAG-5, and the two founders choose the introduction |
 | C-MESH-10 | 3 | Flashy | Offer the analyst-team template: F-MESH-9 |
-| C-FIN-1 | 4 | you | A small Node service beside the Python app, or a port (owner's choice) |
-| C-FIN-5 | 4 | you | A dedicated invoice key (decision 4) |
+| C-FIN-1 | 4 | ours | Python port of the invoice signer and receipt verifier, checked against Flashy's Node test vectors (decided 2026-12-03); no Node service |
+| C-FIN-5 | 4 | you | A dedicated invoice key (decided yes 2026-12-03); private half to Vercel by the owner |
 | C-FIN-6 | 4 | you | A testnet-only seed and receiving address held by 30E Ventures |
 | C-FIN-7 | 4 | Flashy | Signed invoice: after F-FIN-6 |
 | C-FIN-8 | 4 | Flashy | Verify the receipt and read the chain: F-FIN-5, F-FIN-6 |
 | C-FIN-9 | 4 | you | Refunds as reversals, replays as no-ops: needs the durable store (C-FIN-2) |
-| C-FIN-10 | 4 | Flashy | Whether AnalystOS also pays: F-FIN-8, F-FIN-9, and the owner's decision 7 |
+| C-FIN-10 | 4 | Flashy | AnalystOS receives and pays on testnet (decided 2026-12-03); paying needs our own signer, testnet seed, propose-only role tokens and limits the owner sets, after F-FIN-8 and F-FIN-9 |
 <!-- flashy-plan:end -->
 
 ### Asks in the plan with no item id
@@ -140,10 +140,10 @@ a yes or no). Checked 2026-12-03.
   cosignature.
 - [ ] **A person before a job runs.** The plan's hardening table notes that running a
   job here needs only the creator's API key, and points at Flashy's
-  draft-then-execute pattern. This changes the API, so it is a proposal for the owner
-  before any slice.
-- [ ] **Owner's decision 8:** who the steward is, and which capabilities a beacon may
-  disclose (blocks C-MAG-3 and C-MAG-4).
+  draft-then-execute pattern. Decided yes in principle 2026-12-03; a design comes to the
+  owner before any slice, because it changes the API.
+- [x] ~~**Owner's decision 8:** who the steward is, and which capabilities a beacon may
+  disclose~~ - decided 2026-12-03: steward `person/30e-founder`, beacon limited to the 8 analysis capabilities.
 - [ ] **Joint decision:** which real introduction the first cross-custody drill uses
   (C-MAG-10). The two founders choose; nothing here proposes one.
 - [ ] **The Concierge we host at www.30eventures.com/mesh/:** the hash we pin matches

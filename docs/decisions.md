@@ -3632,3 +3632,13 @@ one, and the first draft dropped both. A test pins it.
 Not done: the current scope is `@flashyfinancial/wallet-wdk@0.1.0`, 890 bytes larger
 than the copy used. Confirming the port against it means downloading it, which waits
 for the owner's yes.
+
+## 2026-12-03 — Slice 150: the tracker after Slices 144 to 149 went live
+
+Bookkeeping, with one rule applied: a row is `done` only when its done-when holds
+live, not when its slice merged. C-ID-1, C-ID-2 and C-REC-10 were checked live and
+are done. C-ID-9 is half done (the seal names its agent; the mesh does not yet bind
+that agent), so it goes back to waiting, on C-ID-5, and the watcher now tracks it.
+C-FIN-1's port is live, but its last check needs a download the owner has not yet
+approved, so it is the owner's. Nothing remains that only this repository can build:
+every open row waits on the owner (20) or on Flashy (26).

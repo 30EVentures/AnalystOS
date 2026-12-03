@@ -48,13 +48,13 @@ gates a stranger can check. This table replaces the separate status page of 28 N
 (evidence named), **in review** (a pull request is open), **ours** (we can build it
 now), **you** (needs the owner: a decision, a login, a key or a store), **Flashy**
 (waits on a Flashy release or fix), **optional** (the plan marks it optional; needs
-a yes or no), **declined** (the owner decided not to, with a date). Checked 2026-12-03.
+a yes or no), **declined** (the owner decided not to, with a date). Checked 2026-12-03 (evening).
 
 <!-- flashy-plan:start -->
 | Item | Wave | Status | What / evidence |
 | --- | --- | --- | --- |
-| C-ID-1 | 0 | in review | Real author ids since Slice 131; the agent authors are declared in the studio directory by studio PR #22 |
-| C-ID-2 | 0 | in review | Slice 148: the charter states `x-delegationRoot: org/analystos`; roots.py refuses a chain rooted at the studio or the shared address; the studio's root is in its own PR |
+| C-ID-1 | 0 | done | Real author ids since Slice 131; every author id is a node in a served directory since studio PR #22 (live 2026-12-03: agent/claude, agent/30e-ventures-ci, agent/analystos-ci, person/30e-founder) |
+| C-ID-2 | 0 | done | Slice 148 and studio PR #23: each charter states x-delegationRoot (org/analystos, org/30e-ventures), live 2026-12-03; roots.py refuses a studio-rooted chain for an AnalystOS agent |
 | C-ID-3 | 0 | done | Owner confirmed all six mesh organisations, 2026-11-26 |
 | C-ID-6 | 0 | done | Slice 132: jwks.json with the seal key; one key per purpose is added when something else signs |
 | C-REC-1 | 0 | done | Slice 131: shiplog.json at the apex |
@@ -72,11 +72,11 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-ID-4 | 1 | Flashy | One mesh agent per role: needs F-ID-7 and a higher agent cap (F-MESH-8), then the owner's login |
 | C-ID-5 | 1 | Flashy | Bound chain per role, after C-ID-4 |
 | C-ID-8 | 1 | done | Slice 137: Python flashyID verifier and nightly canary |
-| C-ID-9 | 1 | in review | Slice 144: every seal names `agent:analystos/evidence` and `person/30e-founder` inside the signature; the mesh authority half waits on C-ID-5 |
+| C-ID-9 | 1 | Flashy | Seal half done (Slice 144, live 2026-12-03: acting_agent and accountable in every new seal); the mesh authority half waits on C-ID-5 |
 | C-REC-5 | 1 | Flashy | intent/1 items: the emitter is not obtainable (F-REC-6) |
 | C-REC-8 | 1 | done | Studio PR #19: the studio's own public record |
 | C-REC-9 | 1 | done | Slices 134 and 136: CI refreshes the record and deploys last |
-| C-REC-10 | 1 | in review | Slice 147: /.well-known/shiplog-inclusion.json links each entry to its proof on Flashy's log, every proof checked from our own file (57 linked on 2026-12-03) |
+| C-REC-10 | 1 | done | Slice 147: /.well-known/shiplog-inclusion.json, live 2026-12-03, each entry's proof on Flashy's log checked from our own file |
 | C-PAR-2 | 1 | you | Create the 30e-ventures organisation (owner's login) |
 | C-PAR-3 | 1 | you | Verify the studio's domain, after C-PAR-2 |
 | C-PAR-7 | 1 | done | Studio PR #18: directory.json with controls edges |
@@ -120,7 +120,7 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-MAG-9 | 3 | Flashy | Founder's identity through flashyID: F-MAG-1, F-MAG-6 |
 | C-MAG-10 | 3 | Flashy | First cross-custody drill: F-MAG-2 to F-MAG-5, and the two founders choose the introduction |
 | C-MESH-10 | 3 | Flashy | Offer the analyst-team template: F-MESH-9 |
-| C-FIN-1 | 4 | in review | Slice 149: analystos/settlement/interop.py, byte-identical to Flashy's published invoice and receipt code (signatures match its vectors); a receipt verifies only under a pinned key. Confirming against the current @flashyfinancial scope needs the owner's yes to download it |
+| C-FIN-1 | 4 | you | Port done (Slice 149, live 2026-12-03), byte-identical to @flashyos/wallet-wdk@0.1.0; confirming against the current @flashyfinancial scope needs the owner's yes to download it |
 | C-FIN-5 | 4 | you | A dedicated invoice key (decided yes 2026-12-03); private half to Vercel by the owner |
 | C-FIN-6 | 4 | you | A testnet-only seed and receiving address held by 30E Ventures |
 | C-FIN-7 | 4 | Flashy | Signed invoice: after F-FIN-6 |

@@ -5,6 +5,7 @@ _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconc
 
 ## 2026-12-03
 
+- Merge pull request #133 from 30EVentures/slice-152-approval-live ([`f225758854e7`](https://github.com/30EVentures/analystos/commit/f225758854e713849c78f8fb58f7a638a7f12a3b))
 - Merge pull request #132 from 30EVentures/slice-151-approval ([`7d6b326868cb`](https://github.com/30EVentures/analystos/commit/7d6b326868cb708a24d834152e3c48d9bdd95f4c))
 - Merge pull request #131 from 30EVentures/slice-150-tracker ([`b4a1d8a17faf`](https://github.com/30EVentures/analystos/commit/b4a1d8a17fafba5f1e3068391bff320a1a5472e4))
 - Merge pull request #130 from 30EVentures/slice-149-settlement-port ([`9a3324c8e203`](https://github.com/30EVentures/analystos/commit/9a3324c8e2035c43841c2deca7d3ab55a63299b2))

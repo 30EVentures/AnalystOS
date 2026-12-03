@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-03T18:02:08.980Z",
+  "generated": "2026-12-03T18:44:19.989Z",
   "entries": [
+    {
+      "id": "ship/analystos/f225758854e7",
+      "repo": "repo/analystos",
+      "at": "2026-12-03T13:44:08-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #133 from 30EVentures/slice-152-approval-live",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-03",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 152: approval before a job runs is live",
+      "refs": {
+        "commit": "f225758854e713849c78f8fb58f7a638a7f12a3b",
+        "pr": "https://github.com/30EVentures/analystos/pull/133"
+      },
+      "digest": "238ba4fbde65c0911864fa719f4bf85ebf1255a3936dc4527810903530cc0d1f"
+    },
     {
       "id": "ship/analystos/7d6b326868cb",
       "repo": "repo/analystos",

@@ -3,6 +3,10 @@
 _This is the changelog. "Devlog" and "changelog" name the same document here —_
 _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconciling._
 
+## 2026-12-03
+
+- Merge pull request #123 from 30EVentures/slice-143-plan-tracker ([`4c664d413dfe`](https://github.com/30EVentures/analystos/commit/4c664d413dfe84983475d83fa9c7fc2f8b60ab89))
+
 ## 2026-12-02
 
 - Merge pull request #122 from 30EVentures/slice-142-glossary-owners ([`1d12a80488b6`](https://github.com/30EVentures/analystos/commit/1d12a80488b6082af9f2ec5767fdcad09d7fbe7d))

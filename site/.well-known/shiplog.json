@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-02T22:55:56.586Z",
+  "generated": "2026-12-03T16:17:34.918Z",
   "entries": [
+    {
+      "id": "ship/analystos/4c664d413dfe",
+      "repo": "repo/analystos",
+      "at": "2026-12-03T11:17:25-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #123 from 30EVentures/slice-143-plan-tracker",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-03",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 143: the Flashy plan's 74 items, tracked in the roadmap",
+      "refs": {
+        "commit": "4c664d413dfe84983475d83fa9c7fc2f8b60ab89",
+        "pr": "https://github.com/30EVentures/analystos/pull/123"
+      },
+      "digest": "e8321d31cce467e287b6cf97c0cd878de42bdc04f415331b2158c95ddea8521a"
+    },
     {
       "id": "ship/analystos/1d12a80488b6",
       "repo": "repo/analystos",

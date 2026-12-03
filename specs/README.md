@@ -158,3 +158,4 @@ spec folder must appear below, and every slice without one must be marked.
 | 144 | a seal names the agent that made it and the person who answers for it | [spec](slice-144/spec.md) |
 | 145 | daily drills: try to break our own public surfaces | [spec](slice-145/spec.md) |
 | 146 | a watcher that says when a Flashy fix has landed | [spec](slice-146/spec.md) |
+| 147 | each record entry links to its proof on Flashy's log | [spec](slice-147/spec.md) |

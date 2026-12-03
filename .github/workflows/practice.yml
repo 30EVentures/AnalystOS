@@ -7,7 +7,9 @@
 # part of the record; the job then fails so the failure is also visible here.
 #
 # Slice 145 adds tools/drills.py: six drills that try to break our own public
-# surfaces, published as site/drills/<date>.json in the same commit.
+# surfaces, published as site/drills/<date>.json in the same commit. Slice 147
+# refreshes /.well-known/shiplog-inclusion.json: each record entry's proof on
+# Flashy Network's log, checked from our own file first.
 #
 # The commit subject is exactly "ritual/1: observe the office", which the
 # record's emitter treats as its own bookkeeping, so practice never appears as
@@ -58,11 +60,17 @@ jobs:
           set +e
           python3 tools/drills.py
           echo "exit=$?" >> "$GITHUB_OUTPUT"
+      - name: Link record entries to their proofs on Flashy's log (Slice 147)
+        id: loglinks
+        run: |
+          set +e
+          python3 tools/log_links.py
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
       - name: Commit the pages
         env:
           TOKEN: ${{ github.token }}
         run: |
-          git add site/practice site/witness site/drills
+          git add site/practice site/witness site/drills site/.well-known/shiplog-inclusion.json
           if git diff --cached --quiet; then
             echo "nothing new to publish"
             exit 0
@@ -79,7 +87,7 @@ jobs:
           done
           exit 1
       - name: Fail the job if a check failed
-        if: steps.observe.outputs.exit != '0' || steps.drills.outputs.exit != '0'
+        if: steps.observe.outputs.exit != '0' || steps.drills.outputs.exit != '0' || steps.loglinks.outputs.exit != '0'
         run: |
           echo "::error::a practice, witness or drill check failed; see the published pages"
           exit 1

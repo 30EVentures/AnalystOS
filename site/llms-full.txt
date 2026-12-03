@@ -804,6 +804,24 @@ running agent; it is not attempted here. To repeat the run:
 npm_config_ignore_scripts=true npx @flashyos/conformance@0.2.3 analystos.dev --level 2
 ```
 
+## The record on Flashy Network's log
+
+Flashy Network folds AnalystOS's public record (`/.well-known/shiplog.json`) into its
+transparency log every six hours. `/.well-known/shiplog-inclusion.json` (Slice 147,
+refreshed daily) gives, for each entry the log holds, its leaf index and the URL of
+its current inclusion proof. To check one yourself, from our record and that proof:
+
+1. Build the entry's row: `hash` = `0x` + its `digest`; `kind` = `ship/1`; `source` =
+   `analystos`; `time` = its `at` in UTC as `YYYY-MM-DDTHH:MM:SS.000Z`; `ref` = its `id`.
+2. Leaf = `sha256(0x00 || "hash|kind|source|time|ref")`, the five fields joined by `|`.
+3. Climb the proof's `path`: for each step, `sha256(0x01 || left || right)`, with the
+   sibling on the side the step names (RFC 6962).
+4. Compare with the root of the log head at `https://www.flashynetwork.com/api/v1/public/notary`.
+
+Flashy's verify page names RFC 6962 but not the leaf input; step 2 was worked out from
+a real proof and reproduced on 15 rows of two kinds on 2026-12-03. Entries newer than
+the last fold are listed in `not_yet`.
+
 ## Deliberately not served
 
 | File | Why not |

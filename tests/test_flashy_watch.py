@@ -117,7 +117,7 @@ class TrackerTest(unittest.TestCase):
 
     def test_c_rec_10_left_the_flashy_rows_once_f_rec_1_landed(self):
         rows = w.tracker_rows()
-        self.assertEqual(rows["C-REC-10"], "ours")
+        self.assertNotEqual(rows["C-REC-10"], "Flashy")  # ours, then in review, then done
 
 
 class WorkflowTest(unittest.TestCase):

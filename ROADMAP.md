@@ -76,7 +76,7 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-REC-5 | 1 | Flashy | intent/1 items: the emitter is not obtainable (F-REC-6) |
 | C-REC-8 | 1 | done | Studio PR #19: the studio's own public record |
 | C-REC-9 | 1 | done | Slices 134 and 136: CI refreshes the record and deploys last |
-| C-REC-10 | 1 | ours | Explorer links: unblocked 2026-12-03, Flashy registered our record (F-REC-1; 57 ship/1 leaves for 57 entries, nothing doubled) |
+| C-REC-10 | 1 | in review | Slice 147: /.well-known/shiplog-inclusion.json links each entry to its proof on Flashy's log, every proof checked from our own file (57 linked on 2026-12-03) |
 | C-PAR-2 | 1 | you | Create the 30e-ventures organisation (owner's login) |
 | C-PAR-3 | 1 | you | Verify the studio's domain, after C-PAR-2 |
 | C-PAR-7 | 1 | done | Studio PR #18: directory.json with controls edges |

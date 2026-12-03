@@ -1,0 +1,99 @@
+{
+  "captured": "2026-12-03",
+  "note": "a real inclusion proof from Flashy Network's public notary API, for offline tests of tools/log_links.py",
+  "entry": {
+    "id": "ship/analystos/6dbe2816eea8",
+    "repo": "repo/analystos",
+    "at": "2026-11-28T18:16:16-05:00",
+    "kind": "feature",
+    "title": "Merge pull request #117 from 30EVentures/slice-137-138-flashyid-and-unit",
+    "by": [
+      "person/30e-founder"
+    ],
+    "asserted": "2026-11-28",
+    "assertedBy": "agent/analystos-ci",
+    "visibility": "public",
+    "detail": "Slices 137 and 138: verify flashyID with a nightly key canary; one unit of work named by its invoice id",
+    "refs": {
+      "commit": "6dbe2816eea858805341f75178e2c4f013340e7b",
+      "pr": "https://github.com/30EVentures/analystos/pull/117"
+    },
+    "digest": "3ec761f9d37e3f1ae32b273279789a59a6124c7c5ed5c450796563ca4779bb03"
+  },
+  "head": {
+    "size": 34292,
+    "root": "0x898d9baf95422fee5b616b066398fb321ec21cf7cd5698ab78aa80b1ff0cd1ab"
+  },
+  "proof": {
+    "index": 31876,
+    "size": 34292,
+    "leaf": "0xc41a8f0d81026a6c5e2dab848f59237859d99d4a4463bfd65e7548b90767eb25",
+    "path": [
+      {
+        "sibling": "0x14b0afde139f85376dcfcb6883689f2f3018ec5b4025275f76a54e0bbb9b4ede",
+        "side": "right"
+      },
+      {
+        "sibling": "0x105a7e267abb647617901f9dbaff80c77e5385ac4016253d4f0e899412d780d4",
+        "side": "right"
+      },
+      {
+        "sibling": "0x79288c31a7664ad68739346574399b845b54cfd877b1465b54b0c82f9e595e9b",
+        "side": "left"
+      },
+      {
+        "sibling": "0x4714998c2694790e2091a2b889df1d1de5efffad4ef96b8a3b547653438396a7",
+        "side": "right"
+      },
+      {
+        "sibling": "0x8098f396565a57b74c420aa7f71f942d47cc6b45da09f0db079f2be1ef70ddc4",
+        "side": "right"
+      },
+      {
+        "sibling": "0x8fdd46ad7f8011b99b11ac4d26d96e2cd3514ef2fd6d70a3c7c1d2171dcdc43a",
+        "side": "right"
+      },
+      {
+        "sibling": "0x4b062518dd3c7b2bbe6ce71bfb03e51f23dfeee558d5a4c81f7c902e3d81848a",
+        "side": "right"
+      },
+      {
+        "sibling": "0x95474de5b2316a4a948122ff28a982020facab62d21fbabb8eb7dc53c9fa2291",
+        "side": "left"
+      },
+      {
+        "sibling": "0xb7278a6f0774b4acf95045c2b884f9422cef268703136e0988697815123c84d2",
+        "side": "right"
+      },
+      {
+        "sibling": "0xd61f40cf554320f3139e4712249fe96534d994e19e382f8740d26b47d28ef167",
+        "side": "right"
+      },
+      {
+        "sibling": "0x0e0c12f7ccfa0edf4d0d572616c6348fc1919558081da52ff643a2343d417455",
+        "side": "left"
+      },
+      {
+        "sibling": "0x1c6acf337790f021bd54547029787ed6dd8c785f784c31dbed0557a5d41d6950",
+        "side": "left"
+      },
+      {
+        "sibling": "0xdf6fa2d5de6f68974d616630d9d075ee174d818ee6d3b520de7b7ad196128f13",
+        "side": "left"
+      },
+      {
+        "sibling": "0xddcae8a255593d2a2846ff3b842b52f06ec65b249ecc6b2a8f5a7d3367416b3c",
+        "side": "left"
+      },
+      {
+        "sibling": "0x58cc11673477de1ff26f8ec3f4a5e744a567d70a93a26f0a5fc8158828275969",
+        "side": "left"
+      },
+      {
+        "sibling": "0x15bd38bf6faaa44cecc2c2eed31ea59bd56fbefadb60fa46458d488e7b1ac971",
+        "side": "right"
+      }
+    ],
+    "root": "0x898d9baf95422fee5b616b066398fb321ec21cf7cd5698ab78aa80b1ff0cd1ab"
+  }
+}

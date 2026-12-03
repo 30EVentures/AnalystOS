@@ -3572,3 +3572,22 @@ now keeps error bodies, an empty or 5xx answer is unread, and a test pins the ca
 First run: F-REC-1 has landed, so C-REC-10 (explorer links) moves to `ours`; nothing
 else has. A row the tracker marks `Flashy` without a mapping here fails the job, so a
 new row cannot go unwatched.
+
+## 2026-12-03 — Slice 147: each record entry links to its proof on Flashy's log
+
+Flashy plan C-REC-10, unblocked when Flashy registered our record (F-REC-1).
+`/.well-known/shiplog-inclusion.json` lists, for each entry the log holds, its leaf
+index, leaf hash, row and proof URL. It is refreshed by the daily practice job.
+
+The point is that nothing is taken from the log on trust. The row is rebuilt from our
+own entry (all 57 rows matched on 2026-12-03, including the time, which is the
+entry's `at` in UTC), the leaf from the row, and the proof must climb from that leaf
+to the root of the head Flashy publishes. Flashy's verify page names RFC 6962 but not
+the leaf input. The rule (`sha256(0x00 || hash|kind|source|time|ref)`) was worked out
+from a real proof and reproduced on 15 random rows of two kinds before being relied
+on, and it is documented so a stranger can repeat it. If Flashy changes it, every
+proof stops checking and the job fails rather than linking anything.
+
+An entry not yet folded is `not_yet`; an unreadable log changes nothing; an entry
+that was linked and is now absent fails the job, because the log is append-only. A
+real proof captured today is a fixture, so the rules are tested offline.

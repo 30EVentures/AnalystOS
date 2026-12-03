@@ -119,6 +119,15 @@
     "file changed: conformance/seal-1.json",
     "the /api/v1 OpenAPI contract changed (put new routes in a new API version)"
    ]
+  },
+  {
+   "date": "2026-12-03",
+   "reason": "Slice 145 (Flashy plan joint drills, owner-approved plan of 2026-12-03): tools/drills.py (fenced) runs six drills against AnalystOS's own surfaces daily from practice.yml, which now installs the pinned requirements and commits site/drills/ in its existing bookkeeping commit; the freeze exempts only the exact drill page shapes from the mention scan, like the practice pages; the AAO differential publishes counts only, so nothing about FlashyOS's checker is disclosed.",
+   "moved": [
+    "file changed: .github/workflows/practice.yml",
+    "file changed: tools/drills.py",
+    "file changed: tools/flashy_freeze.py"
+   ]
   }
  ],
  "files": {
@@ -129,8 +138,9 @@
   "tools/emit_record.mjs": "c4815f687802dd799a724020d8ed2d6e0fa2a4a40c1bcafad6685f3e000fc56d",
   "canon.lock.json": "6722f8af57d101a3c7ec3dcb3ca52de96d69475f67a9ef31d995dfbf0083cf10",
   ".github/workflows/record.yml": "cf4cf1bbcc4ed9aca7b405515e4e192bb93aaa777f9579c2dd965b1c8dde1081",
-  ".github/workflows/practice.yml": "2d33c20a26b1e8f7bc8a674f6fe95bab8c35544d40ac6ace278237af348643e7",
+  ".github/workflows/practice.yml": "59169cb156cbd4432a59169556b69852f57833634ef77f3789f9b8b5f25fde08",
   "tools/practice.py": "6e56f2c662aae9e25179febbfc50f533fef008d2e83acb6049161ce71822f505",
+  "tools/drills.py": "07de122e65cdac4e3b691716fcc132bf81e666e3a5764657712512b598027db8",
   ".github/workflows/flashyid-canary.yml": "5676b626724a1095a4d64d0042ab4a593be087a755b1ddc4de287b5da7b2d40c",
   "solwayholdings.aao.json": "f85915cfa9ffb8c4f83ba35b54fda8a389a05dd23f6107930689967c3dd95349",
   "site/.well-known/flashyos.json": "b47cea76a39ef50c70e3d41cbadf2c12fcda877510d6b8ecf396c1fcd2b5af6f",
@@ -153,7 +163,7 @@
   "tools/build_jwks.py": "50cc7a9be51e91818e74484dfdb9c257e1bd80f96ac5cdc3df996c848716c260",
   "tools/aao_differential.py": "01dcbc8fec2181515beebdffc0b1b87b4ec38538bdc526e4cd877c2500f293a3",
   "tools/seal_facts_check.mjs": "de188998ed65eb113f4a395f3fa92a26c76b2f1cc1ad9e19e5653970de6b1277",
-  "tools/flashy_freeze.py": "b2f53aa5b6e622a6eaa4a2a13f3118697643bb10bc650c3f9d19d15dcea55543",
+  "tools/flashy_freeze.py": "f868eade3f48f91356fb30d859f0bd402f673319ac8fe0dff2b07dbc4b943d25",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "45ab7af937e46b9a01040f2f55213e9e476e4b6e19e99030189708b282dedbaf",
   "docs/seal.md": "b29b19f9c77608b8ac20d70f876dbbc0554186cce1196127a4c04916e0ca856f",

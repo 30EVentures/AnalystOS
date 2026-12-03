@@ -3535,3 +3535,22 @@ a free-text label here would name nobody, which is the placeholder mistake the
 record already made once. An agent cannot be the accountable party. Old seals still
 verify, and the conformance corpus has cases for both. What the fields do not prove:
 that the mesh has bound an agent to that role. That check is C-ID-5, after Flashy's F-ID-7.
+
+## 2026-12-03 — Slice 145: daily drills against our own public surfaces
+
+The Flashy plan asks each side to run eight joint drills on a schedule and publish
+the results. Six touch only AnalystOS's own surfaces, so `tools/drills.py` runs them
+daily from the existing practice job, in the same commit under the same bookkeeping
+subject, rather than adding a second daily bot commit to main. Each day's page is
+written once (`site/drills/<date>.json`) and states expected against observed.
+
+Two rules shaped it. A drill must not pass vacuously: the key drill also proves the
+verifier can confirm a correctly signed seal in the same environment (so the job now
+installs the pinned requirements), and a record with zero seals fails. And results
+about another party stay private until the owner decides on disclosure: the
+differential against FlashyOS's AAO corpus publishes only agree and disagree counts,
+and forge, which needs the other side's documents, does not run here.
+
+The first run found nothing broken, plus one documented limit worth stating: with
+only `seal_verify.py` and no `cryptography` package, a stranger can check a seal's
+integrity but not its signature, and `--require-authentic` then fails closed.

@@ -6,6 +6,9 @@
 # pages are committed to main even when a check fails, because a failed day is
 # part of the record; the job then fails so the failure is also visible here.
 #
+# Slice 145 adds tools/drills.py: six drills that try to break our own public
+# surfaces, published as site/drills/<date>.json in the same commit.
+#
 # The commit subject is exactly "ritual/1: observe the office", which the
 # record's emitter treats as its own bookkeeping, so practice never appears as
 # shipped work. A push made with GITHUB_TOKEN starts no other workflow.
@@ -37,6 +40,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install the pinned Python requirements (the drills check signatures)
+        run: python3 -m pip install --quiet -r requirements.txt
       - name: Install the conformance checker (pinned, no install scripts)
         run: npm install --ignore-scripts --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/conformance" @flashyos/conformance@0.2.3
       - name: Practice and witness
@@ -47,11 +52,17 @@ jobs:
           set +e
           python3 tools/practice.py
           echo "exit=$?" >> "$GITHUB_OUTPUT"
+      - name: Drills (Slice 145)
+        id: drills
+        run: |
+          set +e
+          python3 tools/drills.py
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
       - name: Commit the pages
         env:
           TOKEN: ${{ github.token }}
         run: |
-          git add site/practice site/witness
+          git add site/practice site/witness site/drills
           if git diff --cached --quiet; then
             echo "nothing new to publish"
             exit 0
@@ -68,7 +79,7 @@ jobs:
           done
           exit 1
       - name: Fail the job if a check failed
-        if: steps.observe.outputs.exit != '0'
+        if: steps.observe.outputs.exit != '0' || steps.drills.outputs.exit != '0'
         run: |
-          echo "::error::a practice or witness check failed; see the published pages"
+          echo "::error::a practice, witness or drill check failed; see the published pages"
           exit 1

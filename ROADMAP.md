@@ -39,6 +39,121 @@ struck through and dated, new ones from the Flashy exchange are added at the end
 - [ ] **Join grant for `analystos`** - re-minted by Flashy and received 2026-11-25 (scopes `capabilities:declare`, `offers:declare`, expires 2026-12-25), stored outside the repository. It cannot mint agents. `ops/flashy_declare.py` must be given the org id, not the slug (`--org-id analystos` answers 404 per Flashy's 2026-11-25 plan). Used 2026-11-26 (Slice 132) to declare the eight capabilities; offers not yet declared.
 - [x] ~~Declare the eight discovery slugs on the mesh (C-MESH-2)~~ - owner's yes, 2026-11-26, Slice 132: all eight answered 201 under their role names and show on the public directory. Next: mint the seven role agents (C-ID-4, needs the owner's login session), and ask Flashy to remove the stale `analytics` row under the agent name `AnalystOS` (F-MESH-8). Offers (C-MESH-3) not declared yet.
 
+## Flashy two-sided plan: our 74 items (tracked here from 2026-12-03)
+
+Flashy's plan of 25 Nov 2026 gives 30E Ventures 74 items in five waves, ending at
+gates a stranger can check. This table replaces the separate status page of 28 Nov;
+`tests/test_flashy_plan_tracker.py` fails if a row goes missing. Statuses: **done**
+(evidence named), **in review** (a pull request is open), **ours** (we can build it
+now), **you** (needs the owner: a decision, a login, a key or a store), **Flashy**
+(waits on a Flashy release or fix), **optional** (the plan marks it optional; needs
+a yes or no), **declined** (the owner decided not to, with a date). Checked 2026-12-03.
+
+<!-- flashy-plan:start -->
+| Item | Wave | Status | What / evidence |
+| --- | --- | --- | --- |
+| C-ID-1 | 0 | in review | Real author ids since Slice 131; the agent authors are declared in the studio directory by studio PR #22 |
+| C-ID-2 | 0 | ours | Separate roots: decided yes 2026-12-03 (root `org/analystos` and `org/30e-ventures`); both charters to change, freeze moved with a reason |
+| C-ID-3 | 0 | done | Owner confirmed all six mesh organisations, 2026-11-26 |
+| C-ID-6 | 0 | done | Slice 132: jwks.json with the seal key; one key per purpose is added when something else signs |
+| C-REC-1 | 0 | done | Slice 131: shiplog.json at the apex |
+| C-REC-2 | 0 | done | Slice 131: record corrected once, every seal recomputes |
+| C-REC-3 | 0 | done | Slice 131: devlog/1 served |
+| C-REC-4 | 0 | done | Slice 131: checkpoint.json served |
+| C-REC-6 | 0 | you | Hosts and source name for Flashy: message drafted, not sent |
+| C-PAR-5 | 0 | you | Agree the claim wording with Michael before anyone signs |
+| C-GLO-1 | 0 | done | Slice 142 and studio PR #20: one owner per term |
+| C-GLO-4 | 0 | done | Slice 141: canon.lock.json, owner links on every page |
+| C-MAG-5 | 0 | declined | Slugs aligned (Slice 132). Declaring the 73 catalog ids: decided no for now 2026-12-03, since all 73 are planned and a declaration is permanent; revisit when a role is available |
+| C-MESH-1 | 0 | done | Slice 132: organisation id resolved, guards refuse the slug |
+| C-MESH-6 | 0 | done | Slice 132: handshake advertises the eight slugs |
+| C-MESH-9 | 0 | done | Slice 132: 13 of 13 agree with Flashy's corpus (one run; repeating it is drill 3 below) |
+| C-ID-4 | 1 | Flashy | One mesh agent per role: needs F-ID-7 and a higher agent cap (F-MESH-8), then the owner's login |
+| C-ID-5 | 1 | Flashy | Bound chain per role, after C-ID-4 |
+| C-ID-8 | 1 | done | Slice 137: Python flashyID verifier and nightly canary |
+| C-ID-9 | 1 | ours | Name the acting agent and the accountable party inside the seal: not built (no seal field yet) |
+| C-REC-5 | 1 | Flashy | intent/1 items: the emitter is not obtainable (F-REC-6) |
+| C-REC-8 | 1 | done | Studio PR #19: the studio's own public record |
+| C-REC-9 | 1 | done | Slices 134 and 136: CI refreshes the record and deploys last |
+| C-REC-10 | 1 | Flashy | Explorer links: needs our record registered (F-REC-1) |
+| C-PAR-2 | 1 | you | Create the 30e-ventures organisation (owner's login) |
+| C-PAR-3 | 1 | you | Verify the studio's domain, after C-PAR-2 |
+| C-PAR-7 | 1 | done | Studio PR #18: directory.json with controls edges |
+| C-RIT-2 | 1 | done | Slice 140: a page per practice run |
+| C-RIT-3 | 1 | you | A public sealed bundle needs one paid model call (owner's yes and cost first) |
+| C-MAG-6 | 1 | you | Concierge door on analystos.dev: a mock first, then the owner's yes |
+| C-MAG-7 | 1 | Flashy | Wants as sentences, after C-REC-5 |
+| C-MESH-2 | 1 | done | Slice 132: eight capabilities declared under their role names |
+| C-MESH-3 | 1 | done | Offers declared 2026-11-26; public/ask returns AnalystOS |
+| C-MESH-4 | 1 | done | Domain verified: the register lists analystos.dev |
+| C-MESH-5 | 1 | done | Agent events and a decision reported: register reads accountable |
+| C-MESH-7 | 1 | you | Re-mint the four sibling tokens so they expire (owner's login) |
+| C-MESH-8 | 1 | you | Fill the organisation page (owner's login) |
+| C-FIN-2 | 1 | you | Consumption ledger: needs a durable store; production keeps nothing between requests |
+| C-FIN-3 | 1 | you | compute/1 per engagement: needs the same store |
+| C-FIN-4 | 1 | done | Slice 138: one unit of work and the invoice id that names it |
+| C-ID-7 | 2 | you | Agent assertions: a key per purpose decided yes 2026-12-03; needs the agent-assertion key made and its private half in Vercel |
+| C-ID-10 | 2 | Flashy | flashyID client and an enrolled person: F-ID-1, F-ID-2, F-ID-3 |
+| C-REC-7 | 2 | Flashy | Report leaves: one leaf per sealed report, decided 2026-12-03 (shows volume and timing; never the report id); needs F-REC-7 and F-REC-3 |
+| C-PAR-4 | 2 | you | A signing key per signing organisation (decided yes 2026-12-03); the private halves go to Vercel by the owner |
+| C-PAR-6 | 2 | Flashy | Sign the relationship: F-PAR-1 and F-PAR-4, after C-PAR-5 |
+| C-PAR-9 | 2 | declined | A holding/1 log: decided no 2026-12-03 (nothing to record; invites an investment-tie reading) |
+| C-PAR-10 | 2 | Flashy | Assert in the other direction: F-PAR-2, F-PAR-5 |
+| C-RIT-4 | 2 | Flashy | Our ritual/1 calendar: the checker is not obtainable (F-RIT-3) |
+| C-RIT-5 | 2 | Flashy | Four liturgies: after C-RIT-3 and C-RIT-4 |
+| C-RIT-6 | 2 | done | Slice 140: our run witnesses Flashy's Daily Office |
+| C-RIT-8 | 2 | Flashy | Consecrate by hand: after F-RIT-1 and F-RIT-5 |
+| C-RIT-9 | 2 | Flashy | Observances on the log: after C-RIT-4 and F-RIT-8 |
+| C-GLO-2 | 2 | Flashy | defined/1 fragments: F-GLO-1, F-GLO-3 |
+| C-GLO-3 | 2 | Flashy | Collisions resolved on the pages (Slices 141-142, studio PR #20); the fragment merge check waits on C-GLO-2 |
+| C-GLO-5 | 2 | Flashy | Entry ids a citer can land on: after C-GLO-2 |
+| C-GLO-6 | 2 | Flashy | Cite estate terms by id: after C-GLO-2 |
+| C-GLO-7 | 2 | Flashy | Check on every push and weekly: F-GLO-3 |
+| C-GLO-8 | 2 | Flashy | Claim the unowned vocabulary: needs the fragment (C-GLO-2) |
+| C-GLO-9 | 2 | declined | A canon/1 document of our own facts: decided no 2026-12-03, until a Flashy page needs them |
+| C-MAG-1 | 3 | you | A Magician store holding the owner's own contacts |
+| C-MAG-2 | 3 | you | One real introduction inside our custody, after C-MAG-1 |
+| C-MAG-3 | 3 | you | A beacon handed over: decided 2026-12-03 it discloses only the 8 analysis capabilities; built from the owner's store (C-MAG-1) |
+| C-MAG-4 | 3 | you | Circle, steward and key: steward `person/30e-founder`, decided 2026-12-03; the key is the owner's |
+| C-MAG-8 | 3 | Flashy | ask/1 and reference/1: F-MAG-1 |
+| C-MAG-9 | 3 | Flashy | Founder's identity through flashyID: F-MAG-1, F-MAG-6 |
+| C-MAG-10 | 3 | Flashy | First cross-custody drill: F-MAG-2 to F-MAG-5, and the two founders choose the introduction |
+| C-MESH-10 | 3 | Flashy | Offer the analyst-team template: F-MESH-9 |
+| C-FIN-1 | 4 | ours | Python port of the invoice signer and receipt verifier, checked against Flashy's Node test vectors (decided 2026-12-03); no Node service |
+| C-FIN-5 | 4 | you | A dedicated invoice key (decided yes 2026-12-03); private half to Vercel by the owner |
+| C-FIN-6 | 4 | you | A testnet-only seed and receiving address held by 30E Ventures |
+| C-FIN-7 | 4 | Flashy | Signed invoice: after F-FIN-6 |
+| C-FIN-8 | 4 | Flashy | Verify the receipt and read the chain: F-FIN-5, F-FIN-6 |
+| C-FIN-9 | 4 | you | Refunds as reversals, replays as no-ops: needs the durable store (C-FIN-2) |
+| C-FIN-10 | 4 | Flashy | AnalystOS receives and pays on testnet (decided 2026-12-03); paying needs our own signer, testnet seed, propose-only role tokens and limits the owner sets, after F-FIN-8 and F-FIN-9 |
+<!-- flashy-plan:end -->
+
+### Asks in the plan with no item id
+
+- [ ] **The eight joint drills** (ours to run on a schedule, results published at our
+  own URL): forge it, the empty directory, the checker differential (C-MESH-9 ran it
+  once), the wrong host, replay and tamper, revoke and rotate, outage is not absence,
+  and the restart. None is scheduled.
+- [ ] **Witness Flashy's log head.** The plan wants AnalystOS's published key to be the
+  log's first outside witness (a cosignature on a tree head). Waits on F-REC-10:
+  Flashy's witness slot takes ES256 only and trusts a key carried inside the
+  cosignature.
+- [ ] **A person before a job runs.** The plan's hardening table notes that running a
+  job here needs only the creator's API key, and points at Flashy's
+  draft-then-execute pattern. Decided yes in principle 2026-12-03; a design comes to the
+  owner before any slice, because it changes the API.
+- [x] ~~**Owner's decision 8:** who the steward is, and which capabilities a beacon may
+  disclose~~ - decided 2026-12-03: steward `person/30e-founder`, beacon limited to the 8 analysis capabilities.
+- [ ] **Joint decision:** which real introduction the first cross-custody drill uses
+  (C-MAG-10). The two founders choose; nothing here proposes one.
+- [ ] **The Concierge we host at www.30eventures.com/mesh/:** the hash we pin matches
+  no copy Flashy has published (F-MAG-11, Flashy's to publish), and Flashy's privacy
+  rule does not yet say whether sending member text to a hosted model counts as
+  export. Settle that sentence before anyone outside the founders uses it.
+- [ ] **Publish findings at our own URL first** (the plan's discipline): the findings
+  register exists (Slice 101) and holds no real entry yet; see the "24 audit findings"
+  item above.
+
 ## The rebuild: a one-stop shop for entry-level white-collar work (from 2026-11-23)
 
 Owner's decision, 2026-11-23. A person or an agent states a problem and hires the

@@ -3492,3 +3492,32 @@ them; the check itself needs the network, so it was done by hand. The studio's h
 of the proposal belongs to the studio repository: Human gate cites FlashyOS, Front
 door becomes Intake contract, and the studio cites AnalystOS for Seal, Quality gate,
 Citation-backed report and Recomputed figure.
+
+## 2026-12-03 — Slice 143: the Flashy plan's 74 items, tracked in the roadmap
+
+The owner asked to keep the Flashy plan's status here rather than in a separate
+status page. That page (28 Nov) went stale within days, and a check on 2026-12-03
+found two of our 74 items (C-PAR-9, C-GLO-9) and seven asks outside the plan's item
+tables tracked nowhere. ROADMAP.md now holds one row per item with a status from a
+closed set and the evidence for each `done`, and lists the asks with no item id. A
+test pins the plan's per-family counts (74 in all), so a row cannot drop out
+silently, and checks that every slice a `done` row cites exists.
+
+The same check found C-ID-1 counted done although its done-when (every author id is
+a node in a served directory) was not met: the agent authors were undeclared. That
+fix is in the studio repository (its pull request #22), so the row reads `in review`.
+C-ID-9 was assigned in Slice 137 but never built, and now reads `ours`.
+
+Owner's decisions on the plan's open questions, 2026-12-03 (recorded in the tracker):
+- Separate accountable roots: yes, `org/analystos` and `org/30e-ventures` (C-ID-2).
+- One key per purpose: yes (seals, agent assertions, invoices, an org signing key per org).
+- Report leaves on Flashy's log: one leaf per sealed report, which shows volume and
+  timing. The owner chose this over one root a day. A leaf never carries the report id.
+- Testnet payments: AnalystOS both receives and pays. Paying waits on Flashy making
+  delegated spend grants safe (F-FIN-8), and on our own signer, seed and limits.
+- Steward: `person/30e-founder`; a beacon discloses only the 8 analysis capabilities.
+- No holding/1 log (C-PAR-9), no canon/1 document (C-GLO-9), and the 73 catalog role
+  ids are not declared on the mesh while all 73 are planned (C-MAG-5): `declined`.
+- The payment pieces are a Python port checked against Flashy's Node test vectors,
+  not a Node service (C-FIN-1).
+- A person approves before a job runs: yes in principle; the design comes first.

@@ -1,0 +1,29 @@
+# Weekly check of which Flashy fixes we wait on have landed (Slice 146).
+#
+# Runs tools/flashy_watch.py: public signals only (npm versions, well-known files,
+# the flashyID sign-in page, the public mesh API). It holds no secret, writes
+# nothing and commits nothing; read the job summary for rows that are ready to
+# build. It fails only when ROADMAP.md marks a row `Flashy` that the watcher has no
+# mapping for, so a new row cannot go unwatched.
+name: flashy-watch
+
+on:
+  schedule:
+    - cron: '41 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Which Flashy fixes have landed
+        run: |
+          set -o pipefail
+          python3 tools/flashy_watch.py | tee -a "$GITHUB_STEP_SUMMARY"

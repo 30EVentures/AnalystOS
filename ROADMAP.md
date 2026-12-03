@@ -43,7 +43,8 @@ struck through and dated, new ones from the Flashy exchange are added at the end
 
 Flashy's plan of 25 Nov 2026 gives 30E Ventures 74 items in five waves, ending at
 gates a stranger can check. This table replaces the separate status page of 28 Nov;
-`tests/test_flashy_plan_tracker.py` fails if a row goes missing. Statuses: **done**
+`tests/test_flashy_plan_tracker.py` fails if a row goes missing, and
+`tools/flashy_watch.py` (weekly, Slice 146) says when a `Flashy` row's fixes have landed. Statuses: **done**
 (evidence named), **in review** (a pull request is open), **ours** (we can build it
 now), **you** (needs the owner: a decision, a login, a key or a store), **Flashy**
 (waits on a Flashy release or fix), **optional** (the plan marks it optional; needs
@@ -60,7 +61,7 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-REC-2 | 0 | done | Slice 131: record corrected once, every seal recomputes |
 | C-REC-3 | 0 | done | Slice 131: devlog/1 served |
 | C-REC-4 | 0 | done | Slice 131: checkpoint.json served |
-| C-REC-6 | 0 | you | Hosts and source name for Flashy: message drafted, not sent |
+| C-REC-6 | 0 | you | Flashy registered AnalystOS's three files without being asked (seen 2026-12-03); the studio's host and source name are in the drafted message, not sent |
 | C-PAR-5 | 0 | you | Agree the claim wording with Michael before anyone signs |
 | C-GLO-1 | 0 | done | Slice 142 and studio PR #20: one owner per term |
 | C-GLO-4 | 0 | done | Slice 141: canon.lock.json, owner links on every page |
@@ -75,7 +76,7 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-REC-5 | 1 | Flashy | intent/1 items: the emitter is not obtainable (F-REC-6) |
 | C-REC-8 | 1 | done | Studio PR #19: the studio's own public record |
 | C-REC-9 | 1 | done | Slices 134 and 136: CI refreshes the record and deploys last |
-| C-REC-10 | 1 | Flashy | Explorer links: needs our record registered (F-REC-1) |
+| C-REC-10 | 1 | ours | Explorer links: unblocked 2026-12-03, Flashy registered our record (F-REC-1; 57 ship/1 leaves for 57 entries, nothing doubled) |
 | C-PAR-2 | 1 | you | Create the 30e-ventures organisation (owner's login) |
 | C-PAR-3 | 1 | you | Verify the studio's domain, after C-PAR-2 |
 | C-PAR-7 | 1 | done | Studio PR #18: directory.json with controls edges |

@@ -24,10 +24,12 @@ has been set for any role, and nothing is charged here.
 
 import base64
 import json
+import os
 from datetime import datetime, timezone
 
 from flask import Blueprint, Response, jsonify, request
 
+from analystos.api_v2 import drafts as drafts_mod
 from analystos.api_v2 import receipt as receipts
 from analystos.api_v2.openapi import build_openapi
 from analystos.catalog import load_catalog
@@ -41,6 +43,9 @@ _rate_limit = None
 _access_denied = None
 # Tests replace this with a factory that returns a ReplayClient; None means the real API client.
 client_factory = None
+# Tests replace this with a drafts store; None means drafts_mod.from_env() (Neon Postgres, Slice 151).
+drafts_store = None
+ACCESS_CODE_ENV = "ANALYSTOS_ACCESS_CODE"
 MAX_BODY_BYTES = 64_000
 PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 
@@ -62,10 +67,12 @@ def _now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _failed(status, code, message, record, budget, meter, **extra):
+def _failed(status, code, message, record, budget, meter, approval=None, **extra):
     """An error after the model was reached: the receipt says what was spent."""
     outcome = "unavailable" if status == 503 else "not_verified"
     receipt = receipts.build(record, outcome, budget, meter, _now())
+    if approval is not None:
+        receipt["approval"] = approval
     return _err(status, code, message, receipt=receipt, receipt_sha256=receipts.digest(receipt), **extra)
 
 
@@ -86,6 +93,10 @@ def index():
             {"method": "GET", "path": "/api/v2/catalog", "auth": "none"},
             {"method": "POST", "path": "/api/v2/engagements/preflight", "auth": "none", "model_calls": 0},
             {"method": "POST", "path": "/api/v2/engagements", "auth": "X-Access-Code"},
+            {"method": "GET", "path": "/api/v2/engagements/drafts/{draft_id}", "auth": "X-Approver-Key or X-Access-Code"},
+            {"method": "POST", "path": "/api/v2/engagements/drafts/{draft_id}/approve", "auth": "X-Approver-Key",
+             "model_calls": 0},
+            {"method": "POST", "path": "/api/v2/engagements/drafts/{draft_id}/run", "auth": "X-Access-Code"},
             {"method": "GET", "path": "/api/v2/openapi.json", "auth": "none"}],
         "limits": {"max_body_bytes": MAX_BODY_BYTES, "budget": receipts.LIMITS},
         "pricing": "Price: to be determined. No price has been set for any role, and nothing is charged through this API.",
@@ -218,6 +229,8 @@ def preflight_engagement():
 def create_engagement():
     if request.args.get("preflight") == "true":  # Vercel rewrites /engagements/preflight here (vercel.json)
         return preflight_engagement()
+    if request.args.get("draft") is not None:  # Vercel rewrites /engagements/drafts/{draft_id}/approve|run here
+        return _draft_action(request.args.get("draft"), request.args.get("action"))
     if _rate_limit and (limited := _rate_limit()):
         return limited
     if _access_denied is None:
@@ -241,7 +254,17 @@ def create_engagement():
         return _err(422, "not_accepted", "the engagement cannot be taken on yet", problems=intake["problems"],
                     open_questions=intake["open_questions"])
     cat, budget, accepted = intake["catalog"], intake["budget"], intake["accepted"]
+    approval = body.get("approval")
+    if approval not in (None, "required"):
+        return _err(400, "bad_request", 'approval must be "required" if given')
+    role = next(r for r in cat["roles"] if r["id"] == body.get("role"))
+    if approval == "required" or role["boundary"] == "approval-gated":
+        return _create_draft(accepted, budget, role["id"])
+    return _run(accepted, budget, cat, request.args.get("format") == "json")
 
+
+def _run(accepted, budget, cat, as_json, approval=None):
+    """The paid run, shared by a direct hire and an approved draft (Slice 151)."""
     meter = []
     try:
         client = client_factory() if client_factory else None
@@ -251,19 +274,22 @@ def create_engagement():
         data, fmt = formats.render(spec, accepted, cat)
     except consulting.VerificationFailed as exc:
         return _failed(502, "not_verified", f"the work could not be verified, so nothing was delivered "
-                       f"({len(exc.problems)} problems)", accepted, budget, meter, problems=exc.problems[:100])
+                       f"({len(exc.problems)} problems)", accepted, budget, meter, approval=approval,
+                       problems=exc.problems[:100])
     except ValueError as exc:
         message = str(exc)
         if "temporarily unavailable" in message:
-            return _failed(503, "unavailable", message, accepted, budget, meter)
+            return _failed(503, "unavailable", message, accepted, budget, meter, approval=approval)
         return _failed(502, "not_verified", "the work could not be verified, so nothing was delivered: "
-                       + message[:300], accepted, budget, meter)
+                       + message[:300], accepted, budget, meter, approval=approval)
 
     digest = spec_digest(spec)
     receipt = receipts.build(accepted, "delivered", budget, meter, _now(), spec_sha256=digest, output=data, fmt=fmt,
                              role=spec["role"])
+    if approval is not None:
+        receipt["approval"] = approval
     filename = f'analystos-{spec["role"]}-{accepted["id"][:8]}.{fmt["extension"]}'
-    if request.args.get("format") == "json":
+    if as_json:
         body = {"engagement": accepted, "spec": spec, "spec_sha256": digest,
                 "output": {"format": fmt["name"], "media_type": fmt["media_type"], "filename": filename,
                            "base64": base64.b64encode(data).decode("ascii")},
@@ -278,4 +304,150 @@ def create_engagement():
     response.headers["X-AnalystOS-Spec-Sha256"] = digest
     response.headers["X-AnalystOS-Receipt"] = receipts.header_value(receipt)
     response.headers["X-AnalystOS-Receipt-Sha256"] = receipts.digest(receipt)
+    return response
+
+
+# ── draft, approve, run (Slice 151) ─────────────────────────────────────────
+
+def _drafts():
+    return drafts_store if drafts_store is not None else drafts_mod.from_env()
+
+
+def _no_store():
+    return _err(503, "store_not_configured", "approval needs a database, and none is configured; nothing was run")
+
+
+def _approver():
+    """The person the X-Approver-Key belongs to, or None. A malformed key table is a
+    server error, never "anyone may approve"."""
+    table = drafts_mod.approvers()
+    return drafts_mod.approver_for(request.headers.get("X-Approver-Key", ""), table,
+                                   access_code=os.environ.get(ACCESS_CODE_ENV))
+
+
+def _create_draft(accepted, budget, role_id):
+    store = _drafts()
+    if store is None:
+        return _no_store()
+    draft = store.create(drafts_mod.new_draft(accepted, budget, role_id))
+    return jsonify({
+        "format": "analystos-draft/1", "draft": drafts_mod.public(draft),
+        "worst_case": {"model_calls": budget["max_model_calls"],
+                       "output_tokens": budget["max_model_calls"] * budget["max_output_tokens_per_call"]},
+        "next": {"review": f"/api/v2/engagements/drafts/{draft['id']}",
+                 "approve": f"/api/v2/engagements/drafts/{draft['id']}/approve",
+                 "run": f"/api/v2/engagements/drafts/{draft['id']}/run"},
+        "model_calls_made": 0,
+        "note": "Nothing runs until a named person approves this exact draft (its draft_sha256) with an approver "
+                "key. The approval is single-use and ends at expires_at.",
+    }), 202
+
+
+@bp.get("/engagements/drafts/<draft_id>")
+def view_draft_path(draft_id):
+    return view_draft(draft_id)
+
+
+@bp.post("/engagements/drafts/<draft_id>/approve")
+def approve_draft_path(draft_id):
+    return _draft_action(draft_id, "approve")
+
+
+@bp.post("/engagements/drafts/<draft_id>/run")
+def run_draft_path(draft_id):
+    return _draft_action(draft_id, "run")
+
+
+@bp.get("/engagements")
+def view_draft(draft_id=None):
+    """GET /api/v2/engagements/drafts/{id}: the draft a person is asked to approve."""
+    if _rate_limit and (limited := _rate_limit()):
+        return limited
+    draft_id = draft_id or request.args.get("draft") or ""
+    if not drafts_mod.DRAFT_ID.match(draft_id):
+        return _err(404, "not_found", "no such draft")
+    try:
+        approver = _approver()
+    except ValueError:
+        return _err(500, "not_configured", "the approver keys are misconfigured")
+    if approver is None:
+        if _access_denied is None:
+            return _err(500, "not_configured", "access gating is not configured on this server")
+        if (denied := _access_denied()) is not None:
+            return denied
+    store = _drafts()
+    if store is None:
+        return _no_store()
+    row = store.get(draft_id)
+    if row is None:
+        return _err(404, "not_found", "no such draft")
+    return jsonify({"format": "analystos-draft/1", "draft": drafts_mod.public(row)})
+
+
+def _draft_action(draft_id, action):
+    if _rate_limit and (limited := _rate_limit()):
+        return limited
+    if not drafts_mod.DRAFT_ID.match(draft_id or ""):
+        return _err(404, "not_found", "no such draft")
+    if action == "approve":
+        return _approve_draft(draft_id)
+    if action == "run":
+        return _run_draft(draft_id)
+    return _err(404, "not_found", "unknown draft action")
+
+
+def _approve_draft(draft_id):
+    try:
+        approver = _approver()
+    except ValueError:
+        return _err(500, "not_configured", "the approver keys are misconfigured")
+    if approver is None:
+        return _err(403, "not_an_approver", "send X-Approver-Key: a key that belongs to a named person "
+                    "(the access code is not one)")
+    body = request.get_json(silent=True)
+    digest = body.get("draft_sha256") if isinstance(body, dict) else None
+    if not isinstance(digest, str) or not drafts_mod.SHA256.match(digest):
+        return _err(400, "bad_request", "send {\"draft_sha256\": the digest of the draft you reviewed}")
+    store = _drafts()
+    if store is None:
+        return _no_store()
+    at = drafts_mod.now()
+    row = store.approve(draft_id, digest, approver, at)
+    if row is None:
+        current = store.get(draft_id)
+        if current is None:
+            return _err(404, "not_found", "no such draft")
+        if current["draft_sha256"] != digest:
+            return _err(409, "digest_mismatch", "that is not the draft stored under this id; review it again")
+        if current["expires_at"] <= drafts_mod.iso(at):
+            return _err(410, "expired", "the draft has expired; nothing was approved")
+        return _err(409, "not_approvable", f"the draft is {current['status']}, not awaiting approval")
+    return jsonify({"format": "analystos-draft/1", "draft": drafts_mod.public(row), "model_calls_made": 0})
+
+
+def _run_draft(draft_id):
+    if _access_denied is None:
+        return _err(500, "not_configured", "access gating is not configured on this server")
+    if (denied := _access_denied()) is not None:
+        return denied
+    store = _drafts()
+    if store is None:
+        return _no_store()
+    at = drafts_mod.now()
+    row = store.claim(draft_id, at)
+    if row is None:
+        current = store.get(draft_id)
+        if current is None:
+            return _err(404, "not_found", "no such draft")
+        if current["status"] == "drafted":
+            return _err(409, "not_approved", "a named person has not approved this draft; nothing was run")
+        if current["expires_at"] <= drafts_mod.iso(at) and current["status"] == "approved":
+            return _err(410, "expired", "the approval has expired; nothing was run")
+        return _err(409, "already_used", "this draft has already run; an approval is single-use")
+    approval = {"draft_id": row["id"], "draft_sha256": row["draft_sha256"], "approver": row["approver"],
+                "approved_at": row["approved_at"]}
+    response = _run(row["engagement"], row["budget"], load_catalog(), request.args.get("format") == "json",
+                    approval=approval)
+    status = response[1] if isinstance(response, tuple) else response.status_code
+    store.finish(draft_id, "delivered" if status == 200 else "not_delivered", drafts_mod.now())
     return response

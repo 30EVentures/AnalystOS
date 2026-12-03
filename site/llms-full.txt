@@ -1201,6 +1201,31 @@ nothing, so check a hire here before you send it. A JSON object with `answers`
 - Malformed JSON, or `answers` that is not an object, is `400`; a body over
   64,000 bytes is `413`; it is rate limited like every endpoint.
 
+## Approval: a person says yes before anything runs
+
+Add `"approval": "required"` to a hire, and nothing runs yet. A role whose catalog
+boundary is `approval-gated` always works this way. Instead of the file, the answer is
+`202` with a draft (format `analystos-draft/1`): its `id`, its `draft_sha256`, the
+worst case, and `expires_at` (24 hours). No model call is made.
+
+1. **Review**: `GET /api/v2/engagements/drafts/{draft_id}`. Send the approver key or
+   the access code. It shows exactly what will run: the accepted engagement, the role,
+   the budget and the expiry, and the sha256 of all of it.
+2. **Approve**: `POST /api/v2/engagements/drafts/{draft_id}/approve`, with header
+   `X-Approver-Key` and body `{"draft_sha256": "..."}`.
+   - An approver key belongs to one named person. The access code is never one.
+   - The digest must be the one reviewed (`409 digest_mismatch` otherwise). A draft is
+     approved once, and not after it expires (`410`).
+   - No model call is made.
+3. **Run**: `POST /api/v2/engagements/drafts/{draft_id}/run` with the access code.
+   - It runs the stored engagement under the stored budget, once. A second run is
+     `409 already_used`, and a run before approval is `409 not_approved`.
+   - The receipt carries `approval`: the draft id, its digest, the approver and the
+     time. The run is a paid model call, like a hire.
+
+Drafts live in a Postgres database (Neon). If the server has none,
+approval-required work is refused with `503 store_not_configured`, and nothing runs.
+
 ## Budget
 
 `budget` is optional and can only narrow this server's limits:

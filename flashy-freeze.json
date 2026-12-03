@@ -179,6 +179,13 @@
    "moved": [
     "file changed: tools/flashy_watch.py"
    ]
+  },
+  {
+   "date": "2026-12-03",
+   "reason": "Slice 151 (owner-approved design and Neon store, 2026-12-03): ops/approver.py (fenced ops/) is the owner's tool to make the approver key in Keychain and approve /api/v2 drafts after reviewing them; the key is never printed or passed as an argument.",
+   "moved": [
+    "file added inside a fenced directory: ops/approver.py"
+   ]
   }
  ],
  "files": {
@@ -281,6 +288,7 @@
   },
   "ops": {
    "ops/README.md": "7c017fe14be09c7bf8c2283ee68a026e2ab5746eb37878f7d5f531fb0a6bda4f",
+   "ops/approver.py": "30eaf1f36a2eb6848430ef47471ce812cafcb6a4595ecf96117b9ecd68ff530d",
    "ops/flashy_decide.py": "062a917204f03321b70744c3df8c5ffb64d746d3a047c76aca5a0ce17f9756b0",
    "ops/flashy_declare.py": "b8d220326f07e558699247423d0888ec69641d031d423d46fe7bae32f17ed1bb",
    "ops/flashyid-pin.json": "93a3e4d4cbd1c4b21d38e663632ddd591a31bbf1dd5c669a6edd06e76b5245f7",

@@ -3642,3 +3642,35 @@ that agent), so it goes back to waiting, on C-ID-5, and the watcher now tracks i
 C-FIN-1's port is live, but its last check needs a download the owner has not yet
 approved, so it is the owner's. Nothing remains that only this repository can build:
 every open row waits on the owner (20) or on Flashy (26).
+
+## 2026-12-03 — Slice 151: a person approves before an engagement runs
+
+The owner approved the design (draft, approve, run on `/api/v2`; a separate approver
+key only the owner holds) and chose Neon Postgres for the drafts, on its free plan.
+Today a hire makes the paid model call at once for anyone holding the access code,
+and nothing a person does can stop it.
+
+- **Draft.** `"approval": "required"`, or any approval-gated role, stores a draft and
+  answers 202. No model call is made.
+- **Approve.** A named person approves the draft's sha256: the accepted engagement,
+  budget, role and expiry. Approving one draft cannot approve another.
+- **Run.** The approved draft runs once, with the stored engagement and budget, never
+  one sent again. Its receipt names the approver.
+
+Every state change is atomic: one `UPDATE ... WHERE status = ... RETURNING` in
+Postgres, and one lock in the in-memory store used by tests.
+
+**Key rules.** The server holds only sha256s of approver keys. The access code is
+never an approver key. A malformed key table is a 500, never an open door. Approval
+cannot ride in a request body.
+
+**New dependency.** `psycopg[binary]==3.3.9` is the Postgres driver. It is the
+maintained, standard Python driver, and its binary build needs no compiler on
+Vercel. It is the slice's whole point to need one, and nothing else is added.
+
+**Not verified until the database exists.** There is no Postgres on this machine, so
+the Postgres store runs the same contract tests only when `ANALYSTOS_TEST_DATABASE_URL`
+is set; until then its SQL is checked by reading, plus a test that each `UPDATE` is
+guarded by the status it leaves. The in-memory store and the whole HTTP flow are
+tested with a replayed model client. No new Vercel function: the draft paths are
+rewritten onto the existing engagements function (11 of 12).

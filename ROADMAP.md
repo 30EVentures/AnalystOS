@@ -142,10 +142,10 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
   log's first outside witness (a cosignature on a tree head). Waits on F-REC-10:
   Flashy's witness slot takes ES256 only and trusts a key carried inside the
   cosignature.
-- [ ] **A person before a job runs.** The plan's hardening table notes that running a
-  job here needs only the creator's API key, and points at Flashy's
-  draft-then-execute pattern. Decided yes in principle 2026-12-03; a design comes to the
-  owner before any slice, because it changes the API.
+- [ ] **A person before a job runs.** Built in Slice 151 (draft, approve, run on /api/v2;
+  owner-approved design and Neon store, 2026-12-03); live once the owner creates the
+  Neon database and sets the approver key. (The plan's hardening table noted that running
+  a job needed only the creator's key, and pointed at Flashy's draft-then-execute pattern.)
 - [x] ~~**Owner's decision 8:** who the steward is, and which capabilities a beacon may
   disclose~~ - decided 2026-12-03: steward `person/30e-founder`, beacon limited to the 8 analysis capabilities.
 - [ ] **Joint decision:** which real introduction the first cross-custody drill uses

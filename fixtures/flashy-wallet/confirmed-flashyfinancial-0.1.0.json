@@ -1,0 +1,22 @@
+{
+  "note": "Slice 153: the invoice and receipt vectors (vectors-0.1.0.json, made with @flashyos/wallet-wdk@0.1.0) re-run against the current release, @flashyfinancial/wallet-wdk@0.1.0, downloaded with the owner's yes on 2026-12-03 (npm pack, no install scripts). Its src/interop.ts section is byte-identical to the older copy's; the release's other changes are in the EVM, protocol and x402 extractors.",
+  "package": {
+    "name": "@flashyfinancial/wallet-wdk",
+    "version": "0.1.0",
+    "tarball_bytes": 51623,
+    "integrity_prefix": "sha512-278Uyo5VkH51OOAqF9DdvlBugnHyLttyy",
+    "dist_index_mjs_sha256": "a02d0a726dae755691ba4916ed646b70a96eeb55e2ffce3d9c492d59b0a5ad64"
+  },
+  "checked": "2026-12-03",
+  "results": {
+    "interop_section_identical_to_older_copy": true,
+    "invoice_canonical": true,
+    "unicode_canonical": true,
+    "receipt_canonical": true,
+    "invoice_hash": true,
+    "fingerprints": true,
+    "invoice_signature": true,
+    "receipt_signature": true,
+    "verdicts": true
+  }
+}

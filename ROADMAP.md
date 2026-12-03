@@ -120,7 +120,7 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-MAG-9 | 3 | Flashy | Founder's identity through flashyID: F-MAG-1, F-MAG-6 |
 | C-MAG-10 | 3 | Flashy | First cross-custody drill: F-MAG-2 to F-MAG-5, and the two founders choose the introduction |
 | C-MESH-10 | 3 | Flashy | Offer the analyst-team template: F-MESH-9 |
-| C-FIN-1 | 4 | you | Port done (Slice 149, live 2026-12-03), byte-identical to @flashyos/wallet-wdk@0.1.0; confirming against the current @flashyfinancial scope needs the owner's yes to download it |
+| C-FIN-1 | 4 | done | Slice 149 (live 2026-12-03) and Slice 153: byte-identical to @flashyos/wallet-wdk@0.1.0 and to the current @flashyfinancial/wallet-wdk@0.1.0 (its interop section unchanged; every vector re-run and matched) |
 | C-FIN-5 | 4 | you | A dedicated invoice key (decided yes 2026-12-03); private half to Vercel by the owner |
 | C-FIN-6 | 4 | you | A testnet-only seed and receiving address held by 30E Ventures |
 | C-FIN-7 | 4 | Flashy | Signed invoice: after F-FIN-6 |

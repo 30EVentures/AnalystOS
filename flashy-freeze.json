@@ -186,6 +186,13 @@
    "moved": [
     "file added inside a fenced directory: ops/approver.py"
    ]
+  },
+  {
+   "date": "2026-12-03",
+   "reason": "Slice 153 (C-FIN-1's last check, owner's yes to the download 2026-12-03): fixtures/flashy-wallet gains the record that the current @flashyfinancial/wallet-wdk@0.1.0 has a byte-identical interop section and matches every vector.",
+   "moved": [
+    "file added inside a fenced directory: fixtures/flashy-wallet/confirmed-flashyfinancial-0.1.0.json"
+   ]
   }
  ],
  "files": {
@@ -258,6 +265,7 @@
    "analystos/settlement/interop.py": "da996ca8610d8ff3c60992277a7f6aa41ceeedd0bdeb9e372820c855d60fc122"
   },
   "fixtures/flashy-wallet": {
+   "fixtures/flashy-wallet/confirmed-flashyfinancial-0.1.0.json": "5a36623f078911f0d9461266c2ff648c4396effa18dec88daf32635f20e155e3",
    "fixtures/flashy-wallet/vectors-0.1.0.json": "6697bb657f6da67fa6eabc0d9fd326f6bf8b5639f131d371247600db2eb1a8dc"
   },
   "conformance": {
@@ -336,6 +344,10 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "0380e2a41ec93c628ae2572e2fcee15f6e8c45bfb13ea84f206ea2eb29076a98",
+    "794c2f3db021f7a558b87c53836d5d86c9de3c3f5cd5059a6cbb6cdcfce0a1e2",
+    "3d1f959cb97f8a1a835d8a48b48862298fbcb4c3929c0621f17a17a0445ed341",
+    "b4f044306c94af27eb47bf0fe125163ebad47975197bce48ac8c8cbd8e78f724",
     "ddf736fddee9af9dd5e7782545e48eb2c98ab2e3ab9f645aa4a3b939fe3ac52b",
     "5f32f51013f42773f307287ddbd3abb5aa02a9745490652c222deb98d87ffe0f",
     "f781b76175999ab2da4f1753d8787676fa727688acfd8f8359d82dd49a6d973e",
@@ -405,6 +417,10 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "286ba982d2a2cebfa88e04abfcf865bc5de85a3763c11cd72b274f0a925ae37e",
+    "f96703c714cac9317d8d97fa6fcf2697040b7f05bd3fb5877f8eb8a8b1c82d6b",
+    "8abf9ac3ccf0f8cd091eebf4b78d3962e9b5580902c111c454a7a873c5fbb65e",
+    "66ec3869bafca06eb91eb47c0fa7b6ba44d51fe2cc99c0f955c09fbed9d506d2",
     "f80dec6a7eeb3838cb0f2b1033f5275393adef96e99df82057de63731633783b",
     "c99da620a7250c7838103e250bc8bb27eff3ddee1a402739470a739b12d02996",
     "60557336341b7662f37999af1e945c6fd7d59e73137bd512c6fd276e57f1e44e",

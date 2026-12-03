@@ -2,8 +2,46 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-03T17:24:03.503Z",
+  "generated": "2026-12-03T18:01:03.946Z",
   "entries": [
+    {
+      "id": "ship/analystos/b4a1d8a17faf",
+      "repo": "repo/analystos",
+      "at": "2026-12-03T13:00:52-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #131 from 30EVentures/slice-150-tracker",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-03",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 150: the tracker after Slices 144 to 149 went live",
+      "refs": {
+        "commit": "b4a1d8a17fafba5f1e3068391bff320a1a5472e4",
+        "pr": "https://github.com/30EVentures/analystos/pull/131"
+      },
+      "digest": "dd47922539730a7514b5e1276ac4b249e6f0f0e7470d842d11a35887c09ffbf2"
+    },
+    {
+      "id": "ship/analystos/9a3324c8e203",
+      "repo": "repo/analystos",
+      "at": "2026-12-03T12:24:44-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #130 from 30EVentures/slice-149-settlement-port",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-03",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 149: Flashy's signed invoice and receipt, ported to Python",
+      "refs": {
+        "commit": "9a3324c8e2035c43841c2deca7d3ab55a63299b2",
+        "pr": "https://github.com/30EVentures/analystos/pull/130"
+      },
+      "digest": "ba98af8db9bd0a16c599ca3991e52f0d2576e52056c0e1c74ae76e991c2f21c1"
+    },
     {
       "id": "ship/analystos/25e16a586b90",
       "repo": "repo/analystos",

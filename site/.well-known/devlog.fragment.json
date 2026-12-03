@@ -2,8 +2,22 @@
   "devlog": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-03T17:24:03.504Z",
+  "generated": "2026-12-03T18:01:03.947Z",
   "entries": [
+    {
+      "id": "devlog/analystos/b4a1d8a17faf",
+      "at": "2026-12-03T13:00:52-05:00",
+      "summary": "Merge pull request #131 from 30EVentures/slice-150-tracker",
+      "commitSha": "b4a1d8a17fafba5f1e3068391bff320a1a5472e4",
+      "ref": "https://github.com/30EVentures/analystos/commit/b4a1d8a17fafba5f1e3068391bff320a1a5472e4"
+    },
+    {
+      "id": "devlog/analystos/9a3324c8e203",
+      "at": "2026-12-03T12:24:44-05:00",
+      "summary": "Merge pull request #130 from 30EVentures/slice-149-settlement-port",
+      "commitSha": "9a3324c8e2035c43841c2deca7d3ab55a63299b2",
+      "ref": "https://github.com/30EVentures/analystos/commit/9a3324c8e2035c43841c2deca7d3ab55a63299b2"
+    },
     {
       "id": "devlog/analystos/25e16a586b90",
       "at": "2026-12-03T12:23:53-05:00",

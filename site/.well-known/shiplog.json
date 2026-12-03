@@ -2,8 +2,46 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-03T17:00:55.552Z",
+  "generated": "2026-12-03T17:24:03.503Z",
   "entries": [
+    {
+      "id": "ship/analystos/25e16a586b90",
+      "repo": "repo/analystos",
+      "at": "2026-12-03T12:23:53-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #129 from 30EVentures/slice-148-roots",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-03",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 148: AnalystOS and 30E Ventures each root their own agents",
+      "refs": {
+        "commit": "25e16a586b90fc429990296f312646c8f3438546",
+        "pr": "https://github.com/30EVentures/analystos/pull/129"
+      },
+      "digest": "434c1967a117ee7c29efb7aa6c629997365e71bc0ef3549fc713d94c81a01d93"
+    },
+    {
+      "id": "ship/analystos/5b72d9a8f0bc",
+      "repo": "repo/analystos",
+      "at": "2026-12-03T12:01:24-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #128 from 30EVentures/slice-147-log-links",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-03",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 147: each record entry links to its proof on Flashy's log",
+      "refs": {
+        "commit": "5b72d9a8f0bc207c22d448c4d924c3cda5707ffc",
+        "pr": "https://github.com/30EVentures/analystos/pull/128"
+      },
+      "digest": "9d2c8d8fb6ef5f7d67462c955418f25a24269224f37444dcb6dc596784f8c487"
+    },
     {
       "id": "ship/analystos/16e14ee8f6f8",
       "repo": "repo/analystos",

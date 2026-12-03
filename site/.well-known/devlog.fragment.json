@@ -2,8 +2,22 @@
   "devlog": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-03T17:00:55.553Z",
+  "generated": "2026-12-03T17:24:03.504Z",
   "entries": [
+    {
+      "id": "devlog/analystos/25e16a586b90",
+      "at": "2026-12-03T12:23:53-05:00",
+      "summary": "Merge pull request #129 from 30EVentures/slice-148-roots",
+      "commitSha": "25e16a586b90fc429990296f312646c8f3438546",
+      "ref": "https://github.com/30EVentures/analystos/commit/25e16a586b90fc429990296f312646c8f3438546"
+    },
+    {
+      "id": "devlog/analystos/5b72d9a8f0bc",
+      "at": "2026-12-03T12:01:24-05:00",
+      "summary": "Merge pull request #128 from 30EVentures/slice-147-log-links",
+      "commitSha": "5b72d9a8f0bc207c22d448c4d924c3cda5707ffc",
+      "ref": "https://github.com/30EVentures/analystos/commit/5b72d9a8f0bc207c22d448c4d924c3cda5707ffc"
+    },
     {
       "id": "devlog/analystos/16e14ee8f6f8",
       "at": "2026-12-03T12:00:39-05:00",

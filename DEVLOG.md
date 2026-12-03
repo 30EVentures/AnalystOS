@@ -5,6 +5,7 @@ _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconc
 
 ## 2026-12-03
 
+- Merge pull request #125 from 30EVentures/slice-144-seal-agent ([`976d3ba64632`](https://github.com/30EVentures/analystos/commit/976d3ba64632c12455254b8d64f82a8bf1958a82))
 - Merge pull request #123 from 30EVentures/slice-143-plan-tracker ([`4c664d413dfe`](https://github.com/30EVentures/analystos/commit/4c664d413dfe84983475d83fa9c7fc2f8b60ab89))
 
 ## 2026-12-02

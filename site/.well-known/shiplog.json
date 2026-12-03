@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-03T16:17:34.918Z",
+  "generated": "2026-12-03T16:35:14.752Z",
   "entries": [
+    {
+      "id": "ship/analystos/976d3ba64632",
+      "repo": "repo/analystos",
+      "at": "2026-12-03T11:34:52-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #125 from 30EVentures/slice-144-seal-agent",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-03",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 144: a seal names the agent that made it and the person who answers for it",
+      "refs": {
+        "commit": "976d3ba64632c12455254b8d64f82a8bf1958a82",
+        "pr": "https://github.com/30EVentures/analystos/pull/125"
+      },
+      "digest": "20f3ff92fa561544b9f319976ae2d2a166ee54aa1fa19a378e50860ed3504db2"
+    },
     {
       "id": "ship/analystos/4c664d413dfe",
       "repo": "repo/analystos",

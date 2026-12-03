@@ -133,7 +133,10 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 - [ ] **The eight joint drills** (ours to run on a schedule, results published at our
   own URL): forge it, the empty directory, the checker differential (C-MESH-9 ran it
   once), the wrong host, replay and tamper, revoke and rotate, outage is not absence,
-  and the restart. None is scheduled.
+  and the restart. Slice 145 runs six of them daily against our own surfaces
+  (`site/drills/<date>.json`; the differential publishes counts only). Forge, replay
+  and restart are not yet runnable here: forge needs the other side's documents, and
+  replay and restart need the payment path.
 - [ ] **Witness Flashy's log head.** The plan wants AnalystOS's published key to be the
   log's first outside witness (a cosignature on a tree head). Waits on F-REC-10:
   Flashy's witness slot takes ES256 only and trusts a key carried inside the

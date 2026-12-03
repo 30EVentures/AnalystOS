@@ -156,3 +156,4 @@ spec folder must appear below, and every slice without one must be marked.
 | 142 | one owner per term: the AnalystOS glossary cites the studio's | [spec](slice-142/spec.md) |
 | 143 | the Flashy plan's 74 items, tracked in the roadmap | [spec](slice-143/spec.md) |
 | 144 | a seal names the agent that made it and the person who answers for it | [spec](slice-144/spec.md) |
+| 145 | daily drills: try to break our own public surfaces | [spec](slice-145/spec.md) |

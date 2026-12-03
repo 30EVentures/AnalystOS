@@ -43,6 +43,7 @@ EXACT_FILES = (
     ".github/workflows/record.yml",
     ".github/workflows/practice.yml",
     "tools/practice.py",
+    "tools/drills.py",  # Slice 145: daily drills; reads FlashyOS's AAO corpus (counts only)
     ".github/workflows/flashyid-canary.yml",  # Slice 137: the nightly flashyID key canary
     "solwayholdings.aao.json",
     "site/.well-known/flashyos.json",
@@ -153,15 +154,17 @@ WATCHED = {
 MENTION = re.compile(r"flashy|\baao\b", re.IGNORECASE)
 SKIP_PARTS = {"__pycache__", "node_modules", ".venv", ".git"}
 COVERAGE_EXCLUDED_TOPS = {"tests", "specs"}
-# Dated observation pages written once a day by the fenced tools/practice.py (Slice 140).
+# Dated observation pages written once a day by the fenced tools/practice.py (Slice 140)
+# and tools/drills.py (Slice 145).
 # They mention FlashyOS because they witness it; they are evidence, not integration,
 # and a new page every day is the design, so they are outside the mention scan.
-OBSERVATION_DIRS = ("site/practice/", "site/witness/")
+OBSERVATION_DIRS = ("site/practice/", "site/witness/", "site/drills/")
 # Only the exact shapes tools/practice.py writes are exempt; anything else under
 # those folders is scanned like any other file.
 OBSERVATION_PAGE = re.compile(
     r"^site/practice/(index\.json|[a-z][a-z-]*/\d{4}-\d{2}-\d{2}\.json)$"
     r"|^site/witness/flashyos/(index\.json|baseline\.json|[a-z0-9][a-z0-9._-]*\.json)$"
+    r"|^site/drills/(index\.json|\d{4}-\d{2}-\d{2}\.json)$"
 )
 
 

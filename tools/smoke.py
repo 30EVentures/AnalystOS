@@ -285,9 +285,9 @@ def deployed_files(site=SITE_DIR):
         rel = path.relative_to(site).as_posix()
         if rel == "index.old.html" or any(part.startswith(".") and part != ".well-known" for part in rel.split("/")):
             continue
-        # Dated observation pages (Slice 140) are published by the daily job after each run and
+        # Dated observation pages (Slices 140, 145) are published by the daily job after each run and
         # checked by it; comparing them here would fail on every page not yet deployed.
-        if rel.startswith(("practice/", "witness/")):
+        if rel.startswith(("practice/", "witness/", "drills/")):
             continue
         out.append(("/" if rel == "index.html" else "/" + rel, path))
     return out

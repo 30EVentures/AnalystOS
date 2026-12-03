@@ -120,7 +120,7 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-MAG-9 | 3 | Flashy | Founder's identity through flashyID: F-MAG-1, F-MAG-6 |
 | C-MAG-10 | 3 | Flashy | First cross-custody drill: F-MAG-2 to F-MAG-5, and the two founders choose the introduction |
 | C-MESH-10 | 3 | Flashy | Offer the analyst-team template: F-MESH-9 |
-| C-FIN-1 | 4 | ours | Python port of the invoice signer and receipt verifier, checked against Flashy's Node test vectors (decided 2026-12-03); no Node service |
+| C-FIN-1 | 4 | in review | Slice 149: analystos/settlement/interop.py, byte-identical to Flashy's published invoice and receipt code (signatures match its vectors); a receipt verifies only under a pinned key. Confirming against the current @flashyfinancial scope needs the owner's yes to download it |
 | C-FIN-5 | 4 | you | A dedicated invoice key (decided yes 2026-12-03); private half to Vercel by the owner |
 | C-FIN-6 | 4 | you | A testnet-only seed and receiving address held by 30E Ventures |
 | C-FIN-7 | 4 | Flashy | Signed invoice: after F-FIN-6 |

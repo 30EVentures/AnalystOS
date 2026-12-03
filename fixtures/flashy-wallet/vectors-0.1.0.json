@@ -1,0 +1,99 @@
+{
+  "note": "Test vectors produced by Flashy's published code (@flashyos/wallet-wdk@0.1.0, dist/index.mjs sha256 below) with throwaway keys from fixed seeds 0x11.., 0x22.., 0x33... Never real keys.",
+  "package": {
+    "name": "@flashyos/wallet-wdk",
+    "version": "0.1.0",
+    "dist_index_mjs_sha256": "ad52dafe695569d8ccea500ede96822d5334fd5785661a254cad4601194044ec"
+  },
+  "seeds": {
+    "payee": "1111111111111111111111111111111111111111111111111111111111111111",
+    "plane": "2222222222222222222222222222222222222222222222222222222222222222",
+    "other": "3333333333333333333333333333333333333333333333333333333333333333"
+  },
+  "keys": {
+    "payee": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=\n-----END PUBLIC KEY-----\n",
+    "plane": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAoJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA=\n-----END PUBLIC KEY-----\n",
+    "other": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAF8t5+ytBIPKx7GXkGY1uCLKOgT/rAeSkAIObheGAgM4=\n-----END PUBLIC KEY-----\n"
+  },
+  "invoice": {
+    "version": 1,
+    "id": "engagement:eng-0001:analysis",
+    "payee": {
+      "name": "org/analystos",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=\n-----END PUBLIC KEY-----\n"
+    },
+    "chain": "evm:84532",
+    "asset": "usdc",
+    "amount": "1250000",
+    "destination": "0x000000000000000000000000000000000000dEaD",
+    "memo": "engagement eng-0001; role analysis; deliverable sealed-report",
+    "issuedAt": "2026-12-03T00:00:00.000Z",
+    "expiresAt": "2026-12-03T00:15:00.000Z",
+    "sig": "HLd3JH4r3npJedqxtC63hwwTASlrZn8SOLREu7aDP2mG5y7aLHfwIppBqhMKA4RygUgmlQVaHJkaNo6CFlwLDA"
+  },
+  "invoice_canonical": "{\"amount\":\"1250000\",\"asset\":\"usdc\",\"chain\":\"evm:84532\",\"destination\":\"0x000000000000000000000000000000000000dEaD\",\"expiresAt\":\"2026-12-03T00:15:00.000Z\",\"id\":\"engagement:eng-0001:analysis\",\"issuedAt\":\"2026-12-03T00:00:00.000Z\",\"memo\":\"engagement eng-0001; role analysis; deliverable sealed-report\",\"payee\":{\"name\":\"org/analystos\",\"publicKey\":\"-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEA0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=\\n-----END PUBLIC KEY-----\\n\"},\"version\":1}",
+  "invoice_hash": "bcf0cfc7f3ff3f375a76f369043b167752e74a0a685d6bfe11e20ac01ad41d5c",
+  "unicode_invoice": {
+    "version": 1,
+    "id": "engagement:eng-0001:analysis",
+    "payee": {
+      "name": "org/analystos",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=\n-----END PUBLIC KEY-----\n"
+    },
+    "chain": "evm:84532",
+    "asset": "usdc",
+    "amount": "1250000",
+    "destination": "0x000000000000000000000000000000000000dEaD",
+    "memo": "café — 5 % → “units” done",
+    "issuedAt": "2026-12-03T00:00:00.000Z",
+    "expiresAt": "2026-12-03T00:15:00.000Z"
+  },
+  "unicode_invoice_canonical": "{\"amount\":\"1250000\",\"asset\":\"usdc\",\"chain\":\"evm:84532\",\"destination\":\"0x000000000000000000000000000000000000dEaD\",\"expiresAt\":\"2026-12-03T00:15:00.000Z\",\"id\":\"engagement:eng-0001:analysis\",\"issuedAt\":\"2026-12-03T00:00:00.000Z\",\"memo\":\"café — 5 % → “units” done\",\"payee\":{\"name\":\"org/analystos\",\"publicKey\":\"-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEA0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=\\n-----END PUBLIC KEY-----\\n\"},\"version\":1}",
+  "receipt": {
+    "version": 1,
+    "invoiceId": "engagement:eng-0001:analysis",
+    "invoiceHash": "bcf0cfc7f3ff3f375a76f369043b167752e74a0a685d6bfe11e20ac01ad41d5c",
+    "payer": {
+      "org": "org/flashyos",
+      "agentName": "treasury",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAoJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA=\n-----END PUBLIC KEY-----\n"
+    },
+    "payee": {
+      "name": "org/analystos",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=\n-----END PUBLIC KEY-----\n"
+    },
+    "chain": "evm:84532",
+    "asset": "usdc",
+    "amount": "1250000",
+    "destination": "0x000000000000000000000000000000000000dEaD",
+    "txHash": "0xabababababababababababababababababababababababababababababababab",
+    "outcome": "CONFIRMED",
+    "authorizationId": "auth-0001",
+    "settledAt": "2026-12-03T00:05:00.000Z",
+    "sig": "r9q72CCPX5yNr-po7Y0MbFAxMKZiHldxHPLjrOnDRlCX2f9j74SnhYboTCOqOEoBL4kjPCT7zjP7nmP5L0N4DA"
+  },
+  "receipt_canonical": "{\"amount\":\"1250000\",\"asset\":\"usdc\",\"authorizationId\":\"auth-0001\",\"chain\":\"evm:84532\",\"destination\":\"0x000000000000000000000000000000000000dEaD\",\"invoiceHash\":\"bcf0cfc7f3ff3f375a76f369043b167752e74a0a685d6bfe11e20ac01ad41d5c\",\"invoiceId\":\"engagement:eng-0001:analysis\",\"outcome\":\"CONFIRMED\",\"payee\":{\"name\":\"org/analystos\",\"publicKey\":\"-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEA0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=\\n-----END PUBLIC KEY-----\\n\"},\"payer\":{\"agentName\":\"treasury\",\"org\":\"org/flashyos\",\"publicKey\":\"-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEAoJql9HpnWYAv+VX43C0qFKXJnSO+l/hkEn/5ODRVpPA=\\n-----END PUBLIC KEY-----\\n\"},\"settledAt\":\"2026-12-03T00:05:00.000Z\",\"txHash\":\"0xabababababababababababababababababababababababababababababababab\",\"version\":1}",
+  "fingerprints": {
+    "payee": "503d8ee46d581c649966569ae095e27041de83322e8e0480e5539e00d2d5d874",
+    "plane": "744f36cca67eb1912cb282e08e86bd2fe0d09004a28cf6e7c6bd56cdd6bf65aa"
+  },
+  "node_verdicts": {
+    "invoice_at_now": {
+      "ok": true
+    },
+    "invoice_expired": {
+      "ok": false,
+      "code": "EXPIRED"
+    },
+    "receipt_pinned": {
+      "ok": true
+    },
+    "receipt_wrong_pin": {
+      "ok": false,
+      "code": "WRONG_KEY"
+    },
+    "receipt_unpinned": {
+      "ok": true
+    }
+  }
+}

@@ -86,6 +86,8 @@ EXACT_DIRS = (
     "analystos/aao",
     "analystos/identity",  # Slice 137: verifying what flashyID signs
     "fixtures/flashyid",  # Slice 137: flashyID documents captured as a test vector
+    "analystos/settlement",  # Slice 149: Flashy's signed invoice and receipt, ported
+    "fixtures/flashy-wallet",  # Slice 149: vectors made by Flashy's published wallet code
     "conformance",
     "drafts",
     "findings",

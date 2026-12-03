@@ -161,3 +161,4 @@ spec folder must appear below, and every slice without one must be marked.
 | 147 | each record entry links to its proof on Flashy's log | [spec](slice-147/spec.md) |
 | 148 | AnalystOS and 30E Ventures each root their own agents | [spec](slice-148/spec.md) |
 | 149 | Flashy's signed invoice and receipt, ported to Python | [spec](slice-149/spec.md) |
+| 150 | the tracker after Slices 144 to 149 went live | [spec](slice-150/spec.md) |

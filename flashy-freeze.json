@@ -172,6 +172,13 @@
     "directory not pinned: analystos/settlement/",
     "directory not pinned: fixtures/flashy-wallet/"
    ]
+  },
+  {
+   "date": "2026-12-03",
+   "reason": "Slice 150: the watcher maps C-ID-9 (now waiting on C-ID-5); tracker bookkeeping after Slices 144-149 went live.",
+   "moved": [
+    "file changed: tools/flashy_watch.py"
+   ]
   }
  ],
  "files": {
@@ -185,7 +192,7 @@
   ".github/workflows/practice.yml": "3aea36f55e5b83f7ccf7a92fd214e651b758edfe5c056cdbf99bbd2afb587058",
   "tools/practice.py": "6e56f2c662aae9e25179febbfc50f533fef008d2e83acb6049161ce71822f505",
   "tools/drills.py": "07de122e65cdac4e3b691716fcc132bf81e666e3a5764657712512b598027db8",
-  "tools/flashy_watch.py": "7f91c8ea16cd3b0bd877b37c9d8bb6ce3e5a5e0364e72c0278705cbb1ce9f095",
+  "tools/flashy_watch.py": "971f529e11b724e8da18f39d706c0fbc7ee40daaad54936eaa11aa58f4ad82e2",
   "tools/log_links.py": "a1432099871d2edb665d0e608b744af2f26f17632a8eee21414199095f5e8bd6",
   "fixtures/flashy-log/proof-2026-12-03.json": "d646f47b15239b72de49e48b4da72c79f069e8b30b161c512b8f836c80fb8c5a",
   ".github/workflows/flashy-watch.yml": "f18b8711582042c56a0a7964dcf104e7ff3d1fec3fe51130b9fe49ec5973230b",
@@ -321,6 +328,8 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "ddf736fddee9af9dd5e7782545e48eb2c98ab2e3ab9f645aa4a3b939fe3ac52b",
+    "5f32f51013f42773f307287ddbd3abb5aa02a9745490652c222deb98d87ffe0f",
     "f781b76175999ab2da4f1753d8787676fa727688acfd8f8359d82dd49a6d973e",
     "4e42e6a3a404d8bf56208a5736ede8016c6cd4c3635ffe860b852d504b2e943f",
     "50efbc64c6edc50211297965e8c872dc8d0fb16bdc949b846baeebfd799b2648",
@@ -388,6 +397,8 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "f80dec6a7eeb3838cb0f2b1033f5275393adef96e99df82057de63731633783b",
+    "c99da620a7250c7838103e250bc8bb27eff3ddee1a402739470a739b12d02996",
     "60557336341b7662f37999af1e945c6fd7d59e73137bd512c6fd276e57f1e44e",
     "9dcd10291e2a11a933bc64e0eaab497ded4f06eca3a3619bcc36cd4d839d98bf",
     "ffd6e1e7ee07991f9d9eaab281fd92d79e8ffc963a7775c174acb46d6c9bc5d1",

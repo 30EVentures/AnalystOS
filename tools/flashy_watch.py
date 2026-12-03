@@ -159,7 +159,7 @@ BY_HAND_FIXES = {
 # What each of our Flashy-gated rows waits on. "C-…" entries are our own rows: a row
 # that waits on another row is ready only once that row is no longer waiting.
 WAITS_ON = {
-    "C-ID-4": ["F-ID-7", "F-MESH-8"], "C-ID-5": ["C-ID-4"],
+    "C-ID-4": ["F-ID-7", "F-MESH-8"], "C-ID-5": ["C-ID-4"], "C-ID-9": ["C-ID-5"],
     "C-REC-5": ["F-REC-6"], "C-REC-10": ["F-REC-1"], "C-MAG-7": ["C-REC-5"],
     "C-ID-10": ["F-ID-1", "F-ID-2", "F-ID-3"], "C-REC-7": ["F-REC-7", "F-REC-3"],
     "C-PAR-6": ["F-PAR-1", "F-PAR-4"], "C-PAR-10": ["F-PAR-2", "F-PAR-5"],

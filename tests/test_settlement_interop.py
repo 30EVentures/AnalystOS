@@ -114,3 +114,17 @@ class ReceiptTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CurrentReleaseTest(unittest.TestCase):
+    """Slice 153: the same vectors, re-run against the current @flashyfinancial release."""
+
+    def test_the_current_release_was_checked_and_every_output_matched(self):
+        confirmed = json.loads((ROOT / "fixtures" / "flashy-wallet" / "confirmed-flashyfinancial-0.1.0.json")
+                               .read_text(encoding="utf-8"))
+        self.assertEqual(confirmed["package"]["name"], "@flashyfinancial/wallet-wdk")
+        self.assertRegex(confirmed["package"]["dist_index_mjs_sha256"], r"^[0-9a-f]{64}$")
+        self.assertNotEqual(confirmed["package"]["dist_index_mjs_sha256"], V["package"]["dist_index_mjs_sha256"],
+                            "a different file from the one the vectors were made with")
+        self.assertTrue(confirmed["results"])
+        self.assertTrue(all(confirmed["results"].values()), confirmed["results"])

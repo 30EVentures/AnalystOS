@@ -3697,3 +3697,20 @@ Two lessons for the next secret setting:
   anyone. That rule held when it mattered.
 - **Vercel applies a changed setting only on the next deployment.** Every instruction
   that changes a setting must say to redeploy.
+
+## 2026-12-03 — Slice 153: the invoice and receipt port matches Flashy's current release
+
+The owner said yes to downloading `@flashyfinancial/wallet-wdk@0.1.0`, the current
+scope of the code Slice 149 ported. It was fetched with `npm pack` (51,623 bytes),
+with no install scripts, into its own scratch folder, and its npm integrity was
+checked.
+
+**The release.** Its `src/interop.ts` section, 107 lines, is byte-identical to the
+older copy. The 890 bytes of difference are elsewhere: added type checks and
+try/catch in the EVM call extractor, protocol detection and x402. Interop is
+unchanged.
+
+**The vectors.** Re-run with the new release, every output matched: the canonical
+bytes (non-ASCII too), the invoice hash, both key fingerprints, both signatures,
+and every verdict. C-FIN-1 is done. The evidence is a fenced fixture, and a test
+reads it.

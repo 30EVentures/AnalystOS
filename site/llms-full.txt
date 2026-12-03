@@ -804,6 +804,20 @@ running agent; it is not attempted here. To repeat the run:
 npm_config_ignore_scripts=true npx @flashyos/conformance@0.2.3 analystos.dev --level 2
 ```
 
+## Who an AnalystOS agent answers to
+
+The charter's `accountableTo` is a contact address, and 30E Ventures' charter names
+the same one. Delegation does not root there. The charter states its own root:
+`"x-delegationRoot": "org/analystos"` (Slice 148); the studio's states
+`org/30e-ventures`. A chain that acts for AnalystOS must start at `org/analystos`,
+link by link (each link's issuer is the holder above it), and end at an
+`agent:analystos/<role>` holder. A chain rooted at the studio, or at the shared
+address, is refused (`untrusted_root`): `analystos/identity/roots.py`.
+
+flashyID's SDK currently derives trusted roots from `accountableTo`
+(`trustedRootsFromCharters`), which would give both organisations one root; we have
+asked Flashy to read `x-delegationRoot` when a charter states it.
+
 ## The record on Flashy Network's log
 
 Flashy Network folds AnalystOS's public record (`/.well-known/shiplog.json`) into its

@@ -4,6 +4,7 @@
   "slug": "analystos",
   "description": "An analyst team that takes a question and its source documents and returns a sealed report in which every figure is a verified quote or an independently recomputed calculation.",
   "accountableTo": "30eventures@gmail.com",
+  "x-delegationRoot": "org/analystos",
   "repositories": [
     {
       "name": "analystos",

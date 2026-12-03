@@ -3591,3 +3591,21 @@ proof stops checking and the job fails rather than linking anything.
 An entry not yet folded is `not_yet`; an unreadable log changes nothing; an entry
 that was linked and is now absent fails the job, because the log is append-only. A
 real proof captured today is a fixture, so the rules are tested offline.
+
+## 2026-12-03 — Slice 148: AnalystOS and 30E Ventures each root their own agents
+
+Flashy plan C-ID-2; owner's decision 2026-12-03 (separate roots, shared contact).
+flashyID's SDK derives trusted roots from each charter's `accountableTo`, and both
+charters name the one address 30E Ventures publishes, so the two organisations would
+share a root. Changing the address was not an option: it is the studio's only public
+contact. Instead each charter states its root as an extension field,
+`x-delegationRoot` (`org/<slug>`), which our checker and Flashy's published
+`@flashyos/aao@0.4.2` treat exactly as before (both checked, and the published one
+was first confirmed to refuse a broken charter, so its silence means something).
+
+`analystos/identity/roots.py` reads roots from that field only, refuses a charter
+whose root is missing, malformed or another organisation's, refuses two charters
+claiming one root, and refuses a chain for an AnalystOS agent unless it starts at
+`org/analystos`, links continuously and ends at an `agent:analystos/<role>` holder.
+Narrowing stays the grant kernel's job. The studio's charter gets its root in its own
+repository, and Flashy is asked to read the field in `trustedRootsFromCharters`.

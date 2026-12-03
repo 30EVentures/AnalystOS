@@ -151,6 +151,18 @@
     "file added to site/.well-known/ (publishing a new document is a fence move): site/.well-known/shiplog-inclusion.json",
     "the watched list in tools/flashy_freeze.py changed"
    ]
+  },
+  {
+   "date": "2026-12-03",
+   "reason": "Slice 148 (Flashy plan C-ID-2; owner's decision 2026-12-03: separate roots, shared contact): the AnalystOS charter and its two identical copies state x-delegationRoot org/analystos (an x- extension; our checker and the published @flashyos/aao@0.4.2 treat the charter as before); analystos/identity/roots.py derives trusted roots from that field only and refuses a chain for an AnalystOS agent rooted at the studio or the shared address; docs/mesh-identity.md and its served copy explain it.",
+   "moved": [
+    "file changed: site/.well-known/flashyos-charter.json",
+    "file changed: site/flashyos.roles.json",
+    "file changed: docs/mesh-identity.md",
+    "file changed: site/docs/mesh-identity.md",
+    "file added inside a fenced directory: analystos/identity/roots.py",
+    "file changed: drafts/flashyos-charter.team.json"
+   ]
   }
  ],
  "files": {
@@ -171,9 +183,9 @@
   ".github/workflows/flashyid-canary.yml": "5676b626724a1095a4d64d0042ab4a593be087a755b1ddc4de287b5da7b2d40c",
   "solwayholdings.aao.json": "f85915cfa9ffb8c4f83ba35b54fda8a389a05dd23f6107930689967c3dd95349",
   "site/.well-known/flashyos.json": "b47cea76a39ef50c70e3d41cbadf2c12fcda877510d6b8ecf396c1fcd2b5af6f",
-  "site/.well-known/flashyos-charter.json": "53a6e57a66c2bbbbbcf6be48cd86aae978ab8142e8b62385375a134231392dfe",
+  "site/.well-known/flashyos-charter.json": "9277f52eaaa688ef3bdab8178a80c36934643e91e9add3640055aab48b015c3c",
   "site/.well-known/analystos-seal-key.json": "34d3d672e6f4ca70b067e40cf70a825ebbd420e9f79528c22090972e2bbce83a",
-  "site/flashyos.roles.json": "53a6e57a66c2bbbbbcf6be48cd86aae978ab8142e8b62385375a134231392dfe",
+  "site/flashyos.roles.json": "9277f52eaaa688ef3bdab8178a80c36934643e91e9add3640055aab48b015c3c",
   "analystos/conformance.py": "545c7bebbeb0afe9cf83ed53ea906c978de3e85b931c9710907f0afbdd5dbffe",
   "analystos/api_v1/audit_chain.py": "bc6bcd102a252fcc37e18bfbb6615bf9f99fc5f604292201bfaa7d71247b260a",
   "analystos/api_v1/audit.py": "2fdccaca6360d550a727bd59bc92e7f24eada853abaaf30acc0a5a665fc9ac75",
@@ -192,12 +204,12 @@
   "tools/seal_facts_check.mjs": "de188998ed65eb113f4a395f3fa92a26c76b2f1cc1ad9e19e5653970de6b1277",
   "tools/flashy_freeze.py": "db9657b28689d9466f7053bbfd07753b98e7eae09adb587b75a2aac54ed51e55",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
-  "docs/mesh-identity.md": "772c226c6440415c8a6486fb5d34819791e6cb9fbaa5a6cb2cae5d682a10964d",
+  "docs/mesh-identity.md": "9b61becbaa63fb276e5e377d1074d86c56565ad256603433f4f9afe5c380d8dd",
   "docs/seal.md": "b29b19f9c77608b8ac20d70f876dbbc0554186cce1196127a4c04916e0ca856f",
   "docs/flashyos-alignment-2026-09-25.md": "7c37b13892e9484e2088a7e102bb7772796e8a647c99f3ab4426e5a7e995b28c",
   "docs/flashyos-spec-notes-2026-09-25.md": "6aa7571b231840bc494f0c6f6568b1a7716dcabf52152e2f3ef89979160d2479",
   "site/docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
-  "site/docs/mesh-identity.md": "772c226c6440415c8a6486fb5d34819791e6cb9fbaa5a6cb2cae5d682a10964d",
+  "site/docs/mesh-identity.md": "9b61becbaa63fb276e5e377d1074d86c56565ad256603433f4f9afe5c380d8dd",
   "site/docs/seal.md": "b29b19f9c77608b8ac20d70f876dbbc0554186cce1196127a4c04916e0ca856f"
  },
  "dirs": {
@@ -210,7 +222,8 @@
   },
   "analystos/identity": {
    "analystos/identity/__init__.py": "492309f768b285e7c398fa08df56c7df78e0afd8125231165ecb003119df9972",
-   "analystos/identity/flashyid.py": "86b8e6fa83420a150c276a82abadbf69f4a75341f6563e339f8ba62d5f893537"
+   "analystos/identity/flashyid.py": "86b8e6fa83420a150c276a82abadbf69f4a75341f6563e339f8ba62d5f893537",
+   "analystos/identity/roots.py": "122d5042004aab7765041e21144d06e459a47b64b4eb38aa4ed6ec840618a49c"
   },
   "fixtures/flashyid": {
    "fixtures/flashyid/jwks.json": "e733aaaef2aec33e24f74dbe84f0e2d25787944d2c916d305cd1f2993c865dc9",
@@ -224,7 +237,7 @@
   "drafts": {
    "drafts/README.md": "795cfb8b99ab50bcd17839547dad82cbb6f8dc11924a1db3c05460f577e6a28c",
    "drafts/defined-analystos.json": "608524053553ae6de4e876e13c05da8f14ae3f995410207a8a7a47f068d5f0ef",
-   "drafts/flashyos-charter.team.json": "53a6e57a66c2bbbbbcf6be48cd86aae978ab8142e8b62385375a134231392dfe",
+   "drafts/flashyos-charter.team.json": "9277f52eaaa688ef3bdab8178a80c36934643e91e9add3640055aab48b015c3c",
    "drafts/playbook-document-analysis.json": "a2fd7e2838818608272e267f9cf7aeef99d1019fdeb09289e773b285a935f49d"
   },
   "findings": {
@@ -292,6 +305,8 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "f781b76175999ab2da4f1753d8787676fa727688acfd8f8359d82dd49a6d973e",
+    "4e42e6a3a404d8bf56208a5736ede8016c6cd4c3635ffe860b852d504b2e943f",
     "50efbc64c6edc50211297965e8c872dc8d0fb16bdc949b846baeebfd799b2648",
     "41fea8aa73e4eebea626b9f1bfebdf23f9e442d4fc7ecaff311b7e9f909625d1",
     "56d74f62cc6903d1fc248c8c9e0ddc080ed767271bf967c4ab82e28dffdc5eec",
@@ -357,6 +372,8 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "60557336341b7662f37999af1e945c6fd7d59e73137bd512c6fd276e57f1e44e",
+    "9dcd10291e2a11a933bc64e0eaab497ded4f06eca3a3619bcc36cd4d839d98bf",
     "ffd6e1e7ee07991f9d9eaab281fd92d79e8ffc963a7775c174acb46d6c9bc5d1",
     "826d32fd6452abe8acfc4c3aa4e5cb95f5be7791def6560c8613d49783c2275d",
     "a0d6b22ab45286cab7e26bdae929fc3d5a00152bf3f1aa9e4cb081e4a2bf432c",

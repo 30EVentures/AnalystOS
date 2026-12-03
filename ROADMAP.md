@@ -54,7 +54,7 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | Item | Wave | Status | What / evidence |
 | --- | --- | --- | --- |
 | C-ID-1 | 0 | in review | Real author ids since Slice 131; the agent authors are declared in the studio directory by studio PR #22 |
-| C-ID-2 | 0 | ours | Separate roots: decided yes 2026-12-03 (root `org/analystos` and `org/30e-ventures`); both charters to change, freeze moved with a reason |
+| C-ID-2 | 0 | in review | Slice 148: the charter states `x-delegationRoot: org/analystos`; roots.py refuses a chain rooted at the studio or the shared address; the studio's root is in its own PR |
 | C-ID-3 | 0 | done | Owner confirmed all six mesh organisations, 2026-11-26 |
 | C-ID-6 | 0 | done | Slice 132: jwks.json with the seal key; one key per purpose is added when something else signs |
 | C-REC-1 | 0 | done | Slice 131: shiplog.json at the apex |

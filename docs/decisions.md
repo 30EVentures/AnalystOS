@@ -3674,3 +3674,26 @@ is set; until then its SQL is checked by reading, plus a test that each `UPDATE`
 guarded by the status it leaves. The in-memory store and the whole HTTP flow are
 tested with a replayed model client. No new Vercel function: the draft paths are
 rewritten onto the existing engagements function (11 of 12).
+
+## 2026-12-03 — Slice 152: approval before a job runs is live
+
+Slice 151 is live. The owner connected Neon through Vercel and set
+`ANALYSTOS_APPROVER_KEYS`. Three things were checked, each by the party able to check
+it:
+
+- **The site fails closed.** With no key, or a wrong one, the live site answers 403. Checked from here.
+- **The key and the database work.** The owner's `ops/approver.py review` of a draft
+  that does not exist answered 404: his key was recognised and the database was
+  reached. His key never passed through this session.
+- **The Postgres store keeps its contract.** On a separate Neon branch, run by the
+  owner with the connection string typed at a hidden prompt, it approved once, ran
+  once, and refused a stale digest and an expired draft. Until then the contract was
+  checked only by reading the SQL.
+
+Two lessons for the next secret setting:
+
+- **A malformed value fails closed.** The first value pasted for the approver keys
+  could not be read, and the site refused every approval (500) rather than admit
+  anyone. That rule held when it mattered.
+- **Vercel applies a changed setting only on the next deployment.** Every instruction
+  that changes a setting must say to redeploy.

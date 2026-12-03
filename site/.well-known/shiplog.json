@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-03T18:01:03.946Z",
+  "generated": "2026-12-03T18:02:08.980Z",
   "entries": [
+    {
+      "id": "ship/analystos/7d6b326868cb",
+      "repo": "repo/analystos",
+      "at": "2026-12-03T13:01:59-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #132 from 30EVentures/slice-151-approval",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-03",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 151: a person approves before an engagement runs",
+      "refs": {
+        "commit": "7d6b326868cb708a24d834152e3c48d9bdd95f4c",
+        "pr": "https://github.com/30EVentures/analystos/pull/132"
+      },
+      "digest": "154a3958ff83d511606f8835ff4335c84754c9548cc3850b03210779b1e73613"
+    },
     {
       "id": "ship/analystos/b4a1d8a17faf",
       "repo": "repo/analystos",

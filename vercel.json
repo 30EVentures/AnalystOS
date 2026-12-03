@@ -302,6 +302,18 @@
     {
       "source": "/api/v2/engagements/preflight",
       "destination": "/api/v2/engagements?preflight=true"
+    },
+    {
+      "source": "/api/v2/engagements/drafts/:id/approve",
+      "destination": "/api/v2/engagements?draft=:id&action=approve"
+    },
+    {
+      "source": "/api/v2/engagements/drafts/:id/run",
+      "destination": "/api/v2/engagements?draft=:id&action=run"
+    },
+    {
+      "source": "/api/v2/engagements/drafts/:id",
+      "destination": "/api/v2/engagements?draft=:id"
     }
   ]
 }

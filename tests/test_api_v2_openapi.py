@@ -81,7 +81,12 @@ class OpenApiDocumentTest(unittest.TestCase):
         for rule in app.url_map.iter_rules():
             if str(rule).startswith("/api/v2"):
                 for m in rule.methods - {"HEAD", "OPTIONS"}:
-                    served.add((str(rule), m))
+                    served.add((re.sub(r"<(?:\w+:)?(\w+)>", r"{\1}", str(rule)), m))
+        # Vercel lands GET /api/v2/engagements/drafts/{draft_id} on the engagements function as
+        # GET /api/v2/engagements?draft= (Slice 151): an entry point, not an operation of its own.
+        vercel = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+        self.assertIn("/api/v2/engagements?draft=:id", {r["destination"] for r in vercel["rewrites"]})
+        served.discard(("/api/v2/engagements", "GET"))
         self.assertEqual(served - documented, set(), "routes with no OpenAPI entry")
         self.assertEqual(documented - served, set(), "OpenAPI entries with no route")
 
@@ -105,7 +110,12 @@ class OpenApiDocumentTest(unittest.TestCase):
         expected = {("/api/v2", "get"): {"200", "429"}, ("/api/v2/catalog", "get"): {"200", "429"},
                     ("/api/v2/openapi.json", "get"): {"200", "429"},
                     ("/api/v2/engagements/preflight", "post"): {"200", "400", "413", "429"},
-                    ("/api/v2/engagements", "post"): {"200", "400", "401", "413", "422", "429", "500", "502", "503"}}
+                    ("/api/v2/engagements", "post"): {"200", "202", "400", "401", "413", "422", "429", "500", "502", "503"},
+                    ("/api/v2/engagements/drafts/{draft_id}", "get"): {"200", "401", "404", "429", "500", "503"},
+                    ("/api/v2/engagements/drafts/{draft_id}/approve", "post"):
+                        {"200", "400", "403", "404", "409", "410", "429", "500", "503"},
+                    ("/api/v2/engagements/drafts/{draft_id}/run", "post"):
+                        {"200", "401", "404", "409", "410", "429", "500", "502", "503"}}
         documented = {(p, m): set(op["responses"]) for p, item in SPEC["paths"].items() for m, op in item.items()}
         self.assertEqual(documented, expected)
 

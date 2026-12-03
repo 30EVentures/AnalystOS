@@ -1,0 +1,761 @@
+{
+  "format": "analystos-log-inclusion/1",
+  "record": "https://analystos.dev/.well-known/shiplog.json",
+  "log": "https://flashynetwork.com/.well-known/notary-log.json",
+  "rules": {
+    "row": "hash 0x+digest; kind ship/1; source analystos; time = entry.at in UTC, .000Z; ref = entry.id",
+    "leaf": "sha256(0x00 || hash|kind|source|time|ref)",
+    "node": "sha256(0x01 || left || right) (RFC 6962)"
+  },
+  "checked_at_head": {
+    "size": 34292,
+    "root": "0x898d9baf95422fee5b616b066398fb321ec21cf7cd5698ab78aa80b1ff0cd1ab"
+  },
+  "entries": [
+    {
+      "id": "ship/analystos/6dbe2816eea8",
+      "leaf_index": 31876,
+      "leaf": "0xc41a8f0d81026a6c5e2dab848f59237859d99d4a4463bfd65e7548b90767eb25",
+      "row": {
+        "hash": "0x3ec761f9d37e3f1ae32b273279789a59a6124c7c5ed5c450796563ca4779bb03",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-28T23:16:16.000Z",
+        "ref": "ship/analystos/6dbe2816eea8"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x3ec761f9d37e3f1ae32b273279789a59a6124c7c5ed5c450796563ca4779bb03"
+    },
+    {
+      "id": "ship/analystos/21b3909e13d1",
+      "leaf_index": 31877,
+      "leaf": "0x14b0afde139f85376dcfcb6883689f2f3018ec5b4025275f76a54e0bbb9b4ede",
+      "row": {
+        "hash": "0xb520752c214176a36b0d841f071558b03054964a735739801c1b1c45bdc89006",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-28T22:51:58.000Z",
+        "ref": "ship/analystos/21b3909e13d1"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xb520752c214176a36b0d841f071558b03054964a735739801c1b1c45bdc89006"
+    },
+    {
+      "id": "ship/analystos/3947d1f12da3",
+      "leaf_index": 31878,
+      "leaf": "0xa97d302adfa9bfa782174ab5b910622ccd04c0c0f6372ab9ad8901676ee708b7",
+      "row": {
+        "hash": "0x4005db6c47dadf1ce2f4ac6d4113865f151f1b8b1c6b4dd97132ee08e42e9457",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-28T22:20:36.000Z",
+        "ref": "ship/analystos/3947d1f12da3"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x4005db6c47dadf1ce2f4ac6d4113865f151f1b8b1c6b4dd97132ee08e42e9457"
+    },
+    {
+      "id": "ship/analystos/a2e32e32492b",
+      "leaf_index": 31879,
+      "leaf": "0x4af0b2fb8814bf4993e9095d4a992d245fd3796be9ba787f045ef491299969a2",
+      "row": {
+        "hash": "0x3dd6fcf557a899a165457b3818911066bd128fc3bca8a019ece2d42b64011c4d",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-26T22:26:38.000Z",
+        "ref": "ship/analystos/a2e32e32492b"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x3dd6fcf557a899a165457b3818911066bd128fc3bca8a019ece2d42b64011c4d"
+    },
+    {
+      "id": "ship/analystos/60d3cee2ed9d",
+      "leaf_index": 31880,
+      "leaf": "0xe953612ac96427997d1cd634d8abf3a4963f105ec6c8574dc8a5524d4cc29690",
+      "row": {
+        "hash": "0x6cfd4bbd523c50a7943d0ecde0199a8c020df447ffae41722fc1453074eb7b48",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-26T22:17:41.000Z",
+        "ref": "ship/analystos/60d3cee2ed9d"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x6cfd4bbd523c50a7943d0ecde0199a8c020df447ffae41722fc1453074eb7b48"
+    },
+    {
+      "id": "ship/analystos/679f478757ca",
+      "leaf_index": 31881,
+      "leaf": "0x03bd049bdc75b851579adcf49fbccf5c5190bb95ff896550c45da5bef31378b2",
+      "row": {
+        "hash": "0x83cf65176cc4a181d8fb498c037df213779a2e02ef043f2930623d66a616fc25",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-26T21:50:41.000Z",
+        "ref": "ship/analystos/679f478757ca"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x83cf65176cc4a181d8fb498c037df213779a2e02ef043f2930623d66a616fc25"
+    },
+    {
+      "id": "ship/analystos/41c139f0c84c",
+      "leaf_index": 31882,
+      "leaf": "0x49acc0e05e4e462135fca734abb9fed8ca150babd43f245d4a60ee272add3b09",
+      "row": {
+        "hash": "0x2bbaabc97e4d6f67e752d0763198384046d477fa656d92fe4ba198c415887fca",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-26T17:45:00.000Z",
+        "ref": "ship/analystos/41c139f0c84c"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x2bbaabc97e4d6f67e752d0763198384046d477fa656d92fe4ba198c415887fca"
+    },
+    {
+      "id": "ship/analystos/73198f378e4a",
+      "leaf_index": 31883,
+      "leaf": "0xa413fdc34a459c1dfdc73adbab013016b3f81c51c9110f558990e26288ffa8dd",
+      "row": {
+        "hash": "0xfbab62aca2b1bdf2ea1b29b86089d89c786e87b2e5cbc400f28e906c2cf951e5",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-26T15:38:04.000Z",
+        "ref": "ship/analystos/73198f378e4a"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xfbab62aca2b1bdf2ea1b29b86089d89c786e87b2e5cbc400f28e906c2cf951e5"
+    },
+    {
+      "id": "ship/analystos/dc53a58e36c3",
+      "leaf_index": 31884,
+      "leaf": "0x7f23a3470bc010535eab4e9f5fec6827068f443345f1ca35429057cc98414fb3",
+      "row": {
+        "hash": "0x2b963b3630fab1dea7fb0fe269f30260cf5fe02a2803f6f7a55113f5c2b3e852",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-25T23:58:08.000Z",
+        "ref": "ship/analystos/dc53a58e36c3"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x2b963b3630fab1dea7fb0fe269f30260cf5fe02a2803f6f7a55113f5c2b3e852"
+    },
+    {
+      "id": "ship/analystos/b934ec7517b5",
+      "leaf_index": 31885,
+      "leaf": "0x8b5a7bd3d4af1d34ba0072782b77b5cb177d04fd5fce045edee9bf3bff1a0c13",
+      "row": {
+        "hash": "0x7fb3b47a662572e267f1f2c60582ab46254bf9aa6b5a8afd4902ebaed17917de",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-25T23:57:56.000Z",
+        "ref": "ship/analystos/b934ec7517b5"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x7fb3b47a662572e267f1f2c60582ab46254bf9aa6b5a8afd4902ebaed17917de"
+    },
+    {
+      "id": "ship/analystos/4a4a1f0eabcd",
+      "leaf_index": 31886,
+      "leaf": "0x9d59bf0510a96f935a7f37fe47dd1f8321210fbc27a15b7df848b2c63f08c4a3",
+      "row": {
+        "hash": "0x702dcfcf4eed62ee72ee7c8a71739bc67a96f5276decbb0ea833c65dc4c34839",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-24T16:31:29.000Z",
+        "ref": "ship/analystos/4a4a1f0eabcd"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x702dcfcf4eed62ee72ee7c8a71739bc67a96f5276decbb0ea833c65dc4c34839"
+    },
+    {
+      "id": "ship/analystos/7f1e5bc5b13b",
+      "leaf_index": 31887,
+      "leaf": "0xdc14c241a5f566dd22d339018ca06bc8f0cb0ae36b2c62b8186586281450b2a7",
+      "row": {
+        "hash": "0x68fd7454ccab6cd56b66885760c9b9bc1f315d55d79ffd1c8a5fb962c21a2fc1",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-24T13:59:24.000Z",
+        "ref": "ship/analystos/7f1e5bc5b13b"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x68fd7454ccab6cd56b66885760c9b9bc1f315d55d79ffd1c8a5fb962c21a2fc1"
+    },
+    {
+      "id": "ship/analystos/97bd340088a1",
+      "leaf_index": 31888,
+      "leaf": "0x9d90e151a14e1cebf018f1261cf20d10134b14e79ac16a49abda04572a159477",
+      "row": {
+        "hash": "0x77eafe395a5962a6a21f0a9c5ca46216c64f661b5519c3342eb32182a52ff93c",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-24T03:15:09.000Z",
+        "ref": "ship/analystos/97bd340088a1"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x77eafe395a5962a6a21f0a9c5ca46216c64f661b5519c3342eb32182a52ff93c"
+    },
+    {
+      "id": "ship/analystos/54a81e42af2c",
+      "leaf_index": 31889,
+      "leaf": "0x5e7605fbb78ac9a7c0d5f8295615eeaa9c7af74c97263b98313673bd487b534f",
+      "row": {
+        "hash": "0x0f03f278bc3b4e5fef3cb2a2006f7a5912ae6021475e51abe4f81e2681758102",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-24T02:56:00.000Z",
+        "ref": "ship/analystos/54a81e42af2c"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x0f03f278bc3b4e5fef3cb2a2006f7a5912ae6021475e51abe4f81e2681758102"
+    },
+    {
+      "id": "ship/analystos/3dbdde6dea7f",
+      "leaf_index": 31890,
+      "leaf": "0x69f406290b5883483401826cedbe85e5326e619d51ca35f0a76dc85dd18bc9c7",
+      "row": {
+        "hash": "0x560c945fd82170091e0b162b067f284311264fe909614c70a31d1ce95ac48de4",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-24T01:21:41.000Z",
+        "ref": "ship/analystos/3dbdde6dea7f"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x560c945fd82170091e0b162b067f284311264fe909614c70a31d1ce95ac48de4"
+    },
+    {
+      "id": "ship/analystos/88efa7f3d868",
+      "leaf_index": 31891,
+      "leaf": "0x93503e0b3e9c3b7d71a12f613d1255987086093db3a706d4611131867854338e",
+      "row": {
+        "hash": "0x8ec08f08c77de339613329d17f62815df226ec04c6d80ef4edaedbcd9a542731",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-24T01:09:46.000Z",
+        "ref": "ship/analystos/88efa7f3d868"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x8ec08f08c77de339613329d17f62815df226ec04c6d80ef4edaedbcd9a542731"
+    },
+    {
+      "id": "ship/analystos/267351023408",
+      "leaf_index": 31892,
+      "leaf": "0x0b2024de6baf7960bd045a6a4e709c9eb081065578aa38cec76b542dd66bb354",
+      "row": {
+        "hash": "0xeedc383f7083b6f303dfee1bfc5c200664c890ed9b837a64392de6ba22170282",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-23T22:56:16.000Z",
+        "ref": "ship/analystos/267351023408"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xeedc383f7083b6f303dfee1bfc5c200664c890ed9b837a64392de6ba22170282"
+    },
+    {
+      "id": "ship/analystos/212c32e7f408",
+      "leaf_index": 31893,
+      "leaf": "0xef99fd111c61beb6b209955b5d4c263b8b4b3be9248e54af557a188e8802be5e",
+      "row": {
+        "hash": "0x4388f44ad3f5410bff0fb23a3b94ba3d737ee0e8af639e5c5c3ff0c295aad265",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-23T20:53:06.000Z",
+        "ref": "ship/analystos/212c32e7f408"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x4388f44ad3f5410bff0fb23a3b94ba3d737ee0e8af639e5c5c3ff0c295aad265"
+    },
+    {
+      "id": "ship/analystos/e1c5f54251d6",
+      "leaf_index": 31894,
+      "leaf": "0xf6d2c510a58383563b3db0dbb033696d6dfbb6684c81b84c01c8ebb3fe983ea7",
+      "row": {
+        "hash": "0x073ccba4370970a0ebce3bb42060102907ced0b24c7e3349b60ae2d51abe4557",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-23T18:49:05.000Z",
+        "ref": "ship/analystos/e1c5f54251d6"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x073ccba4370970a0ebce3bb42060102907ced0b24c7e3349b60ae2d51abe4557"
+    },
+    {
+      "id": "ship/analystos/be2125fd0c1c",
+      "leaf_index": 31895,
+      "leaf": "0x3958dc81973425ba3e7b77ebe32fdba544544d5f01cb0e96ed060b492b2dace8",
+      "row": {
+        "hash": "0xa2c52c73cbb6031c8d95b2985318d76efe0cbb7937d39a3ebf3cae7d7cc56825",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-23T18:45:54.000Z",
+        "ref": "ship/analystos/be2125fd0c1c"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xa2c52c73cbb6031c8d95b2985318d76efe0cbb7937d39a3ebf3cae7d7cc56825"
+    },
+    {
+      "id": "ship/analystos/d9a42a8af5da",
+      "leaf_index": 31896,
+      "leaf": "0xa4119f74c012977f831e23a52996e58f85c8751333734e54d35361b6b5d0df82",
+      "row": {
+        "hash": "0x2c06da150fc2801c49f17c8190e7cdda0eda47233abdd79dfe72f96fa9930616",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-23T18:30:17.000Z",
+        "ref": "ship/analystos/d9a42a8af5da"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x2c06da150fc2801c49f17c8190e7cdda0eda47233abdd79dfe72f96fa9930616"
+    },
+    {
+      "id": "ship/analystos/1a25daa7327d",
+      "leaf_index": 31897,
+      "leaf": "0x25ef196c7321229ffd259e1f266fa47c29da9178a7edd7741a14b1323a081265",
+      "row": {
+        "hash": "0x7bcdddf650105e30ed5904d601c230df2cbca7bc93385ba3082e5eee82d25169",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-23T18:20:08.000Z",
+        "ref": "ship/analystos/1a25daa7327d"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x7bcdddf650105e30ed5904d601c230df2cbca7bc93385ba3082e5eee82d25169"
+    },
+    {
+      "id": "ship/analystos/15ee52f9c9c1",
+      "leaf_index": 31898,
+      "leaf": "0x7b1203fb75ecd52bf6df7ad4d4261e122c4dc9519945fa8e006459e32132e5e2",
+      "row": {
+        "hash": "0x41afa8c7953855d71a33da2684f490a1d13c7268b92bc2f6ee98716cb87d35f9",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-23T17:53:38.000Z",
+        "ref": "ship/analystos/15ee52f9c9c1"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x41afa8c7953855d71a33da2684f490a1d13c7268b92bc2f6ee98716cb87d35f9"
+    },
+    {
+      "id": "ship/analystos/5bd6c18e2c2e",
+      "leaf_index": 31899,
+      "leaf": "0xbd76e6708f135ee770f9a043182039132314d71ca3a9582516377033daf49ea4",
+      "row": {
+        "hash": "0x3ae8d831130b56be9c051afe4e648b179a48dcba45d85f69aff4d445372ed97f",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-22T23:16:18.000Z",
+        "ref": "ship/analystos/5bd6c18e2c2e"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x3ae8d831130b56be9c051afe4e648b179a48dcba45d85f69aff4d445372ed97f"
+    },
+    {
+      "id": "ship/analystos/af8be6eae054",
+      "leaf_index": 31900,
+      "leaf": "0x3e6ce44436f5c1be2319970a9f14b353d60facd41bcf4221793f0eb2bef0aa7f",
+      "row": {
+        "hash": "0xca4868e45346252071f7146de9faaf7317d330dffafa9a40919b83329e50df79",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-22T22:48:05.000Z",
+        "ref": "ship/analystos/af8be6eae054"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xca4868e45346252071f7146de9faaf7317d330dffafa9a40919b83329e50df79"
+    },
+    {
+      "id": "ship/analystos/96a347330e94",
+      "leaf_index": 31901,
+      "leaf": "0x159ae4f25a9d28c71b7504f8d621fb4684b0dc9aa73ac543f2c737fe3c1fb5f9",
+      "row": {
+        "hash": "0x184900da3508c99d54623f185ec79ec9343709b84c8fc912c4021ec2d6ff3cc0",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-22T22:47:43.000Z",
+        "ref": "ship/analystos/96a347330e94"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x184900da3508c99d54623f185ec79ec9343709b84c8fc912c4021ec2d6ff3cc0"
+    },
+    {
+      "id": "ship/analystos/c3c8392550b0",
+      "leaf_index": 31902,
+      "leaf": "0xd4ccec49ec52c56a56c2a395c171ec2755385ce17386f0381400594140b62884",
+      "row": {
+        "hash": "0x3c33e863b0690da9fb3de3e543a200a02e97333f8fd170311f6c97488c56e08f",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-21T20:08:05.000Z",
+        "ref": "ship/analystos/c3c8392550b0"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x3c33e863b0690da9fb3de3e543a200a02e97333f8fd170311f6c97488c56e08f"
+    },
+    {
+      "id": "ship/analystos/d2107d957b0e",
+      "leaf_index": 31903,
+      "leaf": "0x02320da33f79d27ddfd16e039fc920b60d877e8101ab4f846107a61e012a7c04",
+      "row": {
+        "hash": "0x830d446caf42cdf7dc2d1a45bff59d28040f35857c88534f8220028c46efc887",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-20T18:54:13.000Z",
+        "ref": "ship/analystos/d2107d957b0e"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x830d446caf42cdf7dc2d1a45bff59d28040f35857c88534f8220028c46efc887"
+    },
+    {
+      "id": "ship/analystos/083ef0fd6b31",
+      "leaf_index": 31904,
+      "leaf": "0x61bab6255db4f5e5a97281e17f8bc318806b7e0bfe22b428fa5dbfa1aac0344f",
+      "row": {
+        "hash": "0xc1349d19e7554d5d0f2bb70e0ff2701882cc8c5520641776c327ea3ab3a2b0a5",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-20T15:09:59.000Z",
+        "ref": "ship/analystos/083ef0fd6b31"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xc1349d19e7554d5d0f2bb70e0ff2701882cc8c5520641776c327ea3ab3a2b0a5"
+    },
+    {
+      "id": "ship/analystos/3c4a3cd96345",
+      "leaf_index": 31905,
+      "leaf": "0x42d509f34da56c5cc96dfe0d376a124fbb34f266e500cb13d1d590d8ad776e1e",
+      "row": {
+        "hash": "0xbe3b8cf9ceec02c96c60934f6af82f319b81b7e4d543bc1a6d9ded3a0263edf3",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-20T15:09:08.000Z",
+        "ref": "ship/analystos/3c4a3cd96345"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xbe3b8cf9ceec02c96c60934f6af82f319b81b7e4d543bc1a6d9ded3a0263edf3"
+    },
+    {
+      "id": "ship/analystos/9db9c008e416",
+      "leaf_index": 31906,
+      "leaf": "0xc1a1024fd80253909e8c4ea91d6818ffcd1f2443510d40ea15bd39db923fba4c",
+      "row": {
+        "hash": "0x8ce8f7b57e3ac3514b77b5190f0ca2c928ad1d28b7b6168f858eed3afe110cf1",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-19T13:21:40.000Z",
+        "ref": "ship/analystos/9db9c008e416"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x8ce8f7b57e3ac3514b77b5190f0ca2c928ad1d28b7b6168f858eed3afe110cf1"
+    },
+    {
+      "id": "ship/analystos/076cdd9c72ec",
+      "leaf_index": 31907,
+      "leaf": "0x2a447aa17a3063e21b5fab66b396ed73c67bd0cc516d484935bf4575e0971603",
+      "row": {
+        "hash": "0x8498a528dcead3661bb4a7d26e64bef57009e51313b35617a2eec378f95f4f11",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-10-16T20:27:15.000Z",
+        "ref": "ship/analystos/076cdd9c72ec"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x8498a528dcead3661bb4a7d26e64bef57009e51313b35617a2eec378f95f4f11"
+    },
+    {
+      "id": "ship/analystos/c0a84e97e634",
+      "leaf_index": 31908,
+      "leaf": "0x4c6f8a34d67e12fb89de2418bc97a890cd914e6dcbe7f943faa3e0a08fdcf9d2",
+      "row": {
+        "hash": "0x32c2ee11fdbc70997de448f1550e8a41040e59d017be433d27409fbb627b0c64",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-10-14T01:22:37.000Z",
+        "ref": "ship/analystos/c0a84e97e634"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x32c2ee11fdbc70997de448f1550e8a41040e59d017be433d27409fbb627b0c64"
+    },
+    {
+      "id": "ship/analystos/68e38ed07b50",
+      "leaf_index": 31909,
+      "leaf": "0xad393d8b42bfc607adaaf745c14017ed3cf8cc2908744f9cd468aaadb27b93f5",
+      "row": {
+        "hash": "0xc80ce31d6d81d0f0a6b5434770fce05f3c578e6619885e2b346ada699bf1de52",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-10-12T21:22:13.000Z",
+        "ref": "ship/analystos/68e38ed07b50"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xc80ce31d6d81d0f0a6b5434770fce05f3c578e6619885e2b346ada699bf1de52"
+    },
+    {
+      "id": "ship/analystos/d52027916b29",
+      "leaf_index": 31910,
+      "leaf": "0x29d3fa384ab54e5693411cceda593611f7e44d117a8eb81e9556e3b3f7eb90dc",
+      "row": {
+        "hash": "0x8673da6d3befffb605ec795c433f92e15b32ed1c71b9a9bbba3a2b4aa3c7b88e",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-10-12T19:38:14.000Z",
+        "ref": "ship/analystos/d52027916b29"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x8673da6d3befffb605ec795c433f92e15b32ed1c71b9a9bbba3a2b4aa3c7b88e"
+    },
+    {
+      "id": "ship/analystos/3184b152c122",
+      "leaf_index": 31911,
+      "leaf": "0xd47bef95eee44da757b997d27da3b029478eb3f6a8cec44f4f08e00b12a9b01e",
+      "row": {
+        "hash": "0x53f61c2636bacc06b7c22e4965b649994b64602cc5a7a1ac6ae682cf49d7b8b4",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-10-08T22:03:43.000Z",
+        "ref": "ship/analystos/3184b152c122"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x53f61c2636bacc06b7c22e4965b649994b64602cc5a7a1ac6ae682cf49d7b8b4"
+    },
+    {
+      "id": "ship/analystos/d346660039a7",
+      "leaf_index": 31912,
+      "leaf": "0x6839dd90cce0a5bd3a61198e8069818d21c14607552503e46328fcb1371c6a74",
+      "row": {
+        "hash": "0x1b7be692024bc3f05fe82c9dc3ff75a67d7dc0bb645cbb2cb4ea9c2ed17c66eb",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-10-02T19:17:41.000Z",
+        "ref": "ship/analystos/d346660039a7"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x1b7be692024bc3f05fe82c9dc3ff75a67d7dc0bb645cbb2cb4ea9c2ed17c66eb"
+    },
+    {
+      "id": "ship/analystos/6e8f64bb996a",
+      "leaf_index": 31913,
+      "leaf": "0x95c2e332083d375069cb6314b51b82f9adf8664e40676c9db1f2a354c4c2c1f5",
+      "row": {
+        "hash": "0x620a8ba5385d56d4a3d7f979907c47bf1b27829ef9f4139e9f7a6f11e277fa97",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-10-02T19:04:38.000Z",
+        "ref": "ship/analystos/6e8f64bb996a"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x620a8ba5385d56d4a3d7f979907c47bf1b27829ef9f4139e9f7a6f11e277fa97"
+    },
+    {
+      "id": "ship/analystos/bc165178d7a2",
+      "leaf_index": 31914,
+      "leaf": "0x3259da7e64d9eba95f4a99eb62da358f84f8568365ccde793b6f06f58197c333",
+      "row": {
+        "hash": "0x593de98c4832efb9fd27143f12bb2145817e92c0b5ac4086fd86ad6c0a65851a",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-10-01T22:05:06.000Z",
+        "ref": "ship/analystos/bc165178d7a2"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x593de98c4832efb9fd27143f12bb2145817e92c0b5ac4086fd86ad6c0a65851a"
+    },
+    {
+      "id": "ship/analystos/9ffb8ae87c81",
+      "leaf_index": 31915,
+      "leaf": "0x0f24f67a0065aa634ed0717a852d9d5f9c0e6c26cc290799cfbbb5abc99c4087",
+      "row": {
+        "hash": "0x139c7aaaf428687c62ec567c6ccaa16c9fc86e7d4b24c29bbcf15972c5cce42f",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-29T14:46:33.000Z",
+        "ref": "ship/analystos/9ffb8ae87c81"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x139c7aaaf428687c62ec567c6ccaa16c9fc86e7d4b24c29bbcf15972c5cce42f"
+    },
+    {
+      "id": "ship/analystos/2ee340160cf9",
+      "leaf_index": 31916,
+      "leaf": "0xf44b95095f6203e503b68e9b17069fd80766b5dcf8a7ae046e7f17a663315de6",
+      "row": {
+        "hash": "0xdd2413da3cd3930fbfb4a01eb80f0e8c2bb15badd15ad9b262c619b4e2a03285",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-29T14:07:21.000Z",
+        "ref": "ship/analystos/2ee340160cf9"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xdd2413da3cd3930fbfb4a01eb80f0e8c2bb15badd15ad9b262c619b4e2a03285"
+    },
+    {
+      "id": "ship/analystos/f9a3b905bceb",
+      "leaf_index": 31917,
+      "leaf": "0xa8d316125d20e38c747281f592866b21137e5ecab0dde85b715ae9cfd3fb9c4b",
+      "row": {
+        "hash": "0x4cdb2983672f4c79c5e9e764851efa3ed8bee7b0e8429d520ed4ebf986c5b8e7",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-29T13:56:28.000Z",
+        "ref": "ship/analystos/f9a3b905bceb"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x4cdb2983672f4c79c5e9e764851efa3ed8bee7b0e8429d520ed4ebf986c5b8e7"
+    },
+    {
+      "id": "ship/analystos/05007783def4",
+      "leaf_index": 31918,
+      "leaf": "0x7d13e00a9900a7a2bfc456b82fa423e3fc1c74ee04a44abda6af9f2fa719e8d3",
+      "row": {
+        "hash": "0xe7362197188646b1663a2ae2535163eda8165640a3065ae93e62e1f840ac2d5e",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-29T13:47:46.000Z",
+        "ref": "ship/analystos/05007783def4"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xe7362197188646b1663a2ae2535163eda8165640a3065ae93e62e1f840ac2d5e"
+    },
+    {
+      "id": "ship/analystos/6b14ecc5517f",
+      "leaf_index": 31919,
+      "leaf": "0xfb47aca407dd7fe7cf4a4adc51a986c7efebf9a7304d584c85da0d52591c23ba",
+      "row": {
+        "hash": "0x5414a1189ca4eee090cfeab7b7e3811b155ea93c48d02782efb61f5a7191bd82",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-29T13:38:34.000Z",
+        "ref": "ship/analystos/6b14ecc5517f"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x5414a1189ca4eee090cfeab7b7e3811b155ea93c48d02782efb61f5a7191bd82"
+    },
+    {
+      "id": "ship/analystos/d32e96c96649",
+      "leaf_index": 31920,
+      "leaf": "0xcb74b5fa6c3059d8841dacebaf43d565cd92062877a26b7310a10a767973ece6",
+      "row": {
+        "hash": "0xd1b4575b4f3c144f763411e01e74df9c7ed38b29b9c58b50482cb6478643f273",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-29T00:40:22.000Z",
+        "ref": "ship/analystos/d32e96c96649"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xd1b4575b4f3c144f763411e01e74df9c7ed38b29b9c58b50482cb6478643f273"
+    },
+    {
+      "id": "ship/analystos/1ab9991e7c85",
+      "leaf_index": 31921,
+      "leaf": "0xb30452fb69721693fea6826406a4d31d427df03b22c38bfae1e626ada76d25a3",
+      "row": {
+        "hash": "0x8d6c97d89e6fb0443b377b14163294b7c60fb5355a29ed8696cbd1517b23a333",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-29T00:32:31.000Z",
+        "ref": "ship/analystos/1ab9991e7c85"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x8d6c97d89e6fb0443b377b14163294b7c60fb5355a29ed8696cbd1517b23a333"
+    },
+    {
+      "id": "ship/analystos/e13525e5791e",
+      "leaf_index": 31922,
+      "leaf": "0xc1514173a82c3cb8b0479a8d8f7a20a9e9c3b78dbff4bcc6b5e5f2c87dfefeca",
+      "row": {
+        "hash": "0xefa40b9ed6065478d43799a890b65a0255a0a1a0ed7427f55eb6f0529cde532f",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-28T15:52:24.000Z",
+        "ref": "ship/analystos/e13525e5791e"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xefa40b9ed6065478d43799a890b65a0255a0a1a0ed7427f55eb6f0529cde532f"
+    },
+    {
+      "id": "ship/analystos/ca5cf8d3fe4f",
+      "leaf_index": 31923,
+      "leaf": "0x4f913248506dcd91a0ede871349f37e8a766e77549c0a66f8ec85f7b48947d5e",
+      "row": {
+        "hash": "0x5f953f8766a913b7bb539aad49d874b31284fc30371ab29af88507091705adfc",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-27T15:04:39.000Z",
+        "ref": "ship/analystos/ca5cf8d3fe4f"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x5f953f8766a913b7bb539aad49d874b31284fc30371ab29af88507091705adfc"
+    },
+    {
+      "id": "ship/analystos/2d430f6362e5",
+      "leaf_index": 31924,
+      "leaf": "0x26d36c15a4ea4c20fe7b418fb9eaccfa7b8e736c21856b33bfb0c06ba4bac7cd",
+      "row": {
+        "hash": "0x1539318386835c0242337086077ddcf74cd87c12feb477a445395bba9fc41bad",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-26T14:38:23.000Z",
+        "ref": "ship/analystos/2d430f6362e5"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x1539318386835c0242337086077ddcf74cd87c12feb477a445395bba9fc41bad"
+    },
+    {
+      "id": "ship/analystos/af72152ce0f1",
+      "leaf_index": 31925,
+      "leaf": "0x4aa7f2b58d17d704590a1dc6fca9a4859249eb16c223f5fd0d83a2fcfd116bd4",
+      "row": {
+        "hash": "0x0e146104cd580b4e89426eed37c09022937bb51a33d926320bf121b8c657946c",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-26T14:20:01.000Z",
+        "ref": "ship/analystos/af72152ce0f1"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x0e146104cd580b4e89426eed37c09022937bb51a33d926320bf121b8c657946c"
+    },
+    {
+      "id": "ship/analystos/572370f44a16",
+      "leaf_index": 31926,
+      "leaf": "0x0b995348900ffa97f29a96e61e86b63dbd4959445c4ea1e385ff0b39ced5ad41",
+      "row": {
+        "hash": "0x226ccf56be2f8fbd0ea074246a9d12cab9ba168fbae67d67efeb20cd1783619c",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-09-05T21:02:38.000Z",
+        "ref": "ship/analystos/572370f44a16"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x226ccf56be2f8fbd0ea074246a9d12cab9ba168fbae67d67efeb20cd1783619c"
+    },
+    {
+      "id": "ship/analystos/94706e7c4ca5",
+      "leaf_index": 31927,
+      "leaf": "0x5895e6609f9de6a652f6400ae1ad921732ad735b744bf17b24cf7dc717ad4e7f",
+      "row": {
+        "hash": "0x36584b1673164148d98c1643c17a953f65dc081036ad46b3329734dc784069ec",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-08-28T01:30:53.000Z",
+        "ref": "ship/analystos/94706e7c4ca5"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x36584b1673164148d98c1643c17a953f65dc081036ad46b3329734dc784069ec"
+    },
+    {
+      "id": "ship/analystos/1d12a80488b6",
+      "leaf_index": 33256,
+      "leaf": "0xdbdefa3c506d43878e02407d03f93ebecc75e065cbe7b0bc75ad69c3fc5f516f",
+      "row": {
+        "hash": "0x0974869545162474f3b839f298a33297238c68feab4d7d5e0018779e09c30e79",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-12-02T22:55:47.000Z",
+        "ref": "ship/analystos/1d12a80488b6"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x0974869545162474f3b839f298a33297238c68feab4d7d5e0018779e09c30e79"
+    },
+    {
+      "id": "ship/analystos/4ca63f62c266",
+      "leaf_index": 33257,
+      "leaf": "0x5ca36eeeb5e12122b1c8659d28503701a444136e2e1c1f12f1f88697d68bcce6",
+      "row": {
+        "hash": "0x5c365de3f71db07cd3c9eeda6ce90f591f4d3fae8316e0de44881429e0b070b8",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-12-02T22:39:58.000Z",
+        "ref": "ship/analystos/4ca63f62c266"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x5c365de3f71db07cd3c9eeda6ce90f591f4d3fae8316e0de44881429e0b070b8"
+    },
+    {
+      "id": "ship/analystos/38e4c6b38827",
+      "leaf_index": 33258,
+      "leaf": "0x46e44dc285d7be433d8b1dce29ff41d2a711f617fb8633648ca5a5169d58e35b",
+      "row": {
+        "hash": "0x9c1486f8191564039aa054892b7e21b1f557121bd2f30ecf63e1c8b90fe0b60f",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-12-02T22:32:15.000Z",
+        "ref": "ship/analystos/38e4c6b38827"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x9c1486f8191564039aa054892b7e21b1f557121bd2f30ecf63e1c8b90fe0b60f"
+    },
+    {
+      "id": "ship/analystos/0d5a76e48ce7",
+      "leaf_index": 33259,
+      "leaf": "0xe514b416693baa2af293974fd964d8c67cae6dc574738ecb144faa09a9b9a384",
+      "row": {
+        "hash": "0xfb6351b07ccb694d893deee8dc05e042d191e702852a348b642d7f15cc63e93c",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-12-02T22:19:46.000Z",
+        "ref": "ship/analystos/0d5a76e48ce7"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xfb6351b07ccb694d893deee8dc05e042d191e702852a348b642d7f15cc63e93c"
+    },
+    {
+      "id": "ship/analystos/138dea335a7e",
+      "leaf_index": 33260,
+      "leaf": "0x48f5e7b09f2cb74ae88782585ca9abdf4d8e5014fbdf8d77cde4de13db108a07",
+      "row": {
+        "hash": "0xbb8bdd43f5c2428b86a63beb04d6ad63ebd4475064100e9960c887078f6a91f8",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-11-28T23:54:21.000Z",
+        "ref": "ship/analystos/138dea335a7e"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xbb8bdd43f5c2428b86a63beb04d6ad63ebd4475064100e9960c887078f6a91f8"
+    }
+  ],
+  "not_yet": [
+    "ship/analystos/976d3ba64632",
+    "ship/analystos/4c664d413dfe"
+  ]
+}

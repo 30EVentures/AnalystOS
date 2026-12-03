@@ -163,6 +163,15 @@
     "file added inside a fenced directory: analystos/identity/roots.py",
     "file changed: drafts/flashyos-charter.team.json"
    ]
+  },
+  {
+   "date": "2026-12-03",
+   "reason": "Slice 149 (Flashy plan C-FIN-1; owner's decision 2026-12-03: Python port, no Node service): analystos/settlement (fenced whole) ports Flashy's interop invoice and receipt from @flashyos/wallet-wdk@0.1.0, byte-identical against vectors its own code produced (fixtures/flashy-wallet, fenced whole); a receipt verifies only under a pinned key; nothing here moves money.",
+   "moved": [
+    "file changed: tools/flashy_freeze.py",
+    "directory not pinned: analystos/settlement/",
+    "directory not pinned: fixtures/flashy-wallet/"
+   ]
   }
  ],
  "files": {
@@ -202,7 +211,7 @@
   "tools/build_jwks.py": "50cc7a9be51e91818e74484dfdb9c257e1bd80f96ac5cdc3df996c848716c260",
   "tools/aao_differential.py": "01dcbc8fec2181515beebdffc0b1b87b4ec38538bdc526e4cd877c2500f293a3",
   "tools/seal_facts_check.mjs": "de188998ed65eb113f4a395f3fa92a26c76b2f1cc1ad9e19e5653970de6b1277",
-  "tools/flashy_freeze.py": "db9657b28689d9466f7053bbfd07753b98e7eae09adb587b75a2aac54ed51e55",
+  "tools/flashy_freeze.py": "7c06a490cc185e6ccabec632c2719f324de56d47fc8bcd03bbc5cd7877e05348",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "9b61becbaa63fb276e5e377d1074d86c56565ad256603433f4f9afe5c380d8dd",
   "docs/seal.md": "b29b19f9c77608b8ac20d70f876dbbc0554186cce1196127a4c04916e0ca856f",
@@ -229,6 +238,13 @@
    "fixtures/flashyid/jwks.json": "e733aaaef2aec33e24f74dbe84f0e2d25787944d2c916d305cd1f2993c865dc9",
    "fixtures/flashyid/openid-configuration.json": "b8984b6e3d759f108eebaacbae9181438eae8ee6c3a78804d959f4aa38b34f95",
    "fixtures/flashyid/revocations.jws": "fc96b76c796710e71c1d584868e2c488b5df5da38c3b0386a03c36f16a449c69"
+  },
+  "analystos/settlement": {
+   "analystos/settlement/__init__.py": "c8fc34782137d89bc1f3bad290c8a2f2177b1b833494e144ec77d58cc28572e1",
+   "analystos/settlement/interop.py": "da996ca8610d8ff3c60992277a7f6aa41ceeedd0bdeb9e372820c855d60fc122"
+  },
+  "fixtures/flashy-wallet": {
+   "fixtures/flashy-wallet/vectors-0.1.0.json": "6697bb657f6da67fa6eabc0d9fd326f6bf8b5639f131d371247600db2eb1a8dc"
   },
   "conformance": {
    "conformance/flashyos-aao-0.1.json": "9bf33dc5e74d4dd5dbbc4e1f8216940b3ffaffb509be52ff11bc8ee92b97f1da",

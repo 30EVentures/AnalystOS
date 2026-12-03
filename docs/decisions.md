@@ -3609,3 +3609,26 @@ claiming one root, and refuses a chain for an AnalystOS agent unless it starts a
 `org/analystos`, links continuously and ends at an `agent:analystos/<role>` holder.
 Narrowing stays the grant kernel's job. The studio's charter gets its root in its own
 repository, and Flashy is asked to read the field in `trustedRootsFromCharters`.
+
+## 2026-12-03 — Slice 149: Flashy's signed invoice and receipt, ported to Python
+
+Flashy plan C-FIN-1; owner's decision 2026-12-03 (a Python port, no Node service).
+`analystos/settlement/interop.py` ports the two documents Flashy's wallet plane
+exchanges between organisations: the payee's signed invoice and the plane's signed
+receipt naming it by hash. The test is byte-identity, not resemblance. Vectors made
+by Flashy's own published code (`@flashyos/wallet-wdk@0.1.0`, the copy already on
+disk, with throwaway keys from fixed seeds) are a fixture, and Python reproduces the
+canonical bytes (including non-ASCII and U+2028), the invoice hash, the key
+fingerprints and, since Ed25519 is deterministic, both signatures exactly.
+
+Two deliberate tightenings, both from the plan's rule that a key is pinned through a
+second channel: a receipt verifies only under keys the caller already holds (Flashy's
+`verifyReceipt` accepts a receipt under the key it carries when none is pinned, and
+its own verdict on our vector says so), and an invoice id must name the engagement
+and role, so a retry cannot pay twice. One bug was caught in review before any test
+ran: JavaScript keeps a `null` field in the signed bytes and drops only an absent
+one, and the first draft dropped both. A test pins it.
+
+Not done: the current scope is `@flashyfinancial/wallet-wdk@0.1.0`, 890 bytes larger
+than the copy used. Confirming the port against it means downloading it, which waits
+for the owner's yes.

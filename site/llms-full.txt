@@ -290,7 +290,9 @@ An unsigned bundle (no `ANALYSTOS_SEAL_KEY` when it was made) is `ok` but never
     "tier": "written | deterministic | plain",
     "model_id": "<the model the run asked, e.g. claude-sonnet-5> or null",
     "caller_id": "<the API-key name, \"(cli)\", \"(legacy-access-code)\"> or null",
-    "code_version": "<deployed commit id or version label> or null"
+    "code_version": "<deployed commit id or version label> or null",
+    "acting_agent": "agent:analystos/evidence or null",
+    "accountable": "person/30e-founder or null"
   },
   "facts":  [ { "key": "fact/000000", "record": { ... }, "hash": "<hex>" } ],
   "report": { ... } or null,
@@ -325,6 +327,23 @@ seals; ports should ignore unknown payload fields, and may check that each of th
 three, when present, is a non-empty string (at most 128 characters) or `null`. As with
 every field here, a field is only as trustworthy as the key that signed it: unsigned
 seals carry them unauthenticated.
+
+`acting_agent` and `accountable` (Slice 144) say which AnalystOS agent sealed the
+report and who answers for it, so a reader, human or agent, can tell an agent's act
+from its operator's without asking either:
+
+- `acting_agent` is `agent:<org>/<role>`, the holder form flashyID and the FlashyOS
+  platform use. AnalystOS seals as `agent:analystos/evidence`: the charter role whose
+  capabilities include `seal` (`/.well-known/flashyos-charter.json`).
+- `accountable` is `person/<slug>` or `org/<slug>`: the party that answers for the
+  seal. AnalystOS names `person/30e-founder`, the person its public record and the
+  studio's `/.well-known/directory.json` name as accountable.
+
+Same compatibility as above: both are optional, a seal made before Slice 144 lacks
+them and still verifies, and ports should ignore them if unknown. A verifier that
+checks them refuses a value of the wrong shape. They name a role and a party; they do
+not prove that the FlashyOS mesh has bound an agent to that role, which a reader
+checks there.
 
 ## Fact records
 

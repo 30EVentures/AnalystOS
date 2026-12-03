@@ -3521,3 +3521,17 @@ Owner's decisions on the plan's open questions, 2026-12-03 (recorded in the trac
 - The payment pieces are a Python port checked against Flashy's Node test vectors,
   not a Node service (C-FIN-1).
 - A person approves before a job runs: yes in principle; the design comes first.
+
+## 2026-12-03 — Slice 144: a seal names the agent that made it and the person who answers for it
+
+Flashy plan C-ID-9. Two optional fields join the signed seal payload, additive like
+Slice 83's: `acting_agent` (`agent:analystos/evidence`, the charter role whose
+capabilities include `seal`, in the holder form flashyID and the platform use) and
+`accountable` (`person/30e-founder`, the record's author and the studio directory's
+accountable person). Tests tie both to those sources, so neither can drift by hand.
+
+Unlike the Slice 83 fields, these have a shape and the verifier refuses a wrong one:
+a free-text label here would name nobody, which is the placeholder mistake the
+record already made once. An agent cannot be the accountable party. Old seals still
+verify, and the conformance corpus has cases for both. What the fields do not prove:
+that the mesh has bound an agent to that role. That check is C-ID-5, after Flashy's F-ID-7.

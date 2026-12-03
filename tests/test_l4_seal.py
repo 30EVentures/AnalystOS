@@ -599,3 +599,59 @@ class AccountabilityFieldsTest(unittest.TestCase):
         self.assertEqual(seal.code_version({"ANALYSTOS_CODE_VERSION": "v1.2", "VERCEL_GIT_COMMIT_SHA": "0123abc"}), "v1.2")
         with self.assertRaises(ValueError):
             seal.code_version({"ANALYSTOS_CODE_VERSION": "bad value; rm -rf"})
+
+
+class ActorFieldsTest(unittest.TestCase):
+    """Slice 144 (Flashy plan C-ID-9): the seal names the agent that made it and the
+    person who answers for it, inside the signed bytes."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def setUp(self):
+        self.seed, self.public = generate_key()
+
+    def _bundle(self, signed=True, **kw):
+        return build_bundle(trace(model="claude-sonnet-5"), signing_key=self.seed if signed else None, **kw)
+
+    def test_every_new_seal_names_both(self):
+        p = self._bundle()["payload"]
+        self.assertEqual((p["acting_agent"], p["accountable"]), ("agent:analystos/evidence", "person/30e-founder"))
+
+    def test_the_agent_is_the_charter_role_that_holds_the_seal_scope(self):
+        charter = json.loads((self.ROOT / "site" / ".well-known" / "flashyos-charter.json").read_text(encoding="utf-8"))
+        sealers = [r["name"] for r in charter["roles"] if "seal" in (r.get("capabilities") or [])]
+        self.assertEqual(sealers, ["evidence"])
+        self.assertEqual(seal.ACTING_AGENT, f"agent:{charter['slug']}/{sealers[0]}")
+
+    def test_the_accountable_party_is_the_records_author(self):
+        config = json.loads((self.ROOT / ".shiplog" / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual(seal.ACCOUNTABLE, config["defaultAuthor"])
+
+    def test_both_are_covered_by_the_signature(self):
+        for field, forged in (("acting_agent", "agent:analystos/analysis"), ("accountable", "person/someone-else")):
+            b = self._bundle()
+            self.assertTrue(verify_bundle(b, public_key=self.public)["authentic"])
+            b["payload"][field] = forged
+            self.assertEqual(statuses(verify_bundle(b, public_key=self.public))["signature"], "fail", field)
+
+    def test_a_seal_made_before_the_slice_still_verifies(self):
+        for signed in (True, False):
+            b = self._bundle(signed=signed)
+            del b["payload"]["acting_agent"], b["payload"]["accountable"]
+            if signed:
+                b["signature"] = seal._sign(b["payload"], self.seed)
+            out = verify_bundle(b, public_key=self.public if signed else None, source_text=TEXT)
+            self.assertTrue(out["ok"], out)
+
+    def test_null_and_org_values_are_valid(self):
+        b = self._bundle(signed=False, acting_agent=None, accountable="org/analystos")
+        self.assertTrue(verify_bundle(b, source_text=TEXT)["ok"])
+
+    def test_a_malformed_value_is_a_structure_failure(self):
+        for field, bad in (("acting_agent", "agent/analystos-ci"), ("acting_agent", "analystos/evidence"),
+                           ("acting_agent", "agent:Analystos/evidence"), ("acting_agent", 7),
+                           ("accountable", "accountable-human"), ("accountable", "person/"),
+                           ("accountable", "agent/claude"), ("accountable", ""), ("accountable", ["person/x"])):
+            b = self._bundle(signed=False)
+            b["payload"][field] = bad
+            self.assertEqual(statuses(verify_bundle(b))["structure"], "fail", (field, bad))

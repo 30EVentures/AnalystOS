@@ -44,6 +44,8 @@ EXACT_FILES = (
     ".github/workflows/practice.yml",
     "tools/practice.py",
     "tools/drills.py",  # Slice 145: daily drills; reads FlashyOS's AAO corpus (counts only)
+    "tools/flashy_watch.py",  # Slice 146: reads public signals of Flashy's fixes; writes nothing
+    ".github/workflows/flashy-watch.yml",
     ".github/workflows/flashyid-canary.yml",  # Slice 137: the nightly flashyID key canary
     "solwayholdings.aao.json",
     "site/.well-known/flashyos.json",

@@ -3554,3 +3554,21 @@ and forge, which needs the other side's documents, does not run here.
 The first run found nothing broken, plus one documented limit worth stating: with
 only `seal_verify.py` and no `cryptography` package, a stranger can check a seal's
 integrity but not its signature, and `--require-authentic` then fails closed.
+
+## 2026-12-03 — Slice 146: a watcher that says when a Flashy fix has landed
+
+26 plan items wait on Flashy. Flashy registered our record on its log (F-REC-1)
+before we asked, and we found out only by checking by hand, so `tools/flashy_watch.py`
+now reads the public signal for each fix we wait on, weekly and on demand, and names
+the tracker rows that are ready to build. Fixes with no public signal are listed as
+"by hand" rather than left out. It only reads.
+
+Two rules from the plan's list of green checks that lied. An outage is `unread`,
+never `not yet`, and a 500 is not a 404. And a fix lands only on positive evidence:
+the first run reported flashyID's sign-in fixed because the error page arrived on a
+400 and the fetch dropped its body, so an empty page read as "no error". The fetch
+now keeps error bodies, an empty or 5xx answer is unread, and a test pins the case.
+
+First run: F-REC-1 has landed, so C-REC-10 (explorer links) moves to `ours`; nothing
+else has. A row the tracker marks `Flashy` without a mapping here fails the job, so a
+new row cannot go unwatched.

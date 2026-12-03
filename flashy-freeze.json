@@ -106,6 +106,19 @@
     "file changed: tools/flashy_freeze.py",
     "the watched list in tools/flashy_freeze.py changed"
    ]
+  },
+  {
+   "date": "2026-12-03",
+   "reason": "Slice 144 (Flashy plan C-ID-9, owner-approved plan of 2026-12-03): the signed seal payload gains optional acting_agent (agent:analystos/evidence, the charter role holding the seal capability) and accountable (person/30e-founder), additive like Slice 83 with no version bump; the verifier refuses a malformed shape; the v1 OpenAPI SealBundle schema describes the two optional fields (no new route); docs/seal.md, its served copy and the conformance corpus (158 cases) updated.",
+   "moved": [
+    "file changed: analystos/l4/seal.py",
+    "file changed: analystos/l4/seal_verify.py",
+    "file changed: tools/build_conformance_corpus.py",
+    "file changed: docs/seal.md",
+    "file changed: site/docs/seal.md",
+    "file changed: conformance/seal-1.json",
+    "the /api/v1 OpenAPI contract changed (put new routes in a new API version)"
+   ]
   }
  ],
  "files": {
@@ -127,12 +140,12 @@
   "analystos/conformance.py": "545c7bebbeb0afe9cf83ed53ea906c978de3e85b931c9710907f0afbdd5dbffe",
   "analystos/api_v1/audit_chain.py": "bc6bcd102a252fcc37e18bfbb6615bf9f99fc5f604292201bfaa7d71247b260a",
   "analystos/api_v1/audit.py": "2fdccaca6360d550a727bd59bc92e7f24eada853abaaf30acc0a5a665fc9ac75",
-  "analystos/l4/seal.py": "ea0d66ece6b4e9351ce595e021bab66ed501cc6fae19926eb3790737333858c4",
+  "analystos/l4/seal.py": "2f3a9b951a1d006f0aefbc5ad75f8b6322ac69a787e2016f97881184014b3250",
   "analystos/l4/seal_schema.py": "a817693c37951186f39298d948ce777eb00a6b2df6cfc2918d840e1894c393b1",
-  "analystos/l4/seal_verify.py": "2d279da3ab6762748471c27710fd9f57e723051929fc280d96301b08cbdbf69e",
+  "analystos/l4/seal_verify.py": "4f3baff004de0d124d6d19877c9f7e89512dd633eeecb71d0ed2f5918396ce82",
   "analystos/l4/acceptance.py": "44d047c9dcdf4b1166b66a81ec83997e1ea35e7501dd837dc0685facb22b8cd3",
   "tools/build_flashyos_handshake.py": "f7a3867c99dad7da050643824cfe089a9d3c3ef0c296700a09ad0e4b8cf9d8a1",
-  "tools/build_conformance_corpus.py": "3943e25432e2ec1e14f0f6a4b4941c21f709faed02ea6bc96b9004ab2ebb2fbd",
+  "tools/build_conformance_corpus.py": "eebf6659b48b666a8bc5bf1e34ccb8a711ac5cc447f6e753ed5968e046f578f0",
   "tools/build_measures.py": "e2d130205aacfe6063bdf108542a0052c5f615957ecbc5eb4235415fb97a3ae5",
   "tools/defined_proxy_validator.py": "79c6589f92ddc623d5c8ff65c81e5b755edb09aa93becdf7b1c9afac2bf175c4",
   "tools/redact_served_devlog.py": "985419f84d9b329b00c5cdace75b6f8bfc57b7678b0c039a31db57153e29cd15",
@@ -143,12 +156,12 @@
   "tools/flashy_freeze.py": "b2f53aa5b6e622a6eaa4a2a13f3118697643bb10bc650c3f9d19d15dcea55543",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "45ab7af937e46b9a01040f2f55213e9e476e4b6e19e99030189708b282dedbaf",
-  "docs/seal.md": "ebbf8df7d6a8880815bc757012bb3e8efd0694a1070186f58ee70ef20c622731",
+  "docs/seal.md": "b29b19f9c77608b8ac20d70f876dbbc0554186cce1196127a4c04916e0ca856f",
   "docs/flashyos-alignment-2026-09-25.md": "7c37b13892e9484e2088a7e102bb7772796e8a647c99f3ab4426e5a7e995b28c",
   "docs/flashyos-spec-notes-2026-09-25.md": "6aa7571b231840bc494f0c6f6568b1a7716dcabf52152e2f3ef89979160d2479",
   "site/docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "site/docs/mesh-identity.md": "45ab7af937e46b9a01040f2f55213e9e476e4b6e19e99030189708b282dedbaf",
-  "site/docs/seal.md": "ebbf8df7d6a8880815bc757012bb3e8efd0694a1070186f58ee70ef20c622731"
+  "site/docs/seal.md": "b29b19f9c77608b8ac20d70f876dbbc0554186cce1196127a4c04916e0ca856f"
  },
  "dirs": {
   "analystos/aao": {
@@ -169,7 +182,7 @@
   },
   "conformance": {
    "conformance/flashyos-aao-0.1.json": "9bf33dc5e74d4dd5dbbc4e1f8216940b3ffaffb509be52ff11bc8ee92b97f1da",
-   "conformance/seal-1.json": "2ab68d484d65ebcebc4f28fe85d136b2ceff7a7198d2dc9613bcf881e71febc2"
+   "conformance/seal-1.json": "ad4f994494847f9ee0b3975461c57fc8699936d0ec4c5a7cfe62a684146bd222"
   },
   "drafts": {
    "drafts/README.md": "795cfb8b99ab50bcd17839547dad82cbb6f8dc11924a1db3c05460f577e6a28c",
@@ -216,7 +229,7 @@
    "site/.well-known/shiplog.json"
   ]
  },
- "openapi_v1": "47316a392d2f123d3819fcca8e600daa380a863b434c3bf32f843cbd31a12574",
+ "openapi_v1": "d2e9f882552e70747113eaaf21ad434d2f7d33f176e5419bbcad3a24fbeb37ae",
  "vercel_blocks": [
   "107d0a9cae4aaa331e9f0a26b72e4aba42a7c7a218806fc816d8d05bfbc7985d",
   "1c0017f0ec13e9b859a896f00bc6d64f14fa11510dd652cc84fd11d84321116b",
@@ -241,6 +254,8 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "56d74f62cc6903d1fc248c8c9e0ddc080ed767271bf967c4ab82e28dffdc5eec",
+    "799c1df30fbe4c15a5c627333eb8155bc3304da53eaa68ca7f3b46e3705d3f16",
     "670def686d50ac713b5e9de1f3bc9dd2c110ea49324ae2ff578c9dfe955ecadc",
     "d4133fd3943ffdc04a7c38571dfb47d078d6f7fd5424168b8a978cb0bfebb20e",
     "4581c7c366b3f5c341ec9780c657c5f243a1e909cfe9f7fc29e77770196b1402",
@@ -302,6 +317,8 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "a0d6b22ab45286cab7e26bdae929fc3d5a00152bf3f1aa9e4cb081e4a2bf432c",
+    "d84953c95686bb37d9be648624f1c4ac5fd0b0ae867583f14883f2994a89ea3a",
     "2f75605fb0610d083c14a952d4c04714cdcf61b3d0c93953e24bf8a4e134f6ae",
     "d7d4f86a4aa9b3815961d7094a03de62f66da4b2c0bd04158127c48f55f0d05f",
     "2673e60184bd962a8a2f24d14ace3176181de826dc37b4bcfcf8401f8ed4653e",

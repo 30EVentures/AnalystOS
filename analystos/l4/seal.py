@@ -36,6 +36,11 @@ CALLER_CLI = "(cli)"
 CALLER_LEGACY = "(legacy-access-code)"
 _CODE_VERSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$")
 _SEALABLE_TIERS = ("written", "deterministic", "plain")
+# Slice 144 (Flashy plan C-ID-9): the charter role that holds the `seal` scope, in the
+# holder form flashyID and the platform use, and the person the public record and the
+# studio directory name as accountable. Tests tie both to those sources.
+ACTING_AGENT = "agent:analystos/evidence"
+ACCOUNTABLE = "person/30e-founder"
 
 
 def _b64u(raw):
@@ -100,7 +105,8 @@ def _sign(payload, seed_b64):
 
 
 def build_bundle(trace, *, org=ORG, created=None, nonce=None, signing_key=None,
-                 caller_id=None, code_version_override=None):
+                 caller_id=None, code_version_override=None, acting_agent=ACTING_AGENT,
+                 accountable=ACCOUNTABLE):
     """Seal one run. ``trace`` is the dict ``build_report`` fills. Raises
     ``ValueError`` for a run that cannot be sealed (the table path, or no
     facts).
@@ -109,7 +115,10 @@ def build_bundle(trace, *, org=ORG, created=None, nonce=None, signing_key=None,
     ``model_id`` (``trace["model"]``, the model the run asked), ``caller_id``
     (the API-key name, or ``CALLER_CLI`` / ``CALLER_LEGACY``; ``None`` when the
     caller does not say) and ``code_version`` (``code_version()``, or
-    ``code_version_override``; ``None`` when the deployment does not say)."""
+    ``code_version_override``; ``None`` when the deployment does not say).
+
+    Slice 144 adds ``acting_agent`` (the agent that sealed) and ``accountable``
+    (who answers for it); both default to the constants above."""
     tier = trace.get("tier")
     if tier not in _SEALABLE_TIERS:
         raise ValueError(f"a {tier!r} run is not sealed - only narrated runs have verified facts to seal")
@@ -141,6 +150,8 @@ def build_bundle(trace, *, org=ORG, created=None, nonce=None, signing_key=None,
         "model_id": trace.get("model"),
         "caller_id": caller_id,
         "code_version": code_version_override if code_version_override is not None else code_version(),
+        "acting_agent": acting_agent,
+        "accountable": accountable,
     }
     return {
         "format": SEAL_FORMAT,

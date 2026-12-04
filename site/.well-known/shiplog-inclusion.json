@@ -8,8 +8,8 @@
     "node": "sha256(0x01 || left || right) (RFC 6962)"
   },
   "checked_at_head": {
-    "size": 34292,
-    "root": "0x898d9baf95422fee5b616b066398fb321ec21cf7cd5698ab78aa80b1ff0cd1ab"
+    "size": 34294,
+    "root": "0x56a2e24b5f77167fb6f7d0efd8b99a7772e261c9863b8f136f6292c43b0e0011"
   },
   "entries": [
     {
@@ -755,6 +755,15 @@
     }
   ],
   "not_yet": [
+    "ship/analystos/63ee4a77b29c",
+    "ship/analystos/f225758854e7",
+    "ship/analystos/7d6b326868cb",
+    "ship/analystos/b4a1d8a17faf",
+    "ship/analystos/9a3324c8e203",
+    "ship/analystos/25e16a586b90",
+    "ship/analystos/5b72d9a8f0bc",
+    "ship/analystos/16e14ee8f6f8",
+    "ship/analystos/883944d13242",
     "ship/analystos/976d3ba64632",
     "ship/analystos/4c664d413dfe"
   ]

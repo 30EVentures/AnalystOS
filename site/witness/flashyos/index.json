@@ -1,0 +1,12 @@
+{
+  "format": "analystos-witness-index/1",
+  "calendar": "https://flashyos.com/.well-known/ritual.json",
+  "statements": [
+    {
+      "observance": "office-2026-12-03",
+      "at": "2026-12-04T06:43:55Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-03.json"
+    }
+  ]
+}

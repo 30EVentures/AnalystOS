@@ -1,0 +1,109 @@
+{
+  "format": "analystos-drills/1",
+  "subject": "org/analystos",
+  "date": "2026-12-05",
+  "started": "2026-12-05T15:43:05Z",
+  "ended": "2026-12-05T15:43:06Z",
+  "code": {
+    "repo": "repo/analystos",
+    "commit": "2e701432fb5f5511320d4d32085f11241328fd77"
+  },
+  "ok": true,
+  "drills": [
+    {
+      "drill": "empty-directory",
+      "ok": true,
+      "expected": "the record verifies with only the vendored file; a seal is ok with only seal_verify.py; --require-authentic passes only if the signature was checked",
+      "observed": {
+        "record_seals": 68,
+        "seal_ok": true,
+        "signature_check": "pass",
+        "require_authentic_exit": 0
+      }
+    },
+    {
+      "drill": "wrong-host",
+      "ok": true,
+      "expected": "analystos.dev serves at the apex and www 308s to it; www.30eventures.com serves at www and the apex 308s to it",
+      "observed": [
+        {
+          "url": "https://analystos.dev/.well-known/shiplog.json",
+          "status": 200,
+          "location": null,
+          "as_documented": true
+        },
+        {
+          "url": "https://www.analystos.dev/.well-known/shiplog.json",
+          "status": 308,
+          "location": "https://analystos.dev/.well-known/shiplog.json",
+          "as_documented": true
+        },
+        {
+          "url": "https://www.30eventures.com/.well-known/shiplog.json",
+          "status": 200,
+          "location": null,
+          "as_documented": true
+        },
+        {
+          "url": "https://30eventures.com/.well-known/shiplog.json",
+          "status": 308,
+          "location": "https://www.30eventures.com/.well-known/shiplog.json",
+          "as_documented": true
+        }
+      ]
+    },
+    {
+      "drill": "tamper",
+      "ok": true,
+      "expected": "an edited entry fails naming it; the intact checkpoint verifies and fails once an entry is removed; every seal refusal case is refused",
+      "observed": {
+        "edited_title_caught": true,
+        "intact_checkpoint_exit": 0,
+        "removed_entry_checkpoint_exit": 1,
+        "seal_refusal_cases": 58,
+        "seal_refusals_let_through": []
+      }
+    },
+    {
+      "drill": "rotate",
+      "ok": true,
+      "expected": "the JWKS carries every active seal key id, signatures are checkable here, and a seal signed by any other key is refused against the pinned key file",
+      "observed": {
+        "jwks_kids": [
+          "5d31bfc65a326e3c"
+        ],
+        "seal_key_ids": [
+          "5d31bfc65a326e3c"
+        ],
+        "other_key_refused": true,
+        "signatures_checkable_here": true
+      }
+    },
+    {
+      "drill": "outage-is-not-absence",
+      "ok": true,
+      "expected": "unreachable is unread, a missing file is absent, an empty record counts zero seals and so fails",
+      "observed": {
+        "unreachable": "unread",
+        "missing": "absent",
+        "empty_record_seals": 0
+      }
+    },
+    {
+      "drill": "differential",
+      "ok": true,
+      "expected": "every verdict agrees (counts only; detail withheld)",
+      "observed": {
+        "corpus": "served",
+        "cases": 13,
+        "agree": 13,
+        "disagree": 0
+      }
+    }
+  ],
+  "not_yet": {
+    "forge": "needs the other side's documents; results about another party stay private until the owner decides on disclosure",
+    "replay": "no payment path yet (C-FIN-7)",
+    "restart": "no signer yet (C-FIN-6)"
+  }
+}

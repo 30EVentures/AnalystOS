@@ -7,6 +7,12 @@
       "at": "2026-12-04T06:43:55Z",
       "verdict": "checked",
       "url": "https://analystos.dev/witness/flashyos/office-2026-12-03.json"
+    },
+    {
+      "observance": "office-2026-12-04",
+      "at": "2026-12-05T15:43:05Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-04.json"
     }
   ]
 }

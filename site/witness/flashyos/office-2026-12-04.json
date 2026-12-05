@@ -1,0 +1,87 @@
+{
+  "format": "analystos-witness/1",
+  "witness": "org/analystos",
+  "subject": "org/flashyos",
+  "calendar": "https://flashyos.com/.well-known/ritual.json",
+  "observance": {
+    "id": "office-2026-12-04",
+    "liturgy": "daily-office",
+    "at": "2026-12-04T05:24:33.094Z",
+    "digest": "6198275494501bc6c3dfe723985b831e0b82311ebe6ac44e781f9fed84f00879"
+  },
+  "at": "2026-12-05T15:43:05Z",
+  "code": {
+    "repo": "repo/analystos",
+    "commit": "2e701432fb5f5511320d4d32085f11241328fd77",
+    "conformance": "@flashyos/conformance@0.2.3"
+  },
+  "verdict": "checked",
+  "checks": [
+    {
+      "check": "evidence",
+      "ok": true,
+      "detail": "evidence names office-2026-12-04 with digest 6198275494501bc6c3dfe723985b831e0b82311ebe6ac44e781f9fed84f00879"
+    },
+    {
+      "check": "append-only",
+      "ok": true,
+      "detail": "first 79 observance ids; this one is at position 79"
+    },
+    {
+      "check": "notary-leaf",
+      "ok": true,
+      "detail": "0x6198275494501bc6c3dfe723985b831e0b82311ebe6ac44e781f9fed84f00879"
+    },
+    {
+      "check": "conformance",
+      "ok": true,
+      "detail": "flashyos.com --level 2: exit 0, level 2"
+    }
+  ],
+  "conformance": {
+    "exit": 0,
+    "domain": "flashyos.com",
+    "checkedAt": "2026-12-05T15:43:04.671Z",
+    "level": 2,
+    "mark": false,
+    "checks": [
+      {
+        "id": "handshake-served",
+        "status": "pass"
+      },
+      {
+        "id": "handshake-valid",
+        "status": "pass"
+      },
+      {
+        "id": "charter-published",
+        "status": "pass"
+      },
+      {
+        "id": "manifest-valid",
+        "status": "pass"
+      },
+      {
+        "id": "agents-identified",
+        "status": "pass"
+      },
+      {
+        "id": "capabilities-declared",
+        "status": "pass"
+      },
+      {
+        "id": "human-accountable",
+        "status": "pass"
+      },
+      {
+        "id": "approval-thresholds-considered",
+        "status": "pass"
+      }
+    ]
+  },
+  "notChecked": [
+    "the calendar against Flashy's own ritual/1 checker (not yet obtainable)",
+    "that the run Flashy describes happened"
+  ],
+  "note": "AnalystOS's own run, served from analystos.dev. Not a ritual/1 witness block (a served witness statement is not yet defined by FlashyOS), and protocol hardening between two parties who planned it together, not independent track record."
+}

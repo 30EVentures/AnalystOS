@@ -1,0 +1,376 @@
+{
+  "format": "analystos-practice/1",
+  "subject": "org/analystos",
+  "liturgy": "deployment-smoke",
+  "date": "2026-12-07",
+  "started": "2026-12-07T19:45:33Z",
+  "ended": "2026-12-07T19:45:39Z",
+  "code": {
+    "repo": "repo/analystos",
+    "commit": "377816db7b5cfc518575c6a3aa9d54f39251ebc5"
+  },
+  "ok": true,
+  "exit": 0,
+  "output": {
+    "base": "https://analystos.dev",
+    "passed": 71,
+    "failed": 0,
+    "results": [
+      {
+        "check": "GET / -> 200 text/html",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /upload.html -> 200 text/html",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /llms.txt -> 200 text/plain",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /llms-full.txt -> 200 text/plain",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /robots.txt -> 200 text/plain",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /sitemap.xml -> 200 application/xml",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /.well-known/flashyos.json -> 200 application/json",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /.well-known/flashyos-charter.json -> 200 application/json",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /flashyos.roles.json -> 200 application/json",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /.well-known/api-catalog -> 200 application/linkset+json",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /docs/api.md -> 200 text/markdown",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /docs/seal.md -> 200 text/markdown",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /docs/aao.md -> 200 text/markdown",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /docs/mesh-identity.md -> 200 text/markdown",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /docs/architecture.md -> 200 text/markdown",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /docs/using-analystos.md -> 200 text/markdown",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /api/v1 -> 200 application/json",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /api/v1/openapi.json -> 200 application/json",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /api/v2 -> 200 application/json",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /api/v2/openapi.json -> 200 application/json",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /api/v2/catalog -> 200 application/json",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "charter served at both paths is byte-identical",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "live charter passes analystos.aao",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "handshake mesh is flashyos/1 and its slug equals the charter's",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "GET /.well-known/analystos-seal-key.json -> 200 application/json",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "published seal key file is valid",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt lists links",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /api/v1/openapi.json resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /api/v1 resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /api/v2/catalog resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /api/v2/openapi.json resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /docs/hiring-api.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /docs/api.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /docs/seal.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /.well-known/analystos-seal-key.json resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /.well-known/jwks.json resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /.well-known/flashyos.json resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /.well-known/flashyos-charter.json resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /docs/mesh-identity.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /docs/aao.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /glossary.html resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /details.html resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /docs/architecture.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /docs/using-analystos.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "llms.txt link /llms-full.txt resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL / resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /details.html resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /upload.html resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /hire.html resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /glossary.html resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /llms.txt resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /llms-full.txt resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /api/v1/openapi.json resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /api/v2/openapi.json resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /docs/api.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /docs/seal.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /docs/aao.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /docs/mesh-identity.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /docs/architecture.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /docs/using-analystos.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "sitemap URL /docs/hiring-api.md resolves",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "api index names an OpenAPI document that is served",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "every endpoint the index lists is in the OpenAPI document",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "the v2 index is the index, not the catalog",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "the v2 OpenAPI document is served",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "every endpoint the v2 index lists is in its OpenAPI document",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "api-catalog points at the OpenAPI document",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "pretty verify path reaches the app and fails closed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "query verify form reaches the app and fails closed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "pretty reports path reaches the app and fails closed",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "check": "query reports form reaches the app and fails closed",
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  }
+}

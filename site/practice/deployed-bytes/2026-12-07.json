@@ -1,0 +1,532 @@
+{
+  "format": "analystos-practice/1",
+  "subject": "org/analystos",
+  "liturgy": "deployed-bytes",
+  "date": "2026-12-07",
+  "started": "2026-12-07T19:45:39Z",
+  "ended": "2026-12-07T19:45:54Z",
+  "code": {
+    "repo": "repo/analystos",
+    "commit": "377816db7b5cfc518575c6a3aa9d54f39251ebc5"
+  },
+  "ok": true,
+  "exit": 0,
+  "output": {
+    "base": "https://analystos.dev",
+    "checked": 101,
+    "counts": {
+      "SAME": 101,
+      "DIFFERS": 0,
+      "UNREACHABLE": 0,
+      "REFUSED": 0
+    },
+    "ok": true,
+    "results": [
+      {
+        "path": "/.well-known/analystos-seal-key.json",
+        "state": "SAME",
+        "detail": "330 bytes, sha256 34d3d672e6f4"
+      },
+      {
+        "path": "/.well-known/api-catalog",
+        "state": "SAME",
+        "detail": "1037 bytes, sha256 527174afbe67"
+      },
+      {
+        "path": "/.well-known/checkpoint.json",
+        "state": "SAME",
+        "detail": "219 bytes, sha256 3c62981dec76"
+      },
+      {
+        "path": "/.well-known/devlog.fragment.json",
+        "state": "SAME",
+        "detail": "23693 bytes, sha256 4cd053b4d2fb"
+      },
+      {
+        "path": "/.well-known/flashyos-charter.json",
+        "state": "SAME",
+        "detail": "3976 bytes, sha256 9277f52eaaa6"
+      },
+      {
+        "path": "/.well-known/flashyos.json",
+        "state": "SAME",
+        "detail": "484 bytes, sha256 b47cea76a39e"
+      },
+      {
+        "path": "/.well-known/jwks.json",
+        "state": "SAME",
+        "detail": "208 bytes, sha256 f12145b12658"
+      },
+      {
+        "path": "/.well-known/shiplog-inclusion.json",
+        "state": "SAME",
+        "detail": "39945 bytes, sha256 ed8e4d5361fc"
+      },
+      {
+        "path": "/.well-known/shiplog.json",
+        "state": "SAME",
+        "detail": "49600 bytes, sha256 2d08b204e932"
+      },
+      {
+        "path": "/details.html",
+        "state": "SAME",
+        "detail": "94054 bytes, sha256 9a4ec40cadcb"
+      },
+      {
+        "path": "/docs/aao.md",
+        "state": "SAME",
+        "detail": "6856 bytes, sha256 25bd9ea1290f"
+      },
+      {
+        "path": "/docs/api.md",
+        "state": "SAME",
+        "detail": "13217 bytes, sha256 62003bbeb0a8"
+      },
+      {
+        "path": "/docs/architecture.md",
+        "state": "SAME",
+        "detail": "3249 bytes, sha256 5c8929a84615"
+      },
+      {
+        "path": "/docs/hiring-api.md",
+        "state": "SAME",
+        "detail": "10792 bytes, sha256 0ab375efc306"
+      },
+      {
+        "path": "/docs/mesh-identity.md",
+        "state": "SAME",
+        "detail": "8221 bytes, sha256 9b61becbaa63"
+      },
+      {
+        "path": "/docs/seal.md",
+        "state": "SAME",
+        "detail": "20885 bytes, sha256 b29b19f9c776"
+      },
+      {
+        "path": "/docs/using-analystos.md",
+        "state": "SAME",
+        "detail": "6044 bytes, sha256 55ffa5dd345c"
+      },
+      {
+        "path": "/flashyos.roles.json",
+        "state": "SAME",
+        "detail": "3976 bytes, sha256 9277f52eaaa6"
+      },
+      {
+        "path": "/glossary.html",
+        "state": "SAME",
+        "detail": "35913 bytes, sha256 373f48572b8b"
+      },
+      {
+        "path": "/hire.html",
+        "state": "SAME",
+        "detail": "33799 bytes, sha256 66cbdb29baf2"
+      },
+      {
+        "path": "/",
+        "state": "SAME",
+        "detail": "43687 bytes, sha256 30b8a8ae408a"
+      },
+      {
+        "path": "/llms-full.txt",
+        "state": "SAME",
+        "detail": "69968 bytes, sha256 8863e8030db0"
+      },
+      {
+        "path": "/llms.txt",
+        "state": "SAME",
+        "detail": "3544 bytes, sha256 df504b4b2b67"
+      },
+      {
+        "path": "/nav.js",
+        "state": "SAME",
+        "detail": "2600 bytes, sha256 225e225297d8"
+      },
+      {
+        "path": "/robots.txt",
+        "state": "SAME",
+        "detail": "197 bytes, sha256 228939bf85c5"
+      },
+      {
+        "path": "/samples/accounting-operations.xlsx",
+        "state": "SAME",
+        "detail": "12224 bytes, sha256 6fb6c8b0b69e"
+      },
+      {
+        "path": "/samples/consulting.pptx",
+        "state": "SAME",
+        "detail": "75671 bytes, sha256 fd044249ee26"
+      },
+      {
+        "path": "/samples/content-communications.pptx",
+        "state": "SAME",
+        "detail": "59710 bytes, sha256 215d5830ab0c"
+      },
+      {
+        "path": "/samples/data-analytics.xlsx",
+        "state": "SAME",
+        "detail": "11027 bytes, sha256 4285d01400ac"
+      },
+      {
+        "path": "/samples/finance-modeling.xlsx",
+        "state": "SAME",
+        "detail": "11231 bytes, sha256 e105a95ab368"
+      },
+      {
+        "path": "/samples/financial-crime.docx",
+        "state": "SAME",
+        "detail": "39571 bytes, sha256 96da787655b8"
+      },
+      {
+        "path": "/samples/insurance.docx",
+        "state": "SAME",
+        "detail": "39434 bytes, sha256 65147ff3bbce"
+      },
+      {
+        "path": "/samples/legal-contracts-procurement.docx",
+        "state": "SAME",
+        "detail": "39581 bytes, sha256 f0d1513ca3d2"
+      },
+      {
+        "path": "/samples/people-hr.docx",
+        "state": "SAME",
+        "detail": "39396 bytes, sha256 a71bd978c981"
+      },
+      {
+        "path": "/samples/research-reporting.docx",
+        "state": "SAME",
+        "detail": "39267 bytes, sha256 1a16c2a93f19"
+      },
+      {
+        "path": "/samples/risk-audit-controls.docx",
+        "state": "SAME",
+        "detail": "39019 bytes, sha256 9aa4e9390e0d"
+      },
+      {
+        "path": "/samples/roles/accounts-payable-receivable-clerk.xlsx",
+        "state": "SAME",
+        "detail": "13399 bytes, sha256 f86167c1ce4b"
+      },
+      {
+        "path": "/samples/roles/actuarial-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11527 bytes, sha256 fc1a26f68973"
+      },
+      {
+        "path": "/samples/roles/audit-associate-external-audit.docx",
+        "state": "SAME",
+        "detail": "39847 bytes, sha256 20953db620ef"
+      },
+      {
+        "path": "/samples/roles/business-analyst.pptx",
+        "state": "SAME",
+        "detail": "58308 bytes, sha256 aa8a10124275"
+      },
+      {
+        "path": "/samples/roles/compensation-and-benefits-analyst.docx",
+        "state": "SAME",
+        "detail": "39993 bytes, sha256 735cbe93bc01"
+      },
+      {
+        "path": "/samples/roles/compliance-aml-kyc-analyst.docx",
+        "state": "SAME",
+        "detail": "39786 bytes, sha256 59fafc41ccc2"
+      },
+      {
+        "path": "/samples/roles/corporate-communications-coordinator.pptx",
+        "state": "SAME",
+        "detail": "58493 bytes, sha256 8698b94f94f2"
+      },
+      {
+        "path": "/samples/roles/corporate-finance-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11630 bytes, sha256 5c90b812e12a"
+      },
+      {
+        "path": "/samples/roles/credit-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11695 bytes, sha256 801d29ff1ebf"
+      },
+      {
+        "path": "/samples/roles/customer-success-associate.pptx",
+        "state": "SAME",
+        "detail": "62333 bytes, sha256 6bbfefb4d386"
+      },
+      {
+        "path": "/samples/roles/cybersecurity-analyst-junior.docx",
+        "state": "SAME",
+        "detail": "39324 bytes, sha256 0a8d41f01b8f"
+      },
+      {
+        "path": "/samples/roles/data-and-analytics-consulting-analyst.pptx",
+        "state": "SAME",
+        "detail": "58716 bytes, sha256 3c7a0a9aa8ad"
+      },
+      {
+        "path": "/samples/roles/demand-planning-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11356 bytes, sha256 1df014677b7a"
+      },
+      {
+        "path": "/samples/roles/digital-assets-blockchain-advisory-associate.pptx",
+        "state": "SAME",
+        "detail": "60462 bytes, sha256 1ffde145c104"
+      },
+      {
+        "path": "/samples/roles/esg-sustainability-reporting-analyst.docx",
+        "state": "SAME",
+        "detail": "39325 bytes, sha256 dff110300cfa"
+      },
+      {
+        "path": "/samples/roles/financial-advisory-transaction-services-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11466 bytes, sha256 f99805a36e35"
+      },
+      {
+        "path": "/samples/roles/financial-crime-investigator-junior.docx",
+        "state": "SAME",
+        "detail": "39842 bytes, sha256 035d65f27687"
+      },
+      {
+        "path": "/samples/roles/financial-equity-research-analyst.docx",
+        "state": "SAME",
+        "detail": "39646 bytes, sha256 6078638f3b18"
+      },
+      {
+        "path": "/samples/roles/forensic-investigations-analyst.docx",
+        "state": "SAME",
+        "detail": "39710 bytes, sha256 623142b4e646"
+      },
+      {
+        "path": "/samples/roles/fund-accountant.xlsx",
+        "state": "SAME",
+        "detail": "12643 bytes, sha256 308f97172985"
+      },
+      {
+        "path": "/samples/roles/grants-administrator.docx",
+        "state": "SAME",
+        "detail": "39856 bytes, sha256 900d19cff35a"
+      },
+      {
+        "path": "/samples/roles/hr-analyst-people-analytics.xlsx",
+        "state": "SAME",
+        "detail": "11572 bytes, sha256 da9eed9f2d2f"
+      },
+      {
+        "path": "/samples/roles/information-security-grc-analyst.docx",
+        "state": "SAME",
+        "detail": "39707 bytes, sha256 f64cdda8a246"
+      },
+      {
+        "path": "/samples/roles/investment-banking-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11455 bytes, sha256 2bbec75e711f"
+      },
+      {
+        "path": "/samples/roles/it-help-desk-technical-support-specialist.pptx",
+        "state": "SAME",
+        "detail": "59469 bytes, sha256 96f8cf61f14a"
+      },
+      {
+        "path": "/samples/roles/legal-operations-analyst.docx",
+        "state": "SAME",
+        "detail": "39318 bytes, sha256 538d65024311"
+      },
+      {
+        "path": "/samples/roles/market-risk-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11267 bytes, sha256 8e7f3852c004"
+      },
+      {
+        "path": "/samples/roles/model-validation-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11437 bytes, sha256 10169b563733"
+      },
+      {
+        "path": "/samples/roles/operational-risk-analyst.docx",
+        "state": "SAME",
+        "detail": "39540 bytes, sha256 a20156c1040d"
+      },
+      {
+        "path": "/samples/roles/operations-analyst-banking-capital-markets.xlsx",
+        "state": "SAME",
+        "detail": "12609 bytes, sha256 6ecbf1b30f28"
+      },
+      {
+        "path": "/samples/roles/paralegal-contracts-administrator.docx",
+        "state": "SAME",
+        "detail": "39623 bytes, sha256 1a809e7701ad"
+      },
+      {
+        "path": "/samples/roles/payroll-specialist.xlsx",
+        "state": "SAME",
+        "detail": "12548 bytes, sha256 79b121beadef"
+      },
+      {
+        "path": "/samples/roles/policy-analyst-research-assistant.docx",
+        "state": "SAME",
+        "detail": "39566 bytes, sha256 ee0f8203ad20"
+      },
+      {
+        "path": "/samples/roles/pricing-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11659 bytes, sha256 989644fdb2d9"
+      },
+      {
+        "path": "/samples/roles/privacy-data-protection-analyst.docx",
+        "state": "SAME",
+        "detail": "39565 bytes, sha256 8b9a77c6a390"
+      },
+      {
+        "path": "/samples/roles/process-improvement-operations-consulting-analyst.pptx",
+        "state": "SAME",
+        "detail": "60608 bytes, sha256 b0c627430d39"
+      },
+      {
+        "path": "/samples/roles/procurement-assistant.docx",
+        "state": "SAME",
+        "detail": "39527 bytes, sha256 dbe8bd6f96bd"
+      },
+      {
+        "path": "/samples/roles/product-analyst-associate-product-manager.xlsx",
+        "state": "SAME",
+        "detail": "11298 bytes, sha256 edf2db26a030"
+      },
+      {
+        "path": "/samples/roles/project-program-coordinator.pptx",
+        "state": "SAME",
+        "detail": "58266 bytes, sha256 8ddbaeb48b31"
+      },
+      {
+        "path": "/samples/roles/qa-test-analyst.pptx",
+        "state": "SAME",
+        "detail": "58370 bytes, sha256 0f4eb4f4a9c9"
+      },
+      {
+        "path": "/samples/roles/real-estate-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11329 bytes, sha256 9f34a2c975a4"
+      },
+      {
+        "path": "/samples/roles/recruiting-coordinator.docx",
+        "state": "SAME",
+        "detail": "40116 bytes, sha256 1188aa3a5c45"
+      },
+      {
+        "path": "/samples/roles/regulatory-change-analyst.docx",
+        "state": "SAME",
+        "detail": "39289 bytes, sha256 9255db2c8ef3"
+      },
+      {
+        "path": "/samples/roles/regulatory-compliance-advisory-associate.pptx",
+        "state": "SAME",
+        "detail": "62956 bytes, sha256 abf684d1446c"
+      },
+      {
+        "path": "/samples/roles/regulatory-reporting-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11569 bytes, sha256 5d2c71884316"
+      },
+      {
+        "path": "/samples/roles/revenue-operations-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11473 bytes, sha256 ca2c51848bad"
+      },
+      {
+        "path": "/samples/roles/risk-advisory-associate.pptx",
+        "state": "SAME",
+        "detail": "57902 bytes, sha256 8a36fcd8221a"
+      },
+      {
+        "path": "/samples/roles/sales-operations-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11237 bytes, sha256 b2e828491e41"
+      },
+      {
+        "path": "/samples/roles/sanctions-screening-analyst.docx",
+        "state": "SAME",
+        "detail": "39871 bytes, sha256 68c30675b51d"
+      },
+      {
+        "path": "/samples/roles/seo-sem-specialist.pptx",
+        "state": "SAME",
+        "detail": "60293 bytes, sha256 de59667a04e7"
+      },
+      {
+        "path": "/samples/roles/social-media-coordinator.pptx",
+        "state": "SAME",
+        "detail": "58317 bytes, sha256 b4c2c6b6adf8"
+      },
+      {
+        "path": "/samples/roles/supply-chain-logistics-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11201 bytes, sha256 e5323f2d9d1f"
+      },
+      {
+        "path": "/samples/roles/talent-acquisition-associate.docx",
+        "state": "SAME",
+        "detail": "39868 bytes, sha256 2d0a3c676d3f"
+      },
+      {
+        "path": "/samples/roles/tax-associate.xlsx",
+        "state": "SAME",
+        "detail": "11692 bytes, sha256 af4fbe7743ef"
+      },
+      {
+        "path": "/samples/roles/technical-writer.pptx",
+        "state": "SAME",
+        "detail": "58100 bytes, sha256 57ff074f31bf"
+      },
+      {
+        "path": "/samples/roles/technology-consulting-analyst.pptx",
+        "state": "SAME",
+        "detail": "58441 bytes, sha256 f8aba7e77daa"
+      },
+      {
+        "path": "/samples/roles/third-party-vendor-risk-analyst.docx",
+        "state": "SAME",
+        "detail": "40021 bytes, sha256 b4a62d0361a6"
+      },
+      {
+        "path": "/samples/roles/trade-support-middle-office-analyst.xlsx",
+        "state": "SAME",
+        "detail": "13116 bytes, sha256 9aad7cc2c381"
+      },
+      {
+        "path": "/samples/roles/treasury-analyst.xlsx",
+        "state": "SAME",
+        "detail": "11308 bytes, sha256 df8b356c9173"
+      },
+      {
+        "path": "/samples/roles/underwriting-assistant.docx",
+        "state": "SAME",
+        "detail": "39603 bytes, sha256 aef8d8ad5ab5"
+      },
+      {
+        "path": "/samples/sales-customer-coordination.pptx",
+        "state": "SAME",
+        "detail": "57903 bytes, sha256 fd12c57f827b"
+      },
+      {
+        "path": "/samples/samples.json",
+        "state": "SAME",
+        "detail": "522352 bytes, sha256 51bc473f86fe"
+      },
+      {
+        "path": "/samples/software-it.pptx",
+        "state": "SAME",
+        "detail": "57969 bytes, sha256 79e961985f04"
+      },
+      {
+        "path": "/sitemap.xml",
+        "state": "SAME",
+        "detail": "1082 bytes, sha256 da5f51f69c28"
+      },
+      {
+        "path": "/upload.html",
+        "state": "SAME",
+        "detail": "39290 bytes, sha256 71f5b8f4fa3d"
+      }
+    ]
+  }
+}

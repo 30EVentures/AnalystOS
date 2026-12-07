@@ -165,3 +165,4 @@ spec folder must appear below, and every slice without one must be marked.
 | 151 | a person approves before an engagement runs | [spec](slice-151/spec.md) |
 | 152 | approval before a job runs is live | [spec](slice-152/spec.md) |
 | 153 | the invoice and receipt port matches Flashy's current release | [spec](slice-153/spec.md) |
+| 154 | a usage ledger per engagement, with refunds as reversals | [spec](slice-154/spec.md) |

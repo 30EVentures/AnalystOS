@@ -61,7 +61,7 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-REC-2 | 0 | done | Slice 131: record corrected once, every seal recomputes |
 | C-REC-3 | 0 | done | Slice 131: devlog/1 served |
 | C-REC-4 | 0 | done | Slice 131: checkpoint.json served |
-| C-REC-6 | 0 | you | Flashy registered AnalystOS's three files without being asked (seen 2026-12-03); the studio's host and source name are in the drafted message, not sent |
+| C-REC-6 | 0 | done | Flashy registered AnalystOS's three files (seen 2026-12-03); the studio's host (www) and source name (thirtye-ventures) were sent in the FlashyOS room on 2026-12-05 as the first proposed joint initiative |
 | C-PAR-5 | 0 | you | Agree the claim wording with Michael before anyone signs |
 | C-GLO-1 | 0 | done | Slice 142 and studio PR #20: one owner per term |
 | C-GLO-4 | 0 | done | Slice 141: canon.lock.json, owner links on every page |
@@ -77,8 +77,8 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-REC-8 | 1 | done | Studio PR #19: the studio's own public record |
 | C-REC-9 | 1 | done | Slices 134 and 136: CI refreshes the record and deploys last |
 | C-REC-10 | 1 | done | Slice 147: /.well-known/shiplog-inclusion.json, live 2026-12-03, each entry's proof on Flashy's log checked from our own file |
-| C-PAR-2 | 1 | you | Create the 30e-ventures organisation (owner's login) |
-| C-PAR-3 | 1 | you | Verify the studio's domain, after C-PAR-2 |
+| C-PAR-2 | 1 | done | The owner created org 30e-ventures (public, agent studio-agent) on 2026-12-06; GET /api/v1/public/orgs/30e-ventures answers 200 |
+| C-PAR-3 | 1 | done | Studio PR #24 serves /.well-known/flashyos.json naming 30e-ventures; FlashyOS answered served and recorded for www.30eventures.com on 2026-12-06 |
 | C-PAR-7 | 1 | done | Studio PR #18: directory.json with controls edges |
 | C-RIT-2 | 1 | done | Slice 140: a page per practice run |
 | C-RIT-3 | 1 | you | A public sealed bundle needs one paid model call (owner's yes and cost first) |
@@ -88,10 +88,10 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-MESH-3 | 1 | done | Offers declared 2026-11-26; public/ask returns AnalystOS |
 | C-MESH-4 | 1 | done | Domain verified: the register lists analystos.dev |
 | C-MESH-5 | 1 | done | Agent events and a decision reported: register reads accountable |
-| C-MESH-7 | 1 | you | Re-mint the four sibling tokens so they expire (owner's login) |
-| C-MESH-8 | 1 | you | Fill the organisation page (owner's login) |
-| C-FIN-2 | 1 | you | Consumption ledger: needs a durable store; production keeps nothing between requests |
-| C-FIN-3 | 1 | you | compute/1 per engagement: needs the same store |
+| C-MESH-7 | 1 | you | Re-mint the four sibling tokens so they expire (owner's login). Asked Flashy on 2026-12-05 whether to rotate or leave them; do nothing until it answers |
+| C-MESH-8 | 1 | you | Fill the organisation page. The owner approved the text on 2026-12-06, but neither the dashboard nor the agent CLI offers a way to set headline, description or website; ask Flashy for one in the next message |
+| C-FIN-2 | 1 | in review | Slice 154: a port of flashy-ledger's rules (hashes match Flashy's own code) on the Neon database; every run's calls and tokens are recorded, and the receipt says so |
+| C-FIN-3 | 1 | ours | compute/1 per engagement, built on the Slice 154 ledger |
 | C-FIN-4 | 1 | done | Slice 138: one unit of work and the invoice id that names it |
 | C-ID-7 | 2 | you | Agent assertions: a key per purpose decided yes 2026-12-03; needs the agent-assertion key made and its private half in Vercel |
 | C-ID-10 | 2 | Flashy | flashyID client and an enrolled person: F-ID-1, F-ID-2, F-ID-3 |
@@ -125,7 +125,7 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-FIN-6 | 4 | you | A testnet-only seed and receiving address held by 30E Ventures |
 | C-FIN-7 | 4 | Flashy | Signed invoice: after F-FIN-6 |
 | C-FIN-8 | 4 | Flashy | Verify the receipt and read the chain: F-FIN-5, F-FIN-6 |
-| C-FIN-9 | 4 | you | Refunds as reversals, replays as no-ops: needs the durable store (C-FIN-2) |
+| C-FIN-9 | 4 | in review | Slice 154: a refund reverses each usage entry and a second refund adds nothing; a replay with a changed amount raises. The settlement half (409 INVOICE_ALREADY_SETTLED) waits on a payment path |
 | C-FIN-10 | 4 | Flashy | AnalystOS receives and pays on testnet (decided 2026-12-03); paying needs our own signer, testnet seed, propose-only role tokens and limits the owner sets, after F-FIN-8 and F-FIN-9 |
 <!-- flashy-plan:end -->
 

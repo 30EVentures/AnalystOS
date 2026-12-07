@@ -33,6 +33,8 @@ from analystos.api_v2 import drafts as drafts_mod
 from analystos.api_v2 import receipt as receipts
 from analystos.api_v2.openapi import build_openapi
 from analystos.catalog import load_catalog
+from analystos.ledger import store as ledger_mod
+from analystos.ledger import usage as ledger_usage
 from analystos.l3 import engagement as eng
 from analystos.l4.deck import spec_digest
 from analystos.l4 import formats
@@ -45,6 +47,8 @@ _access_denied = None
 client_factory = None
 # Tests replace this with a drafts store; None means drafts_mod.from_env() (Neon Postgres, Slice 151).
 drafts_store = None
+# Tests replace this with a ledger store; None means ledger_mod.from_env() (the same Neon database, Slice 154).
+ledger_store = None
 ACCESS_CODE_ENV = "ANALYSTOS_ACCESS_CODE"
 MAX_BODY_BYTES = 64_000
 PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
@@ -73,7 +77,18 @@ def _failed(status, code, message, record, budget, meter, approval=None, **extra
     receipt = receipts.build(record, outcome, budget, meter, _now())
     if approval is not None:
         receipt["approval"] = approval
+    receipt["ledger"] = _record_usage(record["id"], receipt["usage"])
     return _err(status, code, message, receipt=receipt, receipt_sha256=receipts.digest(receipt), **extra)
+
+
+def _record_usage(engagement_id, usage):
+    """Put this engagement's calls and tokens on the ledger (Slice 154); the receipt says
+    whether that happened. Never raises: a ledger failure must not take a delivery away."""
+    try:
+        store = ledger_store if ledger_store is not None else ledger_mod.from_env()
+    except Exception:  # noqa: BLE001
+        return "not_recorded"
+    return ledger_usage.record_usage(store, engagement_id, usage)
 
 
 def questions_for_role(role_id, catalog, scoping):
@@ -288,6 +303,7 @@ def _run(accepted, budget, cat, as_json, approval=None):
                              role=spec["role"])
     if approval is not None:
         receipt["approval"] = approval
+    receipt["ledger"] = _record_usage(accepted["id"], receipt["usage"])
     filename = f'analystos-{spec["role"]}-{accepted["id"][:8]}.{fmt["extension"]}'
     if as_json:
         body = {"engagement": accepted, "spec": spec, "spec_sha256": digest,

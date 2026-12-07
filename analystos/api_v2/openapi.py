@@ -6,6 +6,7 @@ against these schemas, so the description cannot drift from the API without a te
 """
 
 from analystos.api_v2 import receipt as receipts
+from analystos.ledger import usage as ledger_usage
 from analystos.l3 import engagement as eng
 from analystos.l4 import formats
 from analystos.packs import consulting
@@ -78,6 +79,10 @@ def build_openapi(max_body_bytes):
                           "input_tokens": {"type": ["integer", "null"]}, "output_tokens": {"type": ["integer", "null"]},
                           "calls": {"type": "array", "items": {"type": "object"}}}},
             "spec_sha256": {"type": ["string", "null"]},
+            "ledger": {"enum": list(ledger_usage.OUTCOMES),
+                       "description": "Whether this engagement's calls and tokens were put on the usage ledger "
+                                      "(Slice 154): recorded; nothing_used (no meter had a count, nothing written); "
+                                      "not_recorded (the store failed; the work stands); no_store (none configured)."},
             "approval": {"type": "object", "additionalProperties": False,
                          "description": "Present when the work ran from an approved draft (Slice 151).",
                          "required": ["draft_id", "draft_sha256", "approver", "approved_at"],

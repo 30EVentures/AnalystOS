@@ -125,6 +125,17 @@ class PostgresLedger:
         return {"balance": rows[0]["balance_after"] if rows else 0, "head_hash": rows[0]["hash"] if rows else None}
 
     def append(self, proposed):
+        try:
+            return self._append(proposed)
+        except ChainMoved:
+            # A writer racing us on the same key moves the head too. If that writer
+            # recorded this key, this is a replay, not a lost race.
+            existing = self.by_key(proposed["tenant_id"], proposed["idempotency_key"])
+            if existing:
+                return existing, True
+            raise
+
+    def _append(self, proposed):
         existing = self.by_key(proposed["tenant_id"], proposed["idempotency_key"])
         if existing:
             return existing, True
@@ -156,11 +167,17 @@ class PostgresLedger:
         return rows[0] if rows else None
 
 
+_BY_URL = {}
+
+
 def from_env(environ=None):
-    """The configured store, or ``None`` (no database: usage is not recorded)."""
+    """The configured store, or ``None`` (no database: usage is not recorded). One store
+    per URL for the life of the process, so the schema is set up once, not per request."""
     env = environ if environ is not None else os.environ
     for name in DATABASE_ENV:
         url = (env.get(name) or "").strip()
         if url:
-            return PostgresLedger(url)
+            if url not in _BY_URL:
+                _BY_URL[url] = PostgresLedger(url)
+            return _BY_URL[url]
     return None

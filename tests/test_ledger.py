@@ -167,6 +167,40 @@ class PostgresStoreTest(unittest.TestCase):
         self.assertIn("ledger_entries_one_successor", executed[0])
         self.assertIn("ORDER BY seq DESC LIMIT 1", executed[1])
 
+    def test_a_raced_replay_is_a_replay_not_a_lost_race(self):
+        stored = core.post({"balance": 0, "head_hash": None}, command())
+        stored["id"] = "entry_1"
+
+        class Raced(stores.PostgresLedger):
+            calls = 0
+
+            def by_key(self, tenant, key):  # nothing at first; the other writer's entry after
+                Raced.calls += 1
+                return None if Raced.calls == 1 else dict(stored)
+
+            def read_state(self, *ref):
+                return {"balance": -3, "head_hash": stored["hash"]}  # the other writer moved the head
+
+        store = Raced("postgres://test")
+        entry, deduplicated = store.append(core.post({"balance": 0, "head_hash": None}, command()))
+        self.assertTrue(deduplicated)
+        self.assertEqual(entry["hash"], stored["hash"])
+
+    def test_a_real_lost_race_still_raises(self):
+        class Lost(stores.PostgresLedger):
+            def by_key(self, tenant, key):
+                return None
+
+            def read_state(self, *ref):
+                return {"balance": -1, "head_hash": "f" * 64}
+
+        with self.assertRaises(stores.ChainMoved):
+            Lost("postgres://test").append(core.post({"balance": 0, "head_hash": None}, command()))
+
+    def test_from_env_keeps_one_store_per_url(self):
+        env = {"DATABASE_URL": "postgres://same"}
+        self.assertIs(stores.from_env(env), stores.from_env(env))
+
     def test_from_env(self):
         self.assertIsNone(stores.from_env({}))
         self.assertIsInstance(stores.from_env({"DATABASE_URL": "postgres://x"}), stores.PostgresLedger)

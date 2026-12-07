@@ -202,6 +202,14 @@
     "directory not pinned: analystos/ledger/",
     "directory not pinned: fixtures/flashy-ledger/"
    ]
+  },
+  {
+   "date": "2026-12-07",
+   "reason": "Slice 154 review fixes: a raced replay dedups instead of raising, one store per URL, usage commands inside the safety net",
+   "moved": [
+    "file changed: analystos/ledger/store.py",
+    "file changed: analystos/ledger/usage.py"
+   ]
   }
  ],
  "files": {
@@ -280,8 +288,8 @@
   "analystos/ledger": {
    "analystos/ledger/__init__.py": "b4aed7a33a8a596a2e1617502e023c4217c3e465ff50582c8c8e60444b257a07",
    "analystos/ledger/core.py": "ed9d8ba8e48ace28684c5bb4a5f86504f82fa6cc55a9a700bda1f52d2415c523",
-   "analystos/ledger/store.py": "3400e7f48491ca41ba252d86fe2829c39c50719b3a51d58e38c84f9e5dfb1477",
-   "analystos/ledger/usage.py": "aa988674ab3c4fd10f23f7e57a2ee9683450ab38c2b8ea71a680a2dbae83f6ba"
+   "analystos/ledger/store.py": "50827c8b728f579be91c27574b1a37f33236ed1a6d899e3effb52a7b21bd46e9",
+   "analystos/ledger/usage.py": "24715b684e60f3f28302ad5707433fa96c73cca5a6b789f232c04f13f1092324"
   },
   "fixtures/flashy-ledger": {
    "fixtures/flashy-ledger/hash-vectors-ed3f80c.json": "ddfe26b1cb61f2f72010383ee00852f284eaba46ca9e3473848447af486c794f"

@@ -43,13 +43,13 @@ def record_usage(store, engagement_id, usage, at=None):
     if store is None:
         return "no_store"
     at = at or datetime.now(timezone.utc)
-    todo = commands(engagement_id, usage, at)
-    if not todo:
-        return "nothing_used"
     try:
+        todo = commands(engagement_id, usage, at)
+        if not todo:
+            return "nothing_used"
         for command in todo:
             core.record(store, command)
-    except Exception:  # noqa: BLE001 - any store failure is reported on the receipt
+    except Exception:  # noqa: BLE001 - any failure is reported on the receipt, never raised into the request
         return "not_recorded"
     return "recorded"
 

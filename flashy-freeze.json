@@ -210,6 +210,13 @@
     "file changed: analystos/ledger/store.py",
     "file changed: analystos/ledger/usage.py"
    ]
+  },
+  {
+   "date": "2026-12-08",
+   "reason": "Slice 155: the watcher maps C-FIN-3 and C-FIN-9 and watches npm for @flashyos/compute",
+   "moved": [
+    "file changed: tools/flashy_watch.py"
+   ]
   }
  ],
  "files": {
@@ -223,7 +230,7 @@
   ".github/workflows/practice.yml": "3aea36f55e5b83f7ccf7a92fd214e651b758edfe5c056cdbf99bbd2afb587058",
   "tools/practice.py": "6e56f2c662aae9e25179febbfc50f533fef008d2e83acb6049161ce71822f505",
   "tools/drills.py": "07de122e65cdac4e3b691716fcc132bf81e666e3a5764657712512b598027db8",
-  "tools/flashy_watch.py": "971f529e11b724e8da18f39d706c0fbc7ee40daaad54936eaa11aa58f4ad82e2",
+  "tools/flashy_watch.py": "636a275557368c103c24fa520eaa08a7426c5b076a8588d22602f02105aae8d8",
   "tools/log_links.py": "a1432099871d2edb665d0e608b744af2f26f17632a8eee21414199095f5e8bd6",
   "fixtures/flashy-log/proof-2026-12-03.json": "d646f47b15239b72de49e48b4da72c79f069e8b30b161c512b8f836c80fb8c5a",
   ".github/workflows/flashy-watch.yml": "f18b8711582042c56a0a7964dcf104e7ff3d1fec3fe51130b9fe49ec5973230b",
@@ -370,6 +377,7 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "c3c57a69809b891d0249bba76fd49ad3fe3d2a2f392692ac702878cbbd04bff9",
     "a2195dbac999e2743ccc2a1b446c3fd45cc7aa26877e01b4e9c495e6ae8b3ebb",
     "0380e2a41ec93c628ae2572e2fcee15f6e8c45bfb13ea84f206ea2eb29076a98",
     "794c2f3db021f7a558b87c53836d5d86c9de3c3f5cd5059a6cbb6cdcfce0a1e2",
@@ -444,6 +452,7 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "35a60eb4886ca999a365c66b5294555c093e0d9d5eee5a2c9454bb4b9ab54366",
     "31777740ac7289dfc2b382afecbba129336d43855ac40d988fa4df8ac694c1d2",
     "286ba982d2a2cebfa88e04abfcf865bc5de85a3763c11cd72b274f0a925ae37e",
     "f96703c714cac9317d8d97fa6fcf2697040b7f05bd3fb5877f8eb8a8b1c82d6b",

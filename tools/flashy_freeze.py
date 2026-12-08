@@ -88,6 +88,8 @@ EXACT_DIRS = (
     "fixtures/flashyid",  # Slice 137: flashyID documents captured as a test vector
     "analystos/settlement",  # Slice 149: Flashy's signed invoice and receipt, ported
     "fixtures/flashy-wallet",  # Slice 149: vectors made by Flashy's published wallet code
+    "analystos/ledger",  # Slice 154: flashy-ledger's rules, ported
+    "fixtures/flashy-ledger",  # Slice 154: hashes made by Flashy's own hashEntry
     "conformance",
     "drafts",
     "findings",

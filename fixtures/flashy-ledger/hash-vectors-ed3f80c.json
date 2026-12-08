@@ -1,0 +1,56 @@
+{
+  "source": "FlashyLabs/flashy-ledger src/domain/entry.ts hashEntry @ ed3f80c (2026-10-13)",
+  "cases": [
+    {
+      "tenantId": "analystos",
+      "identityId": "0123456789abcdef0123456789abcdef",
+      "assetId": "model-call",
+      "kind": "SPEND",
+      "idempotencyKey": "usage:0123456789abcdef0123456789abcdef:model-call",
+      "amount": -3,
+      "balanceBefore": 0,
+      "balanceAfter": -3,
+      "source": {
+        "type": "engagement",
+        "id": "0123456789abcdef0123456789abcdef"
+      },
+      "occurredAt": "2026-12-07T12:00:00.000Z",
+      "previousHash": null,
+      "hash": "44d3b18e93606d404fb7f036af61a18b029c3b7b89ec91196da388628469aabe"
+    },
+    {
+      "tenantId": "analystos",
+      "identityId": "0123456789abcdef0123456789abcdef",
+      "assetId": "output-token",
+      "kind": "SPEND",
+      "idempotencyKey": "usage:0123456789abcdef0123456789abcdef:output-token",
+      "amount": -1234,
+      "balanceBefore": 0,
+      "balanceAfter": -1234,
+      "source": {
+        "type": "engagement"
+      },
+      "occurredAt": "2026-12-07T12:00:00.123Z",
+      "previousHash": null,
+      "hash": "9f8d3a67072c127d2a0573b29c5d9b025e9d3b88f1f64db8287a142e907a2d7c"
+    },
+    {
+      "tenantId": "analystos",
+      "identityId": "0123456789abcdef0123456789abcdef",
+      "assetId": "model-call",
+      "kind": "REVERSAL",
+      "idempotencyKey": "reversal:usage:0123456789abcdef0123456789abcdef:model-call",
+      "amount": 3,
+      "balanceBefore": -3,
+      "balanceAfter": 0,
+      "source": {
+        "type": "reversal",
+        "id": "entry_1",
+        "description": "refund"
+      },
+      "occurredAt": "2026-12-08T09:30:00.000Z",
+      "previousHash": "44d3b18e93606d404fb7f036af61a18b029c3b7b89ec91196da388628469aabe",
+      "hash": "a3de4c3c5c69d95e61db092d9652ed15ee9b16735e59b42cb1eeae6587beee52"
+    }
+  ]
+}

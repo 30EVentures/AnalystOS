@@ -106,6 +106,22 @@ worst case, and `expires_at` (24 hours). No model call is made.
 Drafts live in a Postgres database (Neon). If the server has none,
 approval-required work is refused with `503 store_not_configured`, and nothing runs.
 
+## Usage ledger
+
+Every run that reached the model, delivered or not, puts what it used on an
+append-only, hash-chained ledger (Slice 154): one entry each for model calls, input
+tokens and output tokens, keyed `usage:<engagement id>:<asset>`, so the same
+engagement is never counted twice. It counts calls and tokens, never money. The
+receipt's `ledger` field says what happened:
+
+- `recorded`: the entries are on the ledger.
+- `nothing_used`: no meter had a count, so nothing was written.
+- `not_recorded`: the ledger store failed. The work you received stands.
+- `no_store`: this server has no database configured.
+
+A refund is recorded as a reversal of each entry. History is never edited, and a
+second refund changes nothing.
+
 ## Budget
 
 `budget` is optional and can only narrow this server's limits:

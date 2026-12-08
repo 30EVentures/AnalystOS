@@ -193,6 +193,23 @@
    "moved": [
     "file added inside a fenced directory: fixtures/flashy-wallet/confirmed-flashyfinancial-0.1.0.json"
    ]
+  },
+  {
+   "date": "2026-12-07",
+   "reason": "Slice 154: the usage ledger ports FlashyLabs' flashy-ledger rules (analystos/ledger) and pins hash vectors produced by Flashy's own hashEntry (fixtures/flashy-ledger)",
+   "moved": [
+    "file changed: tools/flashy_freeze.py",
+    "directory not pinned: analystos/ledger/",
+    "directory not pinned: fixtures/flashy-ledger/"
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "reason": "Slice 154 review fixes: a raced replay dedups instead of raising, one store per URL, usage commands inside the safety net",
+   "moved": [
+    "file changed: analystos/ledger/store.py",
+    "file changed: analystos/ledger/usage.py"
+   ]
   }
  ],
  "files": {
@@ -232,7 +249,7 @@
   "tools/build_jwks.py": "50cc7a9be51e91818e74484dfdb9c257e1bd80f96ac5cdc3df996c848716c260",
   "tools/aao_differential.py": "01dcbc8fec2181515beebdffc0b1b87b4ec38538bdc526e4cd877c2500f293a3",
   "tools/seal_facts_check.mjs": "de188998ed65eb113f4a395f3fa92a26c76b2f1cc1ad9e19e5653970de6b1277",
-  "tools/flashy_freeze.py": "7c06a490cc185e6ccabec632c2719f324de56d47fc8bcd03bbc5cd7877e05348",
+  "tools/flashy_freeze.py": "cd0cc8718c4ea55b088775dc7b8326676920768af3ca8295e4e751f3c1e571e5",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "9b61becbaa63fb276e5e377d1074d86c56565ad256603433f4f9afe5c380d8dd",
   "docs/seal.md": "b29b19f9c77608b8ac20d70f876dbbc0554186cce1196127a4c04916e0ca856f",
@@ -267,6 +284,15 @@
   "fixtures/flashy-wallet": {
    "fixtures/flashy-wallet/confirmed-flashyfinancial-0.1.0.json": "5a36623f078911f0d9461266c2ff648c4396effa18dec88daf32635f20e155e3",
    "fixtures/flashy-wallet/vectors-0.1.0.json": "6697bb657f6da67fa6eabc0d9fd326f6bf8b5639f131d371247600db2eb1a8dc"
+  },
+  "analystos/ledger": {
+   "analystos/ledger/__init__.py": "b4aed7a33a8a596a2e1617502e023c4217c3e465ff50582c8c8e60444b257a07",
+   "analystos/ledger/core.py": "ed9d8ba8e48ace28684c5bb4a5f86504f82fa6cc55a9a700bda1f52d2415c523",
+   "analystos/ledger/store.py": "50827c8b728f579be91c27574b1a37f33236ed1a6d899e3effb52a7b21bd46e9",
+   "analystos/ledger/usage.py": "24715b684e60f3f28302ad5707433fa96c73cca5a6b789f232c04f13f1092324"
+  },
+  "fixtures/flashy-ledger": {
+   "fixtures/flashy-ledger/hash-vectors-ed3f80c.json": "ddfe26b1cb61f2f72010383ee00852f284eaba46ca9e3473848447af486c794f"
   },
   "conformance": {
    "conformance/flashyos-aao-0.1.json": "9bf33dc5e74d4dd5dbbc4e1f8216940b3ffaffb509be52ff11bc8ee92b97f1da",
@@ -344,6 +370,7 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "a2195dbac999e2743ccc2a1b446c3fd45cc7aa26877e01b4e9c495e6ae8b3ebb",
     "0380e2a41ec93c628ae2572e2fcee15f6e8c45bfb13ea84f206ea2eb29076a98",
     "794c2f3db021f7a558b87c53836d5d86c9de3c3f5cd5059a6cbb6cdcfce0a1e2",
     "3d1f959cb97f8a1a835d8a48b48862298fbcb4c3929c0621f17a17a0445ed341",
@@ -417,6 +444,7 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "31777740ac7289dfc2b382afecbba129336d43855ac40d988fa4df8ac694c1d2",
     "286ba982d2a2cebfa88e04abfcf865bc5de85a3763c11cd72b274f0a925ae37e",
     "f96703c714cac9317d8d97fa6fcf2697040b7f05bd3fb5877f8eb8a8b1c82d6b",
     "8abf9ac3ccf0f8cd091eebf4b78d3962e9b5580902c111c454a7a873c5fbb65e",

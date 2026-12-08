@@ -135,6 +135,8 @@ FIXES = {
     "F-MAG-1": (npm_above("@magician-network/core", "0.1.0"), "Magician core above 0.1.0"),
     "F-MESH-8": (mesh_cleaned_up, "the stray analystos-agent org is gone and the stale analytics row under AnalystOS is removed"),
     "F-FIN-5": (served("https://api.flashyos.com/.well-known/flashyos-plane.json"), "the payment plane document is served"),
+    # Not a plan id: the plan asks for compute/1 (C-FIN-3) but names no Flashy fix for it.
+    "F-compute": (npm_exists("@flashyos/compute"), "the compute/1 checker (@flashyos/compute) is on npm"),
 }
 # Fixes with no public signal: someone has to look.
 BY_HAND_FIXES = {
@@ -168,7 +170,7 @@ WAITS_ON = {
     "C-GLO-7": ["F-GLO-3"], "C-GLO-8": ["C-GLO-2"],
     "C-MAG-8": ["F-MAG-1"], "C-MAG-9": ["F-MAG-1", "F-MAG-6"],
     "C-MAG-10": ["F-MAG-2", "F-MAG-3", "F-MAG-4", "F-MAG-5"], "C-MESH-10": ["F-MESH-9"],
-    "C-FIN-7": ["F-FIN-6"], "C-FIN-8": ["F-FIN-5", "F-FIN-6"], "C-FIN-10": ["F-FIN-8", "F-FIN-9"],
+    "C-FIN-3": ["F-compute"], "C-FIN-7": ["F-FIN-6"], "C-FIN-9": ["F-FIN-6"], "C-FIN-8": ["F-FIN-5", "F-FIN-6"], "C-FIN-10": ["F-FIN-8", "F-FIN-9"],
 }
 
 

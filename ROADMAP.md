@@ -48,7 +48,7 @@ gates a stranger can check. This table replaces the separate status page of 28 N
 (evidence named), **in review** (a pull request is open), **ours** (we can build it
 now), **you** (needs the owner: a decision, a login, a key or a store), **Flashy**
 (waits on a Flashy release or fix), **optional** (the plan marks it optional; needs
-a yes or no), **declined** (the owner decided not to, with a date). Checked 2026-12-03 (evening).
+a yes or no), **declined** (the owner decided not to, with a date). Checked 2026-12-08.
 
 <!-- flashy-plan:start -->
 | Item | Wave | Status | What / evidence |
@@ -90,8 +90,8 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-MESH-5 | 1 | done | Agent events and a decision reported: register reads accountable |
 | C-MESH-7 | 1 | you | Re-mint the four sibling tokens so they expire (owner's login). Asked Flashy on 2026-12-05 whether to rotate or leave them; do nothing until it answers |
 | C-MESH-8 | 1 | you | Fill the organisation page. The owner approved the text on 2026-12-06, but neither the dashboard nor the agent CLI offers a way to set headline, description or website; ask Flashy for one in the next message |
-| C-FIN-2 | 1 | in review | Slice 154: a port of flashy-ledger's rules (hashes match Flashy's own code) on the Neon database; every run's calls and tokens are recorded, and the receipt says so |
-| C-FIN-3 | 1 | ours | compute/1 per engagement, built on the Slice 154 ledger |
+| C-FIN-2 | 1 | done | Slice 154, live 2026-12-07 (merge 4283395; the site matched main byte for byte and the OpenAPI receipt names `ledger`): a port of flashy-ledger's rules whose hashes match Flashy's own code; every run's calls and tokens are recorded, and the receipt says so. Its Postgres store has not yet run on a real database: on 2026-12-08 the owner chose to let the first paid job be its first run (a failure there reads `not_recorded`, and the work still stands) |
+| C-FIN-3 | 1 | Flashy | compute/1 per engagement, built on the Slice 154 ledger. Flashy has not published compute/1: `@flashyos/compute` is not on npm and its schema URL answers 404 (checked 2026-12-08), and the plan's check runs its checker. Ask for it in the next message |
 | C-FIN-4 | 1 | done | Slice 138: one unit of work and the invoice id that names it |
 | C-ID-7 | 2 | you | Agent assertions: a key per purpose decided yes 2026-12-03; needs the agent-assertion key made and its private half in Vercel |
 | C-ID-10 | 2 | Flashy | flashyID client and an enrolled person: F-ID-1, F-ID-2, F-ID-3 |
@@ -125,7 +125,7 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
 | C-FIN-6 | 4 | you | A testnet-only seed and receiving address held by 30E Ventures |
 | C-FIN-7 | 4 | Flashy | Signed invoice: after F-FIN-6 |
 | C-FIN-8 | 4 | Flashy | Verify the receipt and read the chain: F-FIN-5, F-FIN-6 |
-| C-FIN-9 | 4 | in review | Slice 154: a refund reverses each usage entry and a second refund adds nothing; a replay with a changed amount raises. The settlement half (409 INVOICE_ALREADY_SETTLED) waits on a payment path |
+| C-FIN-9 | 4 | Flashy | Refund half done (Slice 154, live 2026-12-07): a refund reverses each usage entry, a second refund adds nothing, and a replay with a changed amount raises. The settlement half (409 INVOICE_ALREADY_SETTLED) waits on a payment path (F-FIN-6) |
 | C-FIN-10 | 4 | Flashy | AnalystOS receives and pays on testnet (decided 2026-12-03); paying needs our own signer, testnet seed, propose-only role tokens and limits the owner sets, after F-FIN-8 and F-FIN-9 |
 <!-- flashy-plan:end -->
 

@@ -3,6 +3,10 @@
 _This is the changelog. "Devlog" and "changelog" name the same document here —_
 _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconciling._
 
+## 2026-12-08
+
+- Merge pull request #136 from 30EVentures/slice-155-ledger-live ([`eafb02f8ffe1`](https://github.com/30EVentures/analystos/commit/eafb02f8ffe164d6a3c3d0b15713e498271ba284))
+
 ## 2026-12-07
 
 - Merge pull request #135 from 30EVentures/slice-154-ledger ([`428339526904`](https://github.com/30EVentures/analystos/commit/428339526904fdadfe7e78836343521efadb5f4f))

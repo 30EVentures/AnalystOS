@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-08T01:02:12.976Z",
+  "generated": "2026-12-08T15:34:07.809Z",
   "entries": [
+    {
+      "id": "ship/analystos/eafb02f8ffe1",
+      "repo": "repo/analystos",
+      "at": "2026-12-08T10:33:59-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #136 from 30EVentures/slice-155-ledger-live",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-08",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 155: the usage ledger is live; compute/1 waits on Flashy",
+      "refs": {
+        "commit": "eafb02f8ffe164d6a3c3d0b15713e498271ba284",
+        "pr": "https://github.com/30EVentures/analystos/pull/136"
+      },
+      "digest": "d36960b34042c36d3e4c28164cae75b24aa35788b3f0fea72ab616c3048b8c64"
+    },
     {
       "id": "ship/analystos/428339526904",
       "repo": "repo/analystos",

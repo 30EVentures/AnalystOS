@@ -2,8 +2,15 @@
   "devlog": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-08T01:02:12.977Z",
+  "generated": "2026-12-08T15:34:07.810Z",
   "entries": [
+    {
+      "id": "devlog/analystos/eafb02f8ffe1",
+      "at": "2026-12-08T10:33:59-05:00",
+      "summary": "Merge pull request #136 from 30EVentures/slice-155-ledger-live",
+      "commitSha": "eafb02f8ffe164d6a3c3d0b15713e498271ba284",
+      "ref": "https://github.com/30EVentures/analystos/commit/eafb02f8ffe164d6a3c3d0b15713e498271ba284"
+    },
     {
       "id": "devlog/analystos/428339526904",
       "at": "2026-12-07T20:02:04-05:00",

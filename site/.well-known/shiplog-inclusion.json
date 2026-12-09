@@ -8,8 +8,8 @@
     "node": "sha256(0x01 || left || right) (RFC 6962)"
   },
   "checked_at_head": {
-    "size": 37615,
-    "root": "0xe8d8977d89f9b8c2f6ca4fbc80b607351dfd2110d51c4ea4fd8604491d59a737"
+    "size": 38774,
+    "root": "0xafe3ca96cf9d59c5deeac8cb376782b35a13843f05a3c5fc541574259d707a5b"
   },
   "entries": [
     {
@@ -908,9 +908,20 @@
         "ref": "ship/analystos/428339526904"
       },
       "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0x1a12032ca04c624df4210b6f35da144b86714d9e1ebb1e92b8ee0d0a13c9633c"
+    },
+    {
+      "id": "ship/analystos/eafb02f8ffe1",
+      "leaf_index": 37617,
+      "leaf": "0xd94a54516e36a8aa397f579f3bd62aece4e73bbb157c99c4b6c55687f3bc96b1",
+      "row": {
+        "hash": "0xd36960b34042c36d3e4c28164cae75b24aa35788b3f0fea72ab616c3048b8c64",
+        "kind": "ship/1",
+        "source": "analystos",
+        "time": "2026-12-08T15:33:59.000Z",
+        "ref": "ship/analystos/eafb02f8ffe1"
+      },
+      "proof": "https://www.flashynetwork.com/api/v1/public/notary?proof=inclusion&hash=0xd36960b34042c36d3e4c28164cae75b24aa35788b3f0fea72ab616c3048b8c64"
     }
   ],
-  "not_yet": [
-    "ship/analystos/eafb02f8ffe1"
-  ]
+  "not_yet": []
 }

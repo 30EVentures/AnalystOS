@@ -44,6 +44,12 @@
       "url": "https://analystos.dev/practice/deployed-bytes/2026-12-09.json"
     },
     {
+      "liturgy": "deployed-bytes",
+      "date": "2026-12-10",
+      "ok": true,
+      "url": "https://analystos.dev/practice/deployed-bytes/2026-12-10.json"
+    },
+    {
       "liturgy": "deployment-smoke",
       "date": "2026-12-04",
       "ok": true,
@@ -78,6 +84,12 @@
       "date": "2026-12-09",
       "ok": true,
       "url": "https://analystos.dev/practice/deployment-smoke/2026-12-09.json"
+    },
+    {
+      "liturgy": "deployment-smoke",
+      "date": "2026-12-10",
+      "ok": true,
+      "url": "https://analystos.dev/practice/deployment-smoke/2026-12-10.json"
     },
     {
       "liturgy": "record-verify",
@@ -116,6 +128,12 @@
       "url": "https://analystos.dev/practice/record-verify/2026-12-09.json"
     },
     {
+      "liturgy": "record-verify",
+      "date": "2026-12-10",
+      "ok": true,
+      "url": "https://analystos.dev/practice/record-verify/2026-12-10.json"
+    },
+    {
       "liturgy": "witness-run",
       "date": "2026-12-04",
       "ok": true,
@@ -150,6 +168,12 @@
       "date": "2026-12-09",
       "ok": true,
       "url": "https://analystos.dev/practice/witness-run/2026-12-09.json"
+    },
+    {
+      "liturgy": "witness-run",
+      "date": "2026-12-10",
+      "ok": true,
+      "url": "https://analystos.dev/practice/witness-run/2026-12-10.json"
     }
   ]
 }

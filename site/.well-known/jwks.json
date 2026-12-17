@@ -7,6 +7,14 @@
       "kid": "5d31bfc65a326e3c",
       "use": "sig",
       "alg": "EdDSA"
+    },
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "9smk1zw3ubNEHURwV_c03C8YFYpKZsH-ppkyNwfwNqI",
+      "kid": "396daf4c90048f9b",
+      "use": "sig",
+      "alg": "EdDSA"
     }
   ]
 }

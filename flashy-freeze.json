@@ -217,6 +217,20 @@
    "moved": [
     "file changed: tools/flashy_watch.py"
    ]
+  },
+  {
+   "date": "2026-12-17",
+   "reason": "Slice 156 (Flashy plan F-REC-10, room item 6): AnalystOS as outside witness of Flashy Network's log head. New fenced tool tools/flashy_witness.py (rebuilds the head's RFC 6962 root from every leaf, refuses a non-extending head, then writes a C2SP cosignature/v1). New served document site/.well-known/analystos-witness-key.json (a dedicated Ed25519 witness key, purpose log-witness; seed in the owner's Keychain only) with its own vercel.json header block; tools/build_jwks.py now derives jwks.json from both key documents and refuses a shared kid; docs/mesh-identity.md (and its served copy) gain the verify recipe; the fence allows exactly site/witness/flashy-log/cosignature.json as an observation page. Owner's go-ahead to publish a witness key 2026-12-17.",
+   "moved": [
+    "file changed: tools/flashy_witness.py",
+    "file changed: site/.well-known/analystos-witness-key.json",
+    "file changed: tools/build_jwks.py",
+    "file changed: tools/flashy_freeze.py",
+    "file changed: docs/mesh-identity.md",
+    "file changed: site/docs/mesh-identity.md",
+    "file added to site/.well-known/ (publishing a new document is a fence move): site/.well-known/analystos-witness-key.json",
+    "vercel.json: a block serving a fenced path or /api/v1 was added, changed or removed"
+   ]
   }
  ],
  "files": {
@@ -232,6 +246,7 @@
   "tools/drills.py": "07de122e65cdac4e3b691716fcc132bf81e666e3a5764657712512b598027db8",
   "tools/flashy_watch.py": "636a275557368c103c24fa520eaa08a7426c5b076a8588d22602f02105aae8d8",
   "tools/log_links.py": "a1432099871d2edb665d0e608b744af2f26f17632a8eee21414199095f5e8bd6",
+  "tools/flashy_witness.py": "419d769e0f359a73af98275d4a3b572e7e1243f825075125affad83c53869b22",
   "fixtures/flashy-log/proof-2026-12-03.json": "d646f47b15239b72de49e48b4da72c79f069e8b30b161c512b8f836c80fb8c5a",
   ".github/workflows/flashy-watch.yml": "f18b8711582042c56a0a7964dcf104e7ff3d1fec3fe51130b9fe49ec5973230b",
   ".github/workflows/flashyid-canary.yml": "5676b626724a1095a4d64d0042ab4a593be087a755b1ddc4de287b5da7b2d40c",
@@ -239,6 +254,7 @@
   "site/.well-known/flashyos.json": "b47cea76a39ef50c70e3d41cbadf2c12fcda877510d6b8ecf396c1fcd2b5af6f",
   "site/.well-known/flashyos-charter.json": "9277f52eaaa688ef3bdab8178a80c36934643e91e9add3640055aab48b015c3c",
   "site/.well-known/analystos-seal-key.json": "34d3d672e6f4ca70b067e40cf70a825ebbd420e9f79528c22090972e2bbce83a",
+  "site/.well-known/analystos-witness-key.json": "ae821d05422248d9fb10297b846bdb07258fea0061331b99b227e8772c0eebf6",
   "site/flashyos.roles.json": "9277f52eaaa688ef3bdab8178a80c36934643e91e9add3640055aab48b015c3c",
   "analystos/conformance.py": "545c7bebbeb0afe9cf83ed53ea906c978de3e85b931c9710907f0afbdd5dbffe",
   "analystos/api_v1/audit_chain.py": "bc6bcd102a252fcc37e18bfbb6615bf9f99fc5f604292201bfaa7d71247b260a",
@@ -253,17 +269,17 @@
   "tools/defined_proxy_validator.py": "79c6589f92ddc623d5c8ff65c81e5b755edb09aa93becdf7b1c9afac2bf175c4",
   "tools/redact_served_devlog.py": "985419f84d9b329b00c5cdace75b6f8bfc57b7678b0c039a31db57153e29cd15",
   "tools/seal_key_file.py": "2f4f0991ce0473265329822b065c4c906c7c4b8e7e98022c5c0750ab9fba1743",
-  "tools/build_jwks.py": "50cc7a9be51e91818e74484dfdb9c257e1bd80f96ac5cdc3df996c848716c260",
+  "tools/build_jwks.py": "97caaa4894667bf9782378d35fdf68f9b9da529cee0f1c484b72070efd52814c",
   "tools/aao_differential.py": "01dcbc8fec2181515beebdffc0b1b87b4ec38538bdc526e4cd877c2500f293a3",
   "tools/seal_facts_check.mjs": "de188998ed65eb113f4a395f3fa92a26c76b2f1cc1ad9e19e5653970de6b1277",
-  "tools/flashy_freeze.py": "cd0cc8718c4ea55b088775dc7b8326676920768af3ca8295e4e751f3c1e571e5",
+  "tools/flashy_freeze.py": "295d68958126d096121a49153f5f5e27278165104c7a165404d9950f6d96b0b7",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
-  "docs/mesh-identity.md": "9b61becbaa63fb276e5e377d1074d86c56565ad256603433f4f9afe5c380d8dd",
+  "docs/mesh-identity.md": "1172c8423423fe10fe0d547be2b501904e8567d62044da367e5ec74452adb65b",
   "docs/seal.md": "b29b19f9c77608b8ac20d70f876dbbc0554186cce1196127a4c04916e0ca856f",
   "docs/flashyos-alignment-2026-09-25.md": "7c37b13892e9484e2088a7e102bb7772796e8a647c99f3ab4426e5a7e995b28c",
   "docs/flashyos-spec-notes-2026-09-25.md": "6aa7571b231840bc494f0c6f6568b1a7716dcabf52152e2f3ef89979160d2479",
   "site/docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
-  "site/docs/mesh-identity.md": "9b61becbaa63fb276e5e377d1074d86c56565ad256603433f4f9afe5c380d8dd",
+  "site/docs/mesh-identity.md": "1172c8423423fe10fe0d547be2b501904e8567d62044da367e5ec74452adb65b",
   "site/docs/seal.md": "b29b19f9c77608b8ac20d70f876dbbc0554186cce1196127a4c04916e0ca856f"
  },
  "dirs": {
@@ -342,6 +358,7 @@
  "membership": {
   "site/.well-known": [
    "site/.well-known/analystos-seal-key.json",
+   "site/.well-known/analystos-witness-key.json",
    "site/.well-known/api-catalog",
    "site/.well-known/checkpoint.json",
    "site/.well-known/devlog.fragment.json",
@@ -360,6 +377,7 @@
   "2ae073b07c3f63108f7cc7c2be048b1a1931220a38acbd30a075acdb978b77e4",
   "3181f7e4d98b82df1e8bd843c501e3956815800e36ccddf508a3c75a82302c0e",
   "3f9bdd813e483fd1fd532785162eed7f4cfb5aa55ff2ad2bc7ca047dd7576a90",
+  "435ef119c56faa03b97e2cba58efa39697d49e6987dbd97c387f9f70f421523c",
   "50ec56efa99dbc44cab76d39e4dbbc1751d450b21a4c998759c505fa6e9843f3",
   "72a4aea51c3c965a35a194d94b1d1daaf652e2f842e843d295a17af319459ece",
   "7b44a587a7e3b723348d6f7468eb0f9ff2fa37919384e997f4a037a8c4c0ef42",
@@ -377,6 +395,7 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "e850913d0307136220eebe40e37585cb131b890f5bce993409a8ffd3dc1cd23d",
     "c3c57a69809b891d0249bba76fd49ad3fe3d2a2f392692ac702878cbbd04bff9",
     "a2195dbac999e2743ccc2a1b446c3fd45cc7aa26877e01b4e9c495e6ae8b3ebb",
     "0380e2a41ec93c628ae2572e2fcee15f6e8c45bfb13ea84f206ea2eb29076a98",
@@ -452,6 +471,7 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "0efda834bfee27cc4646a183824bfa59ebc2e1bdfeeded92e04faef511909972",
     "35a60eb4886ca999a365c66b5294555c093e0d9d5eee5a2c9454bb4b9ab54366",
     "31777740ac7289dfc2b382afecbba129336d43855ac40d988fa4df8ac694c1d2",
     "286ba982d2a2cebfa88e04abfcf865bc5de85a3763c11cd72b274f0a925ae37e",

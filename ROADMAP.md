@@ -138,10 +138,16 @@ a yes or no), **declined** (the owner decided not to, with a date). Checked 2026
   (`site/drills/<date>.json`; the differential publishes counts only). Forge, replay
   and restart are not yet runnable here: forge needs the other side's documents, and
   replay and restart need the payment path.
-- [ ] **Witness Flashy's log head.** The plan wants AnalystOS's published key to be the
-  log's first outside witness (a cosignature on a tree head). Waits on F-REC-10:
-  Flashy's witness slot takes ES256 only and trusts a key carried inside the
-  cosignature.
+- [ ] **Witness Flashy's log head.** Our side is built (Slice 156, owner's go-ahead
+  2026-12-17): a dedicated witness key (`/.well-known/analystos-witness-key.json`,
+  also in the JWKS; seed in the owner's Keychain only) and `tools/flashy_witness.py`,
+  which rebuilds the head's root from every leaf, refuses a head that does not extend
+  the last one it cosigned, and writes a C2SP `cosignature/v1`. Run by hand on
+  2026-12-17 against the live head (44,651 leaves): rebuilt, matched, cosigned,
+  verified; not served. Still open: the owner deploying the key and deciding to serve
+  a cosignature, and F-REC-10 on Flashy's side: its witness slot takes ES256 only and
+  trusts a key carried inside the cosignature; room item 6 asks it to accept Ed25519
+  checked against the key served at the witness's own domain (open as of 9 Dec).
 - [x] ~~**A person before a job runs.**~~ Live 2026-12-03 (Slice 151): draft, approve,
   run on /api/v2. The owner set up Neon and the approver key. Checked live: the site
   recognises the owner's key and reaches the database. The Postgres store passed its

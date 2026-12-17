@@ -2,9 +2,27 @@
   "measures": "1",
   "org": "analystos",
   "charter": "https://analystos.dev/.well-known/flashyos-charter.json",
-  "computed": "2026-11-21T17:38:24Z",
+  "computed": "2026-12-17T18:59:20Z",
   "window": "a/b",
   "roles": [
+    {
+      "role": "coordination",
+      "measure": "Engagements delivered by the date agreed at acceptance, as a share of engagements accepted",
+      "window": "a/b",
+      "numerator": 0,
+      "denominator": 0,
+      "value": null,
+      "instrumented": true
+    },
+    {
+      "role": "research",
+      "measure": "Sources in a delivered report with a recorded origin, as a share of sources used",
+      "window": "a/b",
+      "numerator": null,
+      "denominator": null,
+      "value": null,
+      "instrumented": false
+    },
     {
       "role": "analysis",
       "measure": "Reports delivered at the written tier, with both quality gates passed, as a share of reports delivered",
@@ -24,6 +42,15 @@
       "instrumented": true
     },
     {
+      "role": "synthesis",
+      "measure": "Findings in a delivered synthesis traceable to a verified fact, as a share of findings stated",
+      "window": "a/b",
+      "numerator": null,
+      "denominator": null,
+      "value": null,
+      "instrumented": false
+    },
+    {
       "role": "evidence",
       "measure": "Delivered reports whose seal re-verifies offline, as a share of reports delivered",
       "window": "a/b",
@@ -31,6 +58,15 @@
       "denominator": 0,
       "value": null,
       "instrumented": true
+    },
+    {
+      "role": "client-delivery",
+      "measure": "Client questions answered from the sealed report without a reissue, as a share of questions asked",
+      "window": "a/b",
+      "numerator": null,
+      "denominator": null,
+      "value": null,
+      "instrumented": false
     }
   ]
 }

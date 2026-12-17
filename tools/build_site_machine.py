@@ -82,8 +82,10 @@ def generated_files():
     # Only advertised once the file exists: a link to a 404 is worse than no link (Slice 86).
     if (ROOT / "site" / ".well-known" / "analystos-seal-key.json").is_file():
         lines.append(f"- [Seal verification key]({BASE}/.well-known/analystos-seal-key.json): the public key seals are signed with (analystos-seal-key/1)")
+    if (ROOT / "site" / ".well-known" / "analystos-witness-key.json").is_file():
+        lines.append(f"- [Witness key]({BASE}/.well-known/analystos-witness-key.json): the key AnalystOS cosigns transparency-log heads with, after rebuilding them (analystos-witness-key/1, C2SP cosignature/v1); never used for seals")
     if (ROOT / "site" / ".well-known" / "jwks.json").is_file():
-        lines.append(f"- [Signing keys]({BASE}/.well-known/jwks.json): the same public keys as a standard JWKS (Ed25519, kid = key_id)")
+        lines.append(f"- [Signing keys]({BASE}/.well-known/jwks.json): every public key above as a standard JWKS (Ed25519, kid = key_id)")
     lines.append("")
     lines += ["## Identity and the FlashyOS mesh", "",
               f"- [Handshake]({BASE}/.well-known/flashyos.json): flashyos/1",

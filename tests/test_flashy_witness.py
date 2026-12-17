@@ -54,6 +54,7 @@ def sign_as(seed, head, now=NOW, cosigner=w.COSIGNER):
     sig = Ed25519PrivateKey.from_private_bytes(seed).sign(w.cosigned_message(now, body))
     return {"format": w.COSIGNATURE_FORMAT, "witness": w.WITNESS, "cosigner": cosigner, "key_id": w.key_id(public),
             "origin": w.ORIGIN, "log": LOG, "size": head["size"], "root": head["root"], "time": now,
+            "at": w.utc(now), "head_source": w.API,
             "checkpoint": body.decode(), "cosignature": w.signature_line(
                 cosigner, w.c2sp_key_id(cosigner, w.SIG_TYPE_COSIGNATURE, public), now, sig)}
 
@@ -193,7 +194,7 @@ class VerifyTrustsOnlyTheServedKeyTest(unittest.TestCase):
             with self.assertRaisesRegex(w.Refused, "carries a key"):
                 w.verify_cosignature(doc, self.key_file)
             nested = sign_as(self.theirs, self.head)
-            nested["checked"] = {"by": {field: value}}
+            nested["unsigned_notes"] = {"by": {field: value}}
             with self.assertRaisesRegex(w.Refused, "carries a key"):
                 w.verify_cosignature(nested, self.key_file)
 
@@ -245,6 +246,12 @@ class VerifyTrustsOnlyTheServedKeyTest(unittest.TestCase):
             "checkpoint": lambda d: d.__setitem__("checkpoint", d["checkpoint"].replace("\n13\n", "\n12\n")),
             "key_id": lambda d: d.__setitem__("key_id", "0" * 16),
             "format": lambda d: d.__setitem__("format", "analystos-witness/1"),
+            "log": lambda d: d.__setitem__("log", "https://evil.example/log.json"),
+            "head_source": lambda d: d.__setitem__("head_source", "https://evil.example/head"),
+            "at": lambda d: d.__setitem__("at", "2020-01-01T00:00:00Z"),
+            "float time": lambda d: d.__setitem__("time", float(d["time"])),
+            "bool size": lambda d: d.__setitem__("size", True),
+            "a claim nobody signed": lambda d: d.__setitem__("extends", {"size": 1, "root": d["root"]}),
             "signature": lambda d: d.__setitem__("cosignature", d["cosignature"][:-6] + (
                 "AAAAA=" if not d["cosignature"].endswith("AAAAA=") else "BBBBB=")),
             "line name": lambda d: d.__setitem__("cosignature", d["cosignature"].replace(
@@ -309,9 +316,14 @@ class CosignChecksBeforeSigningTest(unittest.TestCase):
 
     def test_a_grown_log_extends_the_last_head(self):
         previous = head_of(self.leaves, 8)
-        doc = w.cosign(self.head, {"leaves": self.leaves}, self.seed, self.key_file, previous, NOW)
-        self.assertEqual(doc["checked"]["extends"], previous)
-        self.assertEqual(doc["checked"]["leaves_read"], 21)
+        doc = w.cosign(self.head, {"leaves": self.leaves}, self.seed, self.key_file, dict(previous, time=NOW), NOW)
+        self.assertEqual(doc["unsigned_notes"]["extends"], previous)
+        self.assertEqual(doc["unsigned_notes"]["leaves_read"], 21)
+
+    def test_time_never_goes_back(self):
+        previous = dict(head_of(self.leaves, 8), time=NOW)
+        with self.assertRaisesRegex(w.Refused, "before the last cosignature"):
+            w.cosign(self.head, {"leaves": self.leaves}, self.seed, self.key_file, previous, NOW - 1)
 
     def test_a_seed_that_is_not_the_published_key_signs_nothing(self):
         with self.assertRaisesRegex(w.Refused, "not the active published"):
@@ -334,6 +346,7 @@ class CommandsTest(unittest.TestCase):
         self.dir = Path(self.tmp.name)
         self.key_path = self.dir / "analystos-witness-key.json"
         self.out = self.dir / "cosignature.json"
+        self.state = self.dir / "state" / "last.json"
         self.keychain = FakeKeychain()
 
     def tearDown(self):
@@ -360,20 +373,22 @@ class CommandsTest(unittest.TestCase):
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(printed):
             made = w.cmd_keygen(self.key_path, run=self.keychain, today="2026-12-17")
-            first = w.cmd_cosign(self.out, self.key_path, get=self.network(rows(9)), run=self.keychain, now=NOW)
-            second = w.cmd_cosign(self.out, self.key_path, get=self.network(rows(15)), run=self.keychain,
-                                  now=NOW + 60)
+            first = w.cmd_cosign(self.out, self.key_path, get=self.network(rows(9)), run=self.keychain, now=NOW,
+                                 state=self.state, first=True)
+            second = w.cmd_cosign(self.dir / "elsewhere.json", self.key_path, get=self.network(rows(15)),
+                                  run=self.keychain, now=NOW + 60, state=self.state)
         self.assertEqual(first["size"], 9)
-        self.assertEqual(second["checked"]["extends"], {"size": 9, "root": first["root"]})
+        self.assertEqual(second["unsigned_notes"]["extends"], {"size": 9, "root": first["root"]})
         self.assertEqual(made["key_id"], first["key_id"])
-        written = self.key_path.read_text() + self.out.read_text() + printed.getvalue() + json.dumps(made)
+        written = (self.key_path.read_text() + self.out.read_text() + self.state.read_text()
+                   + printed.getvalue() + json.dumps(made))
         for form in self.secret_forms():
             self.assertNotIn(form, written)
         # The seed went to the Keychain on stdin, never on a command line.
         for args, _ in self.keychain.calls:
             for form in self.secret_forms():
                 self.assertNotIn(form, " ".join(args))
-        self.assertEqual(w.verify_cosignature(json.loads(self.out.read_text()),
+        self.assertEqual(w.verify_cosignature(json.loads(self.state.read_text()),
                                               json.loads(self.key_path.read_text()))["size"], 15)
 
     def test_keygen_refuses_to_replace_a_key(self):
@@ -386,18 +401,50 @@ class CommandsTest(unittest.TestCase):
 
     def test_a_fork_writes_nothing_and_keeps_the_last_cosignature(self):
         w.cmd_keygen(self.key_path, run=self.keychain, today="2026-12-17")
-        w.cmd_cosign(self.out, self.key_path, get=self.network(rows(9)), run=self.keychain, now=NOW)
-        before = self.out.read_text()
+        w.cmd_cosign(self.out, self.key_path, get=self.network(rows(9)), run=self.keychain, now=NOW,
+                     state=self.state, first=True)
+        before = (self.out.read_text(), self.state.read_text())
         forked = rows(12)
         forked[1]["ref"] = "rewritten"
-        with self.assertRaisesRegex(w.Refused, "FORK"):
-            w.cmd_cosign(self.out, self.key_path, get=self.network(forked), run=self.keychain, now=NOW + 60)
-        self.assertEqual(self.out.read_text(), before)
+        for out in (self.out, self.dir / "another-out.json"):  # a different --out does not reset it
+            with self.assertRaisesRegex(w.Refused, "FORK"):
+                w.cmd_cosign(out, self.key_path, get=self.network(forked), run=self.keychain, now=NOW + 60,
+                             state=self.state)
+        self.assertEqual((self.out.read_text(), self.state.read_text()), before)
+        self.assertFalse((self.dir / "another-out.json").exists())
+
+    def test_without_the_fork_record_nothing_is_signed_unless_first(self):
+        w.cmd_keygen(self.key_path, run=self.keychain, today="2026-12-17")
+        with self.assertRaisesRegex(w.Refused, "no record of the last head"):
+            w.cmd_cosign(self.out, self.key_path, get=self.network(rows(4)), run=self.keychain, now=NOW,
+                         state=self.state)
+        self.assertFalse(self.out.exists())
+        w.cmd_cosign(self.out, self.key_path, get=self.network(rows(4)), run=self.keychain, now=NOW,
+                     state=self.state, first=True)
+        with self.assertRaisesRegex(w.Refused, "--first, but"):
+            w.cmd_cosign(self.out, self.key_path, get=self.network(rows(5)), run=self.keychain, now=NOW + 1,
+                         state=self.state, first=True)
+
+    def test_the_fork_record_survives_a_key_rotation(self):
+        w.cmd_keygen(self.key_path, run=self.keychain, today="2026-12-17")
+        w.cmd_cosign(self.out, self.key_path, get=self.network(rows(4)), run=self.keychain, now=NOW,
+                     state=self.state, first=True)
+        old = json.loads(self.key_path.read_text())["keys"][0]
+        new = new_seed()
+        self.keychain.value = new.hex()
+        rotated = w.key_document([dict(old, status="retired"), w.key_entry(w.public_of(new), "2026-12-18")])
+        self.key_path.write_text(json.dumps(rotated))
+        doc = w.cmd_cosign(self.out, self.key_path, get=self.network(rows(6)), run=self.keychain, now=NOW + 5,
+                           state=self.state)
+        self.assertEqual(doc["unsigned_notes"]["extends"]["size"], 4)
+        with self.assertRaises(w.Refused):  # a relying party still accepts only active keys
+            w.verify_cosignature(json.loads(self.state.read_text()) | {"key_id": old["key_id"]}, rotated)
 
     def test_no_keychain_item_signs_nothing(self):
         self.key_path.write_text(json.dumps(key_file_for(new_seed())))
         with self.assertRaisesRegex(w.Refused, "no witness key in the Keychain"):
-            w.cmd_cosign(self.out, self.key_path, get=self.network(rows(3)), run=self.keychain, now=NOW)
+            w.cmd_cosign(self.out, self.key_path, get=self.network(rows(3)), run=self.keychain, now=NOW,
+                         state=self.state, first=True)
         self.assertFalse(self.out.exists())
 
     def test_a_keychain_error_does_not_echo_its_output(self):
@@ -408,6 +455,23 @@ class CommandsTest(unittest.TestCase):
             w.keychain_store_seed(b"\x07" * 32, run)
         self.assertNotIn("secret-looking-echo", str(caught.exception))
         self.assertNotIn("07" * 32, str(caught.exception))
+
+    def test_a_keychain_read_error_prints_no_output_of_it(self):
+        def run(args, input=None, capture_output=False):
+            return SimpleNamespace(returncode=0, stdout=b"zz-not-hex-" + b"ab" * 40, stderr=b"")
+
+        self.key_path.write_text(json.dumps(key_file_for(new_seed())))
+        err = io.StringIO()
+        real_cmd = w.cmd_cosign
+        w.cmd_cosign = lambda **kw: real_cmd(key_path=self.key_path, get=self.network(rows(2)), run=run,
+                                             state=self.state, **kw)
+        try:
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(err):
+                self.assertEqual(w.main(["cosign", "--out", str(self.out), "--first"]), 1)
+        finally:
+            w.cmd_cosign = real_cmd
+        self.assertIn("not a hex seed", err.getvalue())
+        self.assertNotIn("ab" * 40, err.getvalue())
 
     def test_only_https_is_fetched(self):
         with self.assertRaises(ValueError):

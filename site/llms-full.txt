@@ -843,7 +843,10 @@ until someone outside Flashy cosigns it. AnalystOS can be that witness (Slice 15
 Flashy plan F-REC-10). `tools/flashy_witness.py cosign` reads the head, rebuilds its
 root from every leaf in `https://flashynetwork.com/.well-known/notary-log.json`
 (steps 2 and 3 above, over the whole tree), refuses a head that does not extend the
-last one it cosigned, and only then signs.
+last one it cosigned (that record is kept beside the key, outside the repo, so a fresh
+checkout cannot reset it), and only then signs. Every field of a cosignature is
+checked against the signature except `unsigned_notes` and `how_to_verify`, which say
+so; a field outside the format is refused.
 
 The key is its own: `/.well-known/analystos-witness-key.json` (`purpose`
 `log-witness`, also in `/.well-known/jwks.json`), never the seal key. The cosignature

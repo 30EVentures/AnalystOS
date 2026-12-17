@@ -24,6 +24,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 SEAL_KEY_PATH = ROOT / "site" / ".well-known" / "analystos-seal-key.json"
 WITNESS_KEY_PATH = ROOT / "site" / ".well-known" / "analystos-witness-key.json"  # Slice 156
 KEY_DOCUMENTS = (SEAL_KEY_PATH, WITNESS_KEY_PATH)
@@ -39,15 +41,28 @@ def jwk_for(key: dict) -> dict:
     return {"kty": "OKP", "crv": "Ed25519", "x": x, "kid": key["key_id"], "use": "sig", "alg": "EdDSA"}
 
 
+def validator(doc):
+    """The checker for a key document's own format; an unknown format is refused."""
+    from analystos.l4.seal_verify import KEY_FILE_FORMAT, validate_key_file as seal_problems
+    from tools.flashy_witness import KEY_FORMAT, validate_key_file as witness_problems
+
+    checkers = {KEY_FILE_FORMAT: seal_problems, KEY_FORMAT: witness_problems}
+    fmt = doc.get("format") if isinstance(doc, dict) else None
+    if fmt not in checkers:
+        raise ValueError(f"no key document format {fmt!r}")
+    return checkers[fmt]
+
+
 def build(documents=KEY_DOCUMENTS) -> str:
-    keys = []
+    keys, every_id = [], []
     for path in documents:
-        if path != SEAL_KEY_PATH and not path.exists():
-            continue  # only the seal key is required
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))  # a missing document fails loudly
+        problems = validator(doc)(doc)
+        if problems:
+            raise ValueError(f"{Path(path).name} does not check: " + "; ".join(problems))
+        every_id += [k["key_id"] for k in doc["keys"]]
         keys += [jwk_for(k) for k in doc["keys"] if k.get("status") == "active"]
-    kids = [k["kid"] for k in keys]
-    if len(kids) != len(set(kids)):
+    if len(every_id) != len(set(every_id)):
         raise ValueError("a kid appears in more than one key document")
     return json.dumps({"keys": keys}, indent=2) + "\n"
 

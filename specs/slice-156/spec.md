@@ -30,8 +30,9 @@ A witness that checks before it signs, and a cosignature nobody has to take on t
    - rebuilds the RFC 6962 root over the first `size` leaves (leaf rule as in Slice
      147) and refuses to sign unless it equals the published root;
    - refuses to sign a head that does not extend the last head it cosigned (smaller
-     size, or a prefix that no longer rebuilds to the old root: a fork is evidence,
-     reported, never signed);
+     size, a prefix that no longer rebuilds to the old root, or an earlier time: a
+     fork is evidence, reported, never signed). That record is kept outside the repo,
+     beside the key, and its absence is refused unless `--first`;
    - refuses to sign unless the Keychain seed's public key is the active published key;
    - writes a C2SP `cosignature/v1` (Ed25519) over the checkpoint
      `origin / size / base64(root)` into `site/witness/flashy-log/cosignature.json`,

@@ -2,7 +2,7 @@
 """AnalystOS as an outside witness of Flashy Network's transparency log (Slice 156).
 
     python3 tools/flashy_witness.py keygen                 make the witness key (once)
-    python3 tools/flashy_witness.py cosign [--out PATH]    check the live head, then cosign it
+    python3 tools/flashy_witness.py cosign [--out PATH] [--first]   check the live head, then cosign it
     python3 tools/flashy_witness.py verify [PATH] [--key-file PATH]
 
 Flashy plan item F-REC-10. Flashy's log publishes a head (size, root) that anyone can
@@ -12,8 +12,11 @@ someone outside Flashy cosigns it. This is that someone, and it checks before it
   root     the RFC 6962 root over the first `size` leaves of the stream the head names
            (leaf rule as in tools/log_links.py) must equal the published root
   extends  the head must extend the last head this witness cosigned: never smaller,
-           and the old prefix must still rebuild to the old root. A fork is reported
-           and never signed
+           the old prefix must still rebuild to the old root, and time never goes
+           back. A fork is reported and never signed. The last cosignature is kept
+           outside the repo (~/.analystos/witness/flashy-log-last.json, beside the
+           Keychain key it belongs with), so a fresh checkout or another --out cannot
+           reset it; without it the tool refuses unless told --first
   key      the Keychain seed's public key must be the active key in
            site/.well-known/analystos-witness-key.json
 
@@ -60,6 +63,7 @@ from tools.log_links import API, LOG, leaf_hash  # noqa: E402
 KEY_PATH = ROOT / "site" / ".well-known" / "analystos-witness-key.json"
 KEY_URL = "https://analystos.dev/.well-known/analystos-witness-key.json"
 OUT = ROOT / "site" / "witness" / "flashy-log" / "cosignature.json"
+STATE = Path.home() / ".analystos" / "witness" / "flashy-log-last.json"
 
 KEY_FORMAT = "analystos-witness-key/1"
 COSIGNATURE_FORMAT = "analystos-log-cosignature/1"
@@ -88,6 +92,13 @@ _KEY_ID = re.compile(r"^[0-9a-f]{16}$")
 CARRIED_KEY_FIELDS = frozenset({
     "public_key", "publicKey", "vkey", "jwk", "jwks", "key", "keys", "x", "key_url", "keyUrl",
     "jwks_uri", "jwksUri", "key_file", "verification_key", "verificationKey",
+})
+# Every field a cosignature may have. Anything else is refused rather than shown
+# beside a valid signature as if it were signed. Only `unsigned_notes` and
+# `how_to_verify` are not checked against the signature, and say so.
+COSIGNATURE_FIELDS = frozenset({
+    "format", "witness", "cosigner", "key_id", "origin", "log", "head_source", "size", "root", "time",
+    "at", "checkpoint", "cosignature", "unsigned_notes", "how_to_verify",
 })
 _PRIVATE_FIELDS = frozenset({"d", "seed", "private_key", "privateKey", "secret", "secret_key"})
 
@@ -347,11 +358,16 @@ def validate_key_file(doc):
     return problems
 
 
-def active_keys(key_file):
+def active_keys(key_file, include_retired=False):
     problems = validate_key_file(key_file)
     if problems:
         raise Refused("the witness key file does not check: " + "; ".join(problems))
-    return [b64u_key(k["public_key"]) for k in key_file["keys"] if k["status"] == "active"]
+    wanted = ("active", "retired") if include_retired else ("active",)
+    return [b64u_key(k["public_key"]) for k in key_file["keys"] if k["status"] in wanted]
+
+
+def utc(timestamp):
+    return datetime.datetime.fromtimestamp(timestamp, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 # ── verify ───────────────────────────────────────────────────────────────────
@@ -367,17 +383,24 @@ def _carried_keys(value, where="$"):
             yield from _carried_keys(v, f"{where}[{i}]")
 
 
-def verify_cosignature(doc, key_file, origin=ORIGIN):
+def verify_cosignature(doc, key_file, origin=ORIGIN, include_retired=False):
     """``{size, root, time, key_id}`` when ``doc`` is a cosignature by an active key in
     ``key_file``, else ``Refused``. ``key_file`` is what the relying party fetched from
-    KEY_URL (or pinned); nothing in ``doc`` chooses the key."""
-    keys = active_keys(key_file)
+    KEY_URL (or pinned); nothing in ``doc`` chooses the key. ``include_retired`` is for
+    the witness reading its own last cosignature after a rotation."""
+    keys = active_keys(key_file, include_retired)
     if not isinstance(doc, dict) or doc.get("format") != COSIGNATURE_FORMAT:
         raise Refused(f"not an {COSIGNATURE_FORMAT} document")
     carried = list(_carried_keys(doc))
     if carried:
         raise Refused(f"the cosignature carries a key ({', '.join(carried)}); a key is never taken from "
                       f"the thing it verifies: fetch {KEY_URL}")
+    extra = sorted(set(doc) - COSIGNATURE_FIELDS)
+    if extra:
+        raise Refused(f"fields no cosignature has: {', '.join(extra)}")
+    if doc.get("log") != LOG or doc.get("head_source") != API:
+        raise Refused(f"the cosignature names log {doc.get('log')!r} / {doc.get('head_source')!r}, "
+                      f"not {LOG} / {API}")
     if doc.get("cosigner") != COSIGNER or doc.get("witness") != WITNESS:
         raise Refused(f"the cosigner is {doc.get('cosigner')!r} / {doc.get('witness')!r}, "
                       f"not {COSIGNER} / {WITNESS}")
@@ -385,7 +408,7 @@ def verify_cosignature(doc, key_file, origin=ORIGIN):
         raise Refused(f"origin {doc.get('origin')!r} is not the log {origin}")
     head = check_head({"head": {"size": doc.get("size"), "root": doc.get("root")}, "log": LOG})
     kid4, timestamp, signature = parse_signature_line(doc.get("cosignature"), COSIGNER)
-    if doc.get("time") != timestamp or isinstance(doc.get("time"), bool):
+    if type(doc.get("time")) is not int or doc["time"] != timestamp or doc.get("at") != utc(timestamp):
         raise Refused("the document's time is not the time that was signed")
     body = checkpoint_body(origin, head["size"], bytes.fromhex(head["root"][2:]))
     if doc.get("checkpoint") != body.decode("utf-8"):
@@ -398,7 +421,7 @@ def verify_cosignature(doc, key_file, origin=ORIGIN):
             if doc.get("key_id") != key_id(public):
                 raise Refused("key_id names a different key from the one that signed")
             return {"size": head["size"], "root": head["root"], "time": timestamp, "key_id": key_id(public)}
-    raise Refused("signed by no active key published at analystos.dev")
+    raise Refused(f"signed by no {'' if include_retired else 'active '}key published at analystos.dev")
 
 
 # ── sign ─────────────────────────────────────────────────────────────────────
@@ -422,6 +445,9 @@ def cosign(head, stream, seed, key_file, previous=None, now=None):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
     timestamp = int(time.time() if now is None else now)
+    if previous is not None and timestamp < previous["time"]:
+        raise Refused(f"the clock reads {timestamp}, before the last cosignature's {previous['time']}; "
+                      "nothing is signed")
     body = checkpoint_body(ORIGIN, head["size"], bytes.fromhex(head["root"][2:]))
     signature = Ed25519PrivateKey.from_private_bytes(seed).sign(cosigned_message(timestamp, body))
     doc = {
@@ -435,15 +461,16 @@ def cosign(head, stream, seed, key_file, previous=None, now=None):
         "size": head["size"],
         "root": head["root"],
         "time": timestamp,
-        "at": datetime.datetime.fromtimestamp(timestamp, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "at": utc(timestamp),
         "checkpoint": body.decode("utf-8"),
         "cosignature": signature_line(COSIGNER, c2sp_key_id(COSIGNER, SIG_TYPE_COSIGNATURE, public),
                                       timestamp, signature),
-        "checked": checked,
+        "unsigned_notes": checked,
         "how_to_verify": ("Rebuild the C2SP cosignature/v1 message from origin, size, root and time, and "
                           "check the signature line against the active key of the witness key document "
                           "AnalystOS serves at /.well-known/analystos-witness-key.json on analystos.dev, "
-                          "fetched by you. This document carries no key on purpose."),
+                          "fetched by you. This document carries no key on purpose. unsigned_notes "
+                          "and this text are not covered by the signature."),
     }
     verify_cosignature(doc, key_file)
     return doc
@@ -539,14 +566,23 @@ def cmd_keygen(key_path=KEY_PATH, run=subprocess.run, today=None):
     return {"key_id": key_id(public), "vkey": vkey(COSIGNER, public)}
 
 
-def cmd_cosign(out=OUT, key_path=KEY_PATH, get=get_json, run=subprocess.run, now=None):
+def cmd_cosign(out=OUT, key_path=KEY_PATH, get=get_json, run=subprocess.run, now=None, state=STATE, first=False):
     key_file = json.loads(Path(key_path).read_text(encoding="utf-8"))
-    previous = None
-    if Path(out).exists():
-        previous = verify_cosignature(json.loads(Path(out).read_text(encoding="utf-8")), key_file)
+    state = Path(state)
+    if state.exists():
+        if first:
+            raise Refused(f"--first, but {state} holds an earlier cosignature; nothing is signed")
+        previous = verify_cosignature(json.loads(state.read_text(encoding="utf-8")), key_file,
+                                      include_retired=True)
+    elif first:
+        previous = None
+    else:
+        raise Refused(f"no record of the last head this witness cosigned ({state}); without it a fork "
+                      "cannot be seen. Restore it, or pass --first for the very first cosignature")
     head = check_head(get(API))
     stream = get(LOG, limit=LOG_MAX_BYTES)
     doc = cosign(head, stream, keychain_read_seed(run), key_file, previous, now)
+    _write(state, doc)  # the fork record first: a later failure must not lose it
     _write(out, doc)
     return doc
 
@@ -572,10 +608,10 @@ def main(argv=None):
             return 0
         if command == "cosign":
             out = Path(option("--out", OUT))
-            doc = cmd_cosign(out=out)
-            extends = doc["checked"]["extends"]
+            doc = cmd_cosign(out=out, first="--first" in argv)
+            extends = doc["unsigned_notes"]["extends"]
             print(f"cosigned head {doc['size']} {doc['root']} with key {doc['key_id']}"
-                  f" (rebuilt from {doc['checked']['leaves_read']} leaves"
+                  f" (rebuilt from {doc['unsigned_notes']['leaves_read']} leaves"
                   f"{'; extends ' + str(extends['size']) if extends else ''}) -> {out}")
             return 0
         if command == "verify":

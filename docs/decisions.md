@@ -3776,8 +3776,20 @@ the first outside witness of Flashy Network's transparency log (F-REC-10, room i
   Flashy's to verify; the witness instead rebuilds the RFC 6962 root from every leaf
   of the stream the API names, and signs only if it matches. It also refuses a head
   that is smaller than, or whose prefix no longer rebuilds to, the last head it
-  cosigned: a fork is evidence, never signed. Measured live on 2026-12-17: 44,651
-  leaves rebuilt to the published root.
+  cosigned, or whose time is earlier: a fork is evidence, never signed. The last
+  cosignature is kept at `~/.analystos/witness/flashy-log-last.json`, beside the
+  Keychain key, not in the repo or at `--out`, so a fresh checkout or another output
+  path cannot reset it; without it the tool refuses unless told `--first`. Measured
+  live on 2026-12-17: 44,651 leaves rebuilt to the published root.
+- **Nothing unsigned is presented as signed.** The verifier checks `log`,
+  `head_source` and `at` as well as the signed fields, refuses any field outside the
+  format, and the witness's own notes (`unsigned_notes`: leaves read, which head it
+  extends) say they are not covered by the signature. A fresh-context review found
+  these gaps before the PR; they are fixed and tested.
+- **Open hardening question.** The Keychain item was created without `-T ""`, so
+  (inferred, not tested) any process running as the owner can read it through
+  `security` without a prompt. Re-creating it with an empty access list would prompt
+  on every cosign; that is the owner's call.
 - **C2SP `tlog-cosignature` v1, not our own format.** It is what existing transparency
   log witnesses speak (Ed25519, signature type 0x04, a domain-separated message), so
   Flashy or anyone can check it with existing tooling. The encoders are tested against

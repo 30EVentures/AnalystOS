@@ -13,6 +13,66 @@
       "at": "2026-12-05T15:43:05Z",
       "verdict": "checked",
       "url": "https://analystos.dev/witness/flashyos/office-2026-12-04.json"
+    },
+    {
+      "observance": "office-2026-12-05",
+      "at": "2026-12-19T12:20:51Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-05.json"
+    },
+    {
+      "observance": "office-2026-12-06",
+      "at": "2026-12-19T12:20:51Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-06.json"
+    },
+    {
+      "observance": "office-2026-12-07",
+      "at": "2026-12-19T12:20:51Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-07.json"
+    },
+    {
+      "observance": "office-2026-12-08",
+      "at": "2026-12-19T12:20:52Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-08.json"
+    },
+    {
+      "observance": "office-2026-12-09",
+      "at": "2026-12-19T12:20:52Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-09.json"
+    },
+    {
+      "observance": "office-2026-12-10",
+      "at": "2026-12-19T12:20:52Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-10.json"
+    },
+    {
+      "observance": "office-2026-12-11",
+      "at": "2026-12-19T12:20:52Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-11.json"
+    },
+    {
+      "observance": "office-2026-12-12",
+      "at": "2026-12-19T12:20:53Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-12.json"
+    },
+    {
+      "observance": "office-2026-12-13",
+      "at": "2026-12-19T12:20:53Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-13.json"
+    },
+    {
+      "observance": "office-2026-12-14",
+      "at": "2026-12-19T12:20:53Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-14.json"
     }
   ]
 }

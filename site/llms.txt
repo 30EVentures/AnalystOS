@@ -18,7 +18,8 @@
 - [Seal specification](https://analystos.dev/docs/seal.md): How a report is sealed and how anyone re-verifies it offline; includes a worked test vector
 - `POST https://analystos.dev/api/v1/verify`: stateless verification of any seal bundle, no account
 - [Seal verification key](https://analystos.dev/.well-known/analystos-seal-key.json): the public key seals are signed with (analystos-seal-key/1)
-- [Signing keys](https://analystos.dev/.well-known/jwks.json): the same public keys as a standard JWKS (Ed25519, kid = key_id)
+- [Witness key](https://analystos.dev/.well-known/analystos-witness-key.json): the key AnalystOS cosigns transparency-log heads with, after rebuilding them (analystos-witness-key/1, C2SP cosignature/v1); never used for seals
+- [Signing keys](https://analystos.dev/.well-known/jwks.json): every public key above as a standard JWKS (Ed25519, kid = key_id)
 
 ## Identity and the FlashyOS mesh
 

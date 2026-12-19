@@ -1,0 +1,20 @@
+{
+  "cosignature_format": "https://c2sp.org/tlog-cosignature",
+  "format": "analystos-witness-key/1",
+  "keys": [
+    {
+      "added": "2026-12-17",
+      "algorithm": "ed25519",
+      "c2sp_key_id": "523701bb",
+      "cosigner": "analystos.dev/witness",
+      "key_id": "396daf4c90048f9b",
+      "public_key": "9smk1zw3ubNEHURwV_c03C8YFYpKZsH-ppkyNwfwNqI",
+      "purpose": "log-witness",
+      "status": "active",
+      "vkey": "analystos.dev/witness+523701bb+BPbJpNc8N7mzRB1EcFf3NNwvGBWKSmbB/qaZMjcH8Dai"
+    }
+  ],
+  "note": "Used only to cosign transparency-log heads after rebuilding them from their leaves. Report seals are signed with a different key (/.well-known/analystos-seal-key.json). Verify a cosignature against this file, fetched from this URL, never against a key that arrives with the cosignature.",
+  "org": "analystos",
+  "purpose": "log-witness"
+}

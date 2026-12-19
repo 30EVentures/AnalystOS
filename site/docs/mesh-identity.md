@@ -121,6 +121,36 @@ Flashy's verify page names RFC 6962 but not the leaf input; step 2 was worked ou
 a real proof and reproduced on 15 rows of two kinds on 2026-12-03. Entries newer than
 the last fold are listed in `not_yet`.
 
+## Witnessing the log's head
+
+The log's head is reproducible but, by Flashy's own account, not tamper-evident
+until someone outside Flashy cosigns it. AnalystOS can be that witness (Slice 156,
+Flashy plan F-REC-10). `tools/flashy_witness.py cosign` reads the head, rebuilds its
+root from every leaf in `https://flashynetwork.com/.well-known/notary-log.json`
+(steps 2 and 3 above, over the whole tree), refuses a head that does not extend the
+last one it cosigned (that record is kept beside the key, outside the repo, so a fresh
+checkout cannot reset it), and only then signs. Every field of a cosignature is
+checked against the signature except `unsigned_notes` and `how_to_verify`, which say
+so; a field outside the format is refused.
+
+The key is its own: `/.well-known/analystos-witness-key.json` (`purpose`
+`log-witness`, also in `/.well-known/jwks.json`), never the seal key. The cosignature
+is C2SP `cosignature/v1`, Ed25519, cosigner `analystos.dev/witness`, over the
+checkpoint `flashynetwork.com/.well-known/notary-log.json` / size / base64(root). To
+check one:
+
+1. Fetch the witness key document yourself, from analystos.dev. Never use a key, key
+   URL or vkey that arrives with a cosignature; ours carry none, and the verifier
+   refuses one that does.
+2. Rebuild `cosignature/v1\ntime <time>\n<origin>\n<size>\n<base64 root>\n`.
+3. Base64-decode the signature line: 4 bytes of key id (SHA-256 of
+   `analystos.dev/witness\n\x04` + the public key, first 4 bytes), 8 bytes of time
+   (big-endian; must equal `time`), 64 bytes of Ed25519 signature over step 2.
+
+Or: `python3 tools/flashy_witness.py verify <file>`. The witness seed lives in the
+owner's Keychain, not in CI, so cosignatures are made by hand for now; serving one
+(`/witness/flashy-log/cosignature.json`) is a decision made each time it is committed.
+
 ## Deliberately not served
 
 | File | Why not |

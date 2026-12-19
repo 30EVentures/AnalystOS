@@ -3754,3 +3754,54 @@ byte, and the live OpenAPI receipt schema names `ledger`.
   building it now would mean guessing a format. The weekly watcher reports when the
   package appears, and the next message to Flashy asks for it.
 - **Nothing is `ours` now.** Every open row waits on the owner (13) or on Flashy (28).
+
+## 2026-12-17 — Slice 156: AnalystOS witnesses Flashy's log head
+
+The owner approved publishing a dedicated witness key (2026-12-17) so AnalystOS can be
+the first outside witness of Flashy Network's transparency log (F-REC-10, room item 6).
+
+- **A separate key, not the seal key.** One key per purpose: a stolen witness key must
+  not forge a report seal, and the reverse. The witness key has its own document,
+  `/.well-known/analystos-witness-key.json` (`analystos-witness-key/1`, `purpose`
+  `log-witness`), which the seal verifier rejects by format; the witness verifier
+  reads only that document, so the seal key cannot verify a cosignature. Both are in
+  `jwks.json`, built from both documents; a kid in two documents is refused. The JWK
+  entries keep only standard members, so the live seal entry is unchanged byte for
+  byte; purpose is stated by the document each key comes from.
+- **The seed is in the Keychain only.** Service `analystos-witness-key`, written and
+  read through `security` on stdin/stdout pipes, so it is on no command line, in no
+  file or environment, and never printed. Consequence: cosigning runs on the owner's
+  Mac, by hand. A scheduled witness needs a decision about where the key may live.
+- **Check, then sign.** Flashy's head carries no signature, so there is nothing of
+  Flashy's to verify; the witness instead rebuilds the RFC 6962 root from every leaf
+  of the stream the API names, and signs only if it matches. It also refuses a head
+  that is smaller than, or whose prefix no longer rebuilds to, the last head it
+  cosigned, or whose time is earlier: a fork is evidence, never signed. The last
+  cosignature is kept at `~/.analystos/witness/flashy-log-last.json`, beside the
+  Keychain key, not in the repo or at `--out`, so a fresh checkout or another output
+  path cannot reset it; without it the tool refuses unless told `--first`. Measured
+  live on 2026-12-17: 44,651 leaves rebuilt to the published root.
+- **Nothing unsigned is presented as signed.** The verifier checks `log`,
+  `head_source` and `at` as well as the signed fields, refuses any field outside the
+  format, and the witness's own notes (`unsigned_notes`: leaves read, which head it
+  extends) say they are not covered by the signature. A fresh-context review found
+  these gaps before the PR; they are fixed and tested.
+- **Open hardening question.** The Keychain item was created without `-T ""`, so
+  (inferred, not tested) any process running as the owner can read it through
+  `security` without a prompt. Re-creating it with an empty access list would prompt
+  on every cosign; that is the owner's call.
+- **C2SP `tlog-cosignature` v1, not our own format.** It is what existing transparency
+  log witnesses speak (Ed25519, signature type 0x04, a domain-separated message), so
+  Flashy or anyone can check it with existing tooling. The encoders are tested against
+  the C2SP signed-note vector and the RFC 6962 vector; not yet against a third-party
+  verifier. The origin line is the log URL Flashy's API names, without the scheme,
+  because Flashy has not named an origin. Cosigner name `analystos.dev/witness`.
+- **A key in the cosignature is never trusted.** The cosignature document carries no
+  key and no key URL; the verifier refuses one that does, fetches only
+  `https://analystos.dev/.well-known/analystos-witness-key.json` (or uses a file the
+  relying party pinned), and never fetches a URL the document names. This is the half
+  of room item 6 we control; Flashy's slot today does the opposite and takes ES256.
+- **Not served yet.** A cosignature would be served at
+  `/witness/flashy-log/cosignature.json` (the fence allows exactly that path), but
+  committing one is a publication decision for the owner, as is deploying the key and
+  telling Flashy it exists. Nothing was sent to Flashy.

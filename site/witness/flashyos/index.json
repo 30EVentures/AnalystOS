@@ -73,6 +73,36 @@
       "at": "2026-12-19T12:20:53Z",
       "verdict": "checked",
       "url": "https://analystos.dev/witness/flashyos/office-2026-12-14.json"
+    },
+    {
+      "observance": "office-2026-12-15",
+      "at": "2026-12-20T12:27:40Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-15.json"
+    },
+    {
+      "observance": "office-2026-12-16",
+      "at": "2026-12-20T12:27:40Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-16.json"
+    },
+    {
+      "observance": "office-2026-12-17",
+      "at": "2026-12-20T12:27:40Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-17.json"
+    },
+    {
+      "observance": "office-2026-12-18",
+      "at": "2026-12-20T12:27:41Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-18.json"
+    },
+    {
+      "observance": "office-2026-12-19",
+      "at": "2026-12-20T12:27:41Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-19.json"
     }
   ]
 }

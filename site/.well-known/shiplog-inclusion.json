@@ -8,8 +8,8 @@
     "node": "sha256(0x01 || left || right) (RFC 6962)"
   },
   "checked_at_head": {
-    "size": 46098,
-    "root": "0x0e867d5830cee46868f7b47185c6a8ca1b34f3b87fd29699a0699375357f1d22"
+    "size": 46798,
+    "root": "0x492de84a92d46ed98b36a098b8a08d28b72a2bc9b6f7474f52d79f1ed89073b5"
   },
   "entries": [
     {

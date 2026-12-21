@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-08T15:34:07.809Z",
+  "generated": "2026-12-21T02:25:41.410Z",
   "entries": [
+    {
+      "id": "ship/analystos/eb85a51ddad4",
+      "repo": "repo/analystos",
+      "at": "2026-12-20T21:25:24-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #137 from 30EVentures/slice-156-witness",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-21",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 156: AnalystOS witnesses Flashy's log head",
+      "refs": {
+        "commit": "eb85a51ddad4931c9cebe363a7fa296294714cb4",
+        "pr": "https://github.com/30EVentures/analystos/pull/137"
+      },
+      "digest": "dc6f37f95c10768ce1281c5a381920ac115b25d4c1556aa0a600973b72100404"
+    },
     {
       "id": "ship/analystos/eafb02f8ffe1",
       "repo": "repo/analystos",

@@ -46,6 +46,7 @@ EXACT_FILES = (
     "tools/drills.py",  # Slice 145: daily drills; reads FlashyOS's AAO corpus (counts only)
     "tools/flashy_watch.py",  # Slice 146: reads public signals of Flashy's fixes; writes nothing
     "tools/log_links.py",  # Slice 147: links record entries to their proofs on Flashy's log
+    "tools/flashy_witness.py",  # Slice 156: rebuilds Flashy's log head, then cosigns it
     "fixtures/flashy-log/proof-2026-12-03.json",  # Slice 147: a real proof, captured once
     ".github/workflows/flashy-watch.yml",
     ".github/workflows/flashyid-canary.yml",  # Slice 137: the nightly flashyID key canary
@@ -53,6 +54,7 @@ EXACT_FILES = (
     "site/.well-known/flashyos.json",
     "site/.well-known/flashyos-charter.json",
     "site/.well-known/analystos-seal-key.json",
+    "site/.well-known/analystos-witness-key.json",  # Slice 156: the witness key, its own purpose
     "site/flashyos.roles.json",
     "analystos/conformance.py",
     "analystos/api_v1/audit_chain.py",  # imported by the conformance runner and corpus builder
@@ -108,6 +110,7 @@ SERVED_PATHS = (
     "/.well-known/flashyos.json",
     "/.well-known/flashyos-charter.json",
     "/.well-known/analystos-seal-key.json",
+    "/.well-known/analystos-witness-key.json",
     "/.well-known/jwks.json",
     "/.well-known/devlog.fragment.json",
     "/.well-known/shiplog.json",
@@ -174,6 +177,7 @@ OBSERVATION_PAGE = re.compile(
     r"^site/practice/(index\.json|[a-z][a-z-]*/\d{4}-\d{2}-\d{2}\.json)$"
     r"|^site/witness/flashyos/(index\.json|baseline\.json|[a-z0-9][a-z0-9._-]*\.json)$"
     r"|^site/drills/(index\.json|\d{4}-\d{2}-\d{2}\.json)$"
+    r"|^site/witness/flashy-log/cosignature\.json$"  # Slice 156: written by tools/flashy_witness.py
 )
 
 

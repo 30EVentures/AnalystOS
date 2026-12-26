@@ -1,0 +1,17 @@
+{
+  "format": "analystos-practice/1",
+  "subject": "org/analystos",
+  "liturgy": "record-verify",
+  "date": "2026-12-26",
+  "started": "2026-12-26T13:15:48Z",
+  "ended": "2026-12-26T13:15:48Z",
+  "code": {
+    "repo": "repo/analystos",
+    "commit": "c5d637a9da03df22577fe68e82e5cf51c2b2b1c2"
+  },
+  "ok": true,
+  "exit": 0,
+  "output": {
+    "text": "ok — 71 seals recomputed\n"
+  }
+}

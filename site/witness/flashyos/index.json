@@ -127,6 +127,24 @@
       "at": "2026-12-23T13:56:22Z",
       "verdict": "checked",
       "url": "https://analystos.dev/witness/flashyos/office-2026-12-23.json"
+    },
+    {
+      "observance": "office-2026-12-24",
+      "at": "2026-12-26T13:15:51Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-24.json"
+    },
+    {
+      "observance": "office-2026-12-25",
+      "at": "2026-12-26T13:15:51Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-25.json"
+    },
+    {
+      "observance": "office-2026-12-26",
+      "at": "2026-12-26T13:15:52Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-26.json"
     }
   ]
 }

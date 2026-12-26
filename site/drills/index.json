@@ -2,6 +2,11 @@
   "format": "analystos-drills-index/1",
   "pages": [
     {
+      "date": "2026-12-26",
+      "ok": true,
+      "url": "/drills/2026-12-26.json"
+    },
+    {
       "date": "2026-12-25",
       "ok": true,
       "url": "/drills/2026-12-25.json"

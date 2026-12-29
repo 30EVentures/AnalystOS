@@ -151,6 +151,18 @@
       "at": "2026-12-28T16:50:09Z",
       "verdict": "checked",
       "url": "https://analystos.dev/witness/flashyos/office-2026-12-27.json"
+    },
+    {
+      "observance": "office-2026-12-28",
+      "at": "2026-12-29T15:07:27Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-28.json"
+    },
+    {
+      "observance": "office-2026-12-29",
+      "at": "2026-12-29T15:07:28Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-29.json"
     }
   ]
 }

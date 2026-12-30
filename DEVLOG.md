@@ -3,6 +3,10 @@
 _This is the changelog. "Devlog" and "changelog" name the same document here —_
 _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconciling._
 
+## 2026-12-30
+
+- Merge pull request #138 from 30EVentures/slice-157-institutional-output ([`fbc1ab2ff1c9`](https://github.com/30EVentures/analystos/commit/fbc1ab2ff1c96d38ba089130460f81563f55afba))
+
 ## 2026-12-20
 
 - Merge pull request #137 from 30EVentures/slice-156-witness ([`eb85a51ddad4`](https://github.com/30EVentures/analystos/commit/eb85a51ddad4931c9cebe363a7fa296294714cb4))

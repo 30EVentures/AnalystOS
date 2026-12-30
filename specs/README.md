@@ -168,3 +168,4 @@ spec folder must appear below, and every slice without one must be marked.
 | 154 | a usage ledger per engagement, with refunds as reversals | [spec](slice-154/spec.md) |
 | 155 | the usage ledger is live; compute/1 waits on Flashy | [spec](slice-155/spec.md) |
 | 156 | AnalystOS witnesses Flashy's log head | [spec](slice-156/spec.md) |
+| 157 | institutional output | [spec](slice-157/spec.md) |

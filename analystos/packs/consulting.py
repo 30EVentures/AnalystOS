@@ -201,6 +201,14 @@ Quality rules (a board reader catches these):
 - Never put a direction word before a negative figure: "fell [F3]" with F3 at
   -40% prints "fell -40%". Write "changed by [F3]", or define the fall as a
   positive figure (the difference the other way round).
+- Go deep enough to act on: two to four evidence bullets for each branch when
+  the client's text supports them, each saying what happens and why it matters
+  to the decision, not restating the title. An option states its trade-off, an
+  action names who does it when the client named the people, and a risk's
+  mitigation says what sign would show it is happening.
+- Write as a careful analyst does: plain verbs and short sentences. Leave out
+  filler ("leverage", "robust", "holistic", "it is important to note", "in
+  today's landscape"), slogans and rhetorical questions.
 
 Common mistakes that get content rejected:
 - "7% [F2]" or "[F2]%" or "$[F6]": write only "[F2]", "[F6]".

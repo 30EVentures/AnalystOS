@@ -161,7 +161,7 @@ class RichPdfChartPaginationTest(unittest.TestCase):  # Done when #2
         pdf_bytes = render_rich_pdf(report, segments, SRC)
         with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
             self.assertGreater(len(pdf.pages), 2)  # confirms this genuinely spans multiple pages
-            rects_per_page = [len(page.rects) for page in pdf.pages]
+            rects_per_page = [len(_drawn_in_a_chart(page)) for page in pdf.pages]
         # the waterfall's 3 bars must all land on exactly one page - never
         # split 2+1, or 1+2, across a boundary
         pages_with_chart_rects = [n for n in rects_per_page if n > 0]
@@ -178,7 +178,7 @@ class RichPdfChartPaginationTest(unittest.TestCase):  # Done when #2
         with patch.object(rich_pdf, "_detect_chart_type", return_value="waterfall"):
             pdf_bytes = render_rich_pdf(report, SEGMENTS, SRC)
         with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
-            all_rects = [r for p in pdf.pages for r in p.rects]
+            all_rects = [r for p in pdf.pages for r in _drawn_in_a_chart(p)]
         # the boxed panels (insight/disclosure-gap/outlook) are expected
         # and fine - what must never appear is a waterfall *bar* color,
         # which only the chart renderer itself ever produces
@@ -193,6 +193,12 @@ class RichPdfChartPaginationTest(unittest.TestCase):  # Done when #2
             _close(r["non_stroking_color"], c) for c in bar_colors
         )]
         self.assertEqual(chart_rects, [])
+
+
+def _drawn_in_a_chart(page):
+    """The filled rectangles that are not page furniture: the cover band starts at the page edge,
+    and a table's header row or an implication band is as wide as the text."""
+    return [r for r in page.rects if r["x0"] > 0 and r["width"] < rich_pdf._WIDTH - 1]
 
 
 def _rgb(reportlab_color):

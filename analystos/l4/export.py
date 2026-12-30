@@ -284,6 +284,31 @@ def event_line(segment):
     return line
 
 
+def usd_decimals(value, currency_unit="actual"):
+    """Decimals a compact dollar amount needs to say what the source said (Slice 157):
+    $1.95 billion is "$1.95B", never "$2.0B". The fewest of one to three that lose nothing;
+    an amount no short form can hold (a computed average) keeps one, or two in billions."""
+    try:
+        amount = abs(float(value)) * _CURRENCY_UNITS.get(currency_unit, 1)
+    except (TypeError, ValueError, OverflowError):
+        return 1
+    if not math.isfinite(amount) or amount < 1_000:
+        return 1
+    size = max(size for size, _ in _COMPACT_UNITS if amount >= size)
+    with localcontext() as context:
+        context.prec = _DECIMAL_PRECISION
+        scaled = Decimal(f"{amount:.12g}") / size  # 2.01 * 1e6 is 2009999.9999999998: noise, not digits
+        for decimals in (1, 2, 3):
+            if scaled == scaled.quantize(Decimal(1).scaleb(-decimals)):
+                return decimals
+    return 2 if size == 1_000_000_000 else 1
+
+
+def format_shown(value, spec, currency_unit="actual"):
+    """``format_number`` at the precision a report prints: see ``usd_decimals``."""
+    return format_number(value, spec, currency_unit, usd_decimals(value, currency_unit) if spec == "usd" else 1)
+
+
 def display_value(segment, currency_unit="actual"):
     """The final string a verified segment's value renders as - a
     formatted number for a quote/computed segment that has one, an
@@ -297,7 +322,7 @@ def display_value(segment, currency_unit="actual"):
     if segment["type"] == "event":
         return event_line(segment)
     if "value" in segment:
-        return format_number(segment["value"], segment.get("format"), currency_unit)
+        return format_shown(segment["value"], segment.get("format"), currency_unit)
     return segment["text"]
 
 

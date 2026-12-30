@@ -59,6 +59,8 @@ def rendered_slides(spec):
             pages = range(0, len(figs), deck.SOURCES_PER_SLIDE)
             for k, start in enumerate(pages):
                 out.append((s, figs[start:start + deck.SOURCES_PER_SLIDE], k + 1, len(pages)))
+        elif s["kind"] == "work":
+            out += [(s, None, None, None)] * len(deck.work_pages(spec, s))
         else:
             out.append((s, None, None, None))
     return out
@@ -74,6 +76,8 @@ def unexplained_numbers(prs, spec):
     found = []
     for i, (slide, (spec_slide, chunk, page, pages)) in enumerate(zip(prs.slides, rendered_slides(spec)), start=1):
         text = slide_text(slide)
+        if i == 1:
+            text = re.sub(r"^\d{1,2} [A-Z][a-z]+ \d{4}$", " ", text, flags=re.M)  # the issue date, title slide only
         removable = [f"{i} / {total}"]
         ids = [f["id"] for f in chunk] if chunk is not None else list(spec_slide["figure_ids"])
         for fid in ids:
@@ -109,9 +113,9 @@ class RenderTest(unittest.TestCase):
 
     def test_numbers_are_printed_from_figures(self):
         exec_summary = slide_text(PRS.slides[1])
-        self.assertIn("churn rose from 4% F1 to 7% F2", exec_summary)
-        self.assertIn("costs $30,600 F14", exec_summary)
-        self.assertIn("rose by 3 pts F11", exec_summary)
+        self.assertIn("churn rose from 4%\u00a0F1 to 7%\u00a0F2", exec_summary)
+        self.assertIn("costs $30,600\u00a0F14", exec_summary)
+        self.assertIn("rose by 3 pts\u00a0F11", exec_summary)
 
     def test_the_renderer_adds_no_numbers_of_its_own(self):
         self.assertEqual(unexplained_numbers(PRS, SPEC), [])

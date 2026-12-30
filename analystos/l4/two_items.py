@@ -66,13 +66,32 @@ _OVER_TIME_RE = re.compile(
     r"\b(?:prior|previous\w*|last|earlier|former|current|now|today|new|old|original|initial|opening|closing|starting|ending|"
     r"before|after|baseline|years?|quarters?|months?|weeks?|days?|half|h[12]|fy\w*|period|comparative|comparable|ago|"
     r"jan(?:uary)?|feb(?:ruary)?|march|april|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|"
-    r"to[- ]date|ytd|target|goal|budget\w*|forecast|actual)\b", re.IGNORECASE)
+    r"to[- ]date|ytd|ltm|ttm|target|goal|budget\w*|forecast|actual|plan(?:ned)?|"
+    r"start|end|begin\w*|finish|pre|post|then|since|from|until|phase|stage|wave|round|launch|first|second|third|fourth|final|"
+    r"peak|trough|high|low|base|revised|restated|adjusted|estimated|expected|projected|gross|net|recent\w*|latest)\b", re.IGNORECASE)
+# Period spellings that ``_PERIOD_TOKEN_RE`` does not sort by: 4Q25, 9M25, CY25, 2025A, 3/31/25.
+_OTHER_PERIOD_RE = re.compile(
+    r"\b[1-4]Q\b|\b(?:[1-4]Q|\d{1,2}M|CY|[HQ][1-4])\s*'?\s*\d{2,4}\b|\b(?:19|20)\d\d[AEFP]\b|\b\d{1,4}[/-]\d{1,2}[/-]\d{1,4}\b|'\d\d\b",
+    re.IGNORECASE)
+_LABEL_WORD_RE = re.compile(r"[^\W_]+")
+
+
+def _differ_by_name(a, b):
+    """True if two labels share their wording and differ only in what reads as a name on both
+    sides: "Site A" and "Site B", "Pump North flow" and "Pump South flow", "Cloud revenue" and
+    "Hardware revenue". A number in the difference ("Phase 1", "Model 3") proves nothing."""
+    a, b = _LABEL_WORD_RE.findall(a), _LABEL_WORD_RE.findall(b)
+    shared = {w.lower() for w in a} & {w.lower() for w in b}
+    only = [[w for w in words if w.lower() not in shared] for words in (a, b)]
+    return all(words and any(w[0].isupper() for w in words) and not any(c.isdigit() for w in words for c in w)
+               for words in only)
 
 
 def two_items(segments, computed):
     """The operand quotes of a two-operand fact, in operand order, when it compares two things
-    (two sites, two products) and not one thing over time: two labels, no period and no word
-    of time on either. Else ``None``."""
+    (two sites, two products) and not one thing over time. That needs positive evidence: labels
+    that differ by a name, no period and no word of time on either. In any doubt ``None``, and
+    the change is reported as a change: a wrong guess here takes a real one out of a report."""
     pair = _operand_quotes(segments, computed)
     if pair is None:
         return None
@@ -85,8 +104,8 @@ def two_items(segments, computed):
 
     if any(q.get("horizon") != "reported" or q["value"] < 0  # which loss is "less"?
            or not (q.get("label") or "").strip() or _OVER_TIME_RE.search(q["label"])
-           or dated(q) for q in quotes):
+           or _OTHER_PERIOD_RE.search(f"{q['label']} {q.get('citation') or ''}") or dated(q) for q in quotes):
         return None
-    if unit_key(quotes[0]) != unit_key(quotes[1]) or quotes[0]["label"] == quotes[1]["label"]:
+    if unit_key(quotes[0]) != unit_key(quotes[1]) or not _differ_by_name(*(q["label"] for q in quotes)):
         return None
     return pair

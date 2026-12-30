@@ -76,6 +76,7 @@ from analystos.l2.gaps import covered, gap_sentences, repeats, same_gap
 from analystos.l2.prompt_safety import neutralize, sanitize_title, wrap_fact
 from analystos.l2.proofread import _report_text
 from analystos.l4.export import display_value
+from analystos.l4.two_items import two_items
 from analystos.l4.units import starts_with_unit, unit_key
 from analystos.l4.report_data import label_of, unsourced_number
 from analystos.models import model_name
@@ -745,35 +746,73 @@ def _redundant_unit_problem(text, segments=()):
 _LESS = "less|lower|lighter|fewer|smaller|shorter|cheaper"
 _MORE = "more|higher|heavier|greater|larger|bigger|longer|dearer"
 _COMPARISON_RE = re.compile(
-    r"\{\{(\d+)\}\}[^{}]*\{\{(\d+)\}\}\s+(?:\w+\s+)?(" + _LESS + "|" + _MORE + r")\s+than\b[^{}]*\{\{(\d+)\}\}",
+    r"\{\{(\d+)\}\}[^{}]*\{\{(\d+)\}\}\s+(?:(?:\w+\s+)?(" + _LESS + "|" + _MORE + r")\s+than|(below|under|above|over))\b[^{}]*\{\{(\d+)\}\}",
     re.IGNORECASE,
 )
+# "A weighs {{a}}, less than B at {{b}}": no difference cited, both figures are.
+_DIRECT_COMPARISON_RE = re.compile(
+    r"\{\{(\d+)\}\},?\s+(?:(?:which|and)\s+is\s+)?(" + _LESS + "|" + _MORE + r")\s+than\b[^{}]*\{\{(\d+)\}\}", re.IGNORECASE)
+# "..., so A is {{d}} lighter": the item is named, not cited, in the clause before {{d}}.
+_NAMED_COMPARISON_RE = re.compile(r"([^{},;:.]*)\{\{(\d+)\}\}\s+(" + _LESS + "|" + _MORE + r")\b", re.IGNORECASE)
+_LABEL_WORD_RE = re.compile(r"[^\W_]+")
+
+
+def _reversed(first, word, second, segments):
+    """The reason text when "first is <word> than second" is the wrong way round, or ``None``.
+    Negative values are not judged: a "greater" loss is the lower number."""
+    a, b = segments[first].get("value"), segments[second].get("value")
+    if a is None or b is None or min(a, b) < 0:
+        return None
+    says_less = word.lower() in (*_LESS.split("|"), "below", "under")
+    if a != b and says_less == (a < b):
+        return None
+    return f"says fact {first} is {word} than fact {second}, but their verified values are {a:g} and {b:g}"
 
 
 def _comparison_problem(text, segments):
     """"... {{b}}, {{d}} less than ... {{a}}": when d is the verified difference between a and
-    b, the comparative must agree with them (Slice 158). A "difference" has no trustworthy
+    b, the comparative must agree with them (Slice 158). So must one put without d, or with
+    the item named in the clause before d. A "difference" has no trustworthy
     sign, but here the sentence cites both operands, so which is less is a checked fact. Not
     judged: "faster"/"slower" (fewer hours, but more km/h), and negative values, where a
     "greater" loss is the lower number."""
     for sentence in re.split(r"(?<=[.!?])\s+", text):
         for match in _COMPARISON_RE.finditer(sentence):
-            first, change, second = (int(match.group(g)) for g in (1, 2, 4))
+            first, change, second = (int(match.group(g)) for g in (1, 2, 5))
             if max(first, change, second) >= len(segments):
                 continue
             a, b = segments[first].get("value"), segments[second].get("value")
             operands = [o for i, o in _change_facts(match.group(0), segments) if i == change]
-            if a is None or b is None or min(a, b) < 0 or not operands or segments[change].get("operation") != "difference":
+            if a is None or b is None or not operands or segments[change].get("operation") != "difference":
                 continue
             if not (_same_number(a, operands[0][0]) and _same_number(b, operands[0][1])
                     or _same_number(a, operands[0][1]) and _same_number(b, operands[0][0])):
                 continue
-            says_less = match.group(3).lower() in _LESS.split("|")
-            if a == b or says_less != (a < b):
-                return (
-                    f"says fact {first} is {match.group(3)} than fact {second}, but their verified "
-                    f"values are {a:g} and {b:g}"
-                )
+            problem = _reversed(first, match.group(3) or match.group(4), second, segments)
+            if problem:
+                return problem
+        for match in _DIRECT_COMPARISON_RE.finditer(sentence):
+            first, second = int(match.group(1)), int(match.group(3))
+            if max(first, second) >= len(segments):
+                continue
+            a, b = segments[first], segments[second]
+            if a.get("type") == b.get("type") == "quote" and a.get("format") == b.get("format") and unit_key(a) == unit_key(b):
+                problem = _reversed(first, match.group(2), second, segments)
+                if problem:
+                    return problem
+        for match in _NAMED_COMPARISON_RE.finditer(sentence):
+            change = int(match.group(2))
+            pair = two_items(segments, segments[change]) if change < len(segments) and segments[change].get("operation") == "difference" else None
+            if pair is None:
+                continue
+            subject = {w.lower() for w in _LABEL_WORD_RE.findall(match.group(1))}
+            labels = [{w.lower() for w in _LABEL_WORD_RE.findall(segments[i]["label"])} for i in pair]
+            named = [bool(subject & (mine - other)) for mine, other in (labels, labels[::-1])]
+            if named[0] != named[1]:
+                first, second = pair if named[0] else pair[::-1]
+                problem = _reversed(first, match.group(3), second, segments)
+                if problem:
+                    return problem
     return None
 
 
@@ -1071,7 +1110,7 @@ def _validate_chart(chart, segments):
         series.append({"label": str(point.get("label") or ""), "fact_index": index})
     if len(series) < 2:
         return None
-    if len({unit_key(segments[p["fact_index"]]) for p in series}) > 1:
+    if len({unit_key(segments[p["fact_index"]]) for p in series} - {""}) > 1:
         return None  # bars of grams beside bars of hours compare nothing (Slice 158)
 
     if chart["type"] == "waterfall":

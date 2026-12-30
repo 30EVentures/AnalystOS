@@ -524,6 +524,104 @@ class UndatedComparisonTest(unittest.TestCase):
         self.assertTrue(_validate_paragraph("North moves {{0}}, {{2}} lighter than South's {{1}}.", PUMPS))
 
 
+class SecondReviewTest(unittest.TestCase):
+    """Eight defects an independent review found in Slice 158 itself (30 Dec 2026)."""
+
+    def pair(self, before, now, a=10, b=9, op="growth_percent", value=-10, fmt="percent"):
+        pairs = [(f"{before}: {a}", a), (f"{now}: {b}", b)]
+        return [quote(before, a, pairs[0][0]), quote(now, b, pairs[1][0]), computed("Change", op, value, pairs, fmt)]
+
+    def test_only_two_names_make_two_items(self):
+        """Anything else is told as a change over time, as it always was."""
+        for before, now in (("4Q24 revenue", "4Q25 revenue"), ("1Q24 revenue", "1Q25 revenue"), ("9M24 sales", "9M25 sales"),
+                            ("2024A revenue", "2025A revenue"), ("Cash at 3/31/24", "Cash at 3/31/25"),
+                            ("Start headcount", "End headcount"), ("Pre-launch signups", "Post-launch signups"),
+                            ("CY24 sales", "CY25 sales"), ("Phase 1 output", "Phase 2 output"), ("Users then", "Users"),
+                            ("Revenue", "Adjusted revenue"), ("First wave users", "Second wave users"),
+                            ("Beginning cash", "Ending cash"), ("LTM revenue", "Revenue"), ("Peak users", "Trough users")):
+            with self.subTest(before=before):
+                segments = self.pair(before, now)
+                rep = build_deterministic_report(segments, "T")
+                self.assertIn("which declined {{2}}", rep["executive_summary"][0]["text"])
+                self.assertIn("What changed", plain(render_rich_report(rep, segments, "h")))
+
+    def test_a_date_only_in_the_quote_is_still_a_date(self):
+        pairs = [("4Q24 revenue was 10", 10), ("4Q25 revenue was 9", 9)]
+        segments = [quote("North revenue", 10, pairs[0][0]), quote("South revenue", 9, pairs[1][0]),
+                    computed("Change", "growth_percent", -10, pairs, "percent")]
+        self.assertIn("declined", build_deterministic_report(segments, "T")["executive_summary"][0]["text"])
+
+    def test_the_next_label_is_not_a_unit(self):
+        for citation, value in (("Drivers: 48 Miles: 12,400", 48), ("Staff: 12 Hours: 40", 12), ("Lines: 5 Meters: 20", 5),
+                                ("staff: 12 hours: 40", 12), ("Drivers: 48 Miles (US): 12,400", 48),
+                                ("drivers: 48 miles driven: 12,400", 48), ("Staff: 12 Hours = 40", 12),
+                                ("Drivers: 48 Miles | 12,400", 48), ("The hotel has 3 bar areas", 3), ("There are 12 bar charts", 12)):
+            with self.subTest(citation=citation):
+                self.assertEqual(display_value(quote("X", value, citation)), str(value))
+        for citation, value, shown in (("Weight: 180 kg Battery life: 8 hours", 180, "180 kg"), ("Pressure: 3 bar", 3, "3 bar"),
+                                       ("Life: 8 hours, tested", 8, "8 hours"), ("Weight | 180 g | Life | 8 hours", 180, "180 g")):
+            self.assertEqual(display_value(quote("X", value, citation)), shown)
+
+    def gaps(self, *segments):
+        return [g["text"] for g in build_deterministic_report([*PUMPS[:2], *segments], "T")["disclosure_gaps"]]
+
+    def test_a_verified_figure_disproves_a_gap_whatever_its_period_or_wording(self):
+        for fact, gap in ((quote("Q3 2026 Gross margin", 45, "Q3 2026 gross margin was 45%", "percent"),
+                           "The document does not disclose gross margin."),
+                          (quote("Pump South loudness", 58, "Noise: 58 dB"), "The document gives no noise for Pump South."),
+                          (quote("Pump South loudness", 58, "Noise of Pump South: 58 dB"), "The document gives no noise for Pump South.")):
+            self.assertNotIn(gap, self.gaps(fact, prose(gap)))
+
+    def test_a_figure_for_something_else_does_not_disprove_it(self):
+        for fact, gap in ((quote("Pump North noise", 61, "Noise: 61 dB"), "The document gives no noise for Pump South."),
+                          (quote("Q3 Product revenue", 5, "Product revenue: 5"), "The document does not disclose revenue."),
+                          (quote("Q3 2026 Gross margin", 45, "Gross margin: 45"), "The document does not disclose Q3 2025 gross margin."),
+                          (quote("Pump North noise", 61, "Pump North noise 61 dB; Pump South noise is not given"),
+                           "The document gives no noise for Pump South.")):
+            self.assertIn(gap, self.gaps(fact, prose(gap)))
+
+    def test_a_finding_is_not_a_gap(self):
+        for text in ("The filing discloses no material weaknesses in internal controls.", "The report does not give up on growth.",
+                     "The release discloses no change in dividend policy.", "The report states no impairment charges.",
+                     "The document states no change to guidance.", "The filing discloses no weaknesses for Q3 2026."):
+            self.assertNotIn(text, self.gaps(prose(text)))
+        for text in ("The brochure states no noise level for Pump South.", "The filing discloses no figure for churn.",
+                     "The document gives no price for Pump South."):
+            self.assertIn(text, self.gaps(prose(text)))
+
+    def test_one_quote_without_its_unit_does_not_cost_the_chart(self):
+        days = [quote("Q1 2026 DSO", 45, "DSO was 45 days in Q1 2026"), quote("Q2 2026 DSO", 47, "rose to 47 in Q2 2026"),
+                quote("Q3 2026 DSO", 49, "and 49 in Q3 2026")]
+        chart = {"type": "line", "title": "DSO", "format": "number",
+                 "series": [{"label": s["label"], "fact_index": i} for i, s in enumerate(days)]}
+        self.assertEqual(len(_validate_chart(chart, days)["series"]), 3)
+        self.assertIsNone(_validate_chart({**chart, "series": [{"label": "a", "fact_index": 0}, {"label": "b", "fact_index": 3}]},
+                                          days + [quote("Weight", 8, "Weight: 8 g")]))
+
+    def test_the_opposite_claim_is_not_a_repeat(self):
+        for gone, kept in (("Costs rose while revenue fell.", "Revenue rose while costs fell."),
+                           ("Pump North is quieter than Pump South.", "Pump South is quieter than Pump North.")):
+            rep = report()
+            rep["sections"][0]["paragraphs"] += [{"text": gone}, {"text": kept}]
+            before = copy.deepcopy(rep)
+            self.assertEqual(repair(rep, gone, "")[0], before)
+
+    def test_a_reversed_comparison_is_refused_however_it_is_put(self):
+        for text in ("Pump North moves {{0}}, less than Pump South at {{1}}.",
+                     "Pump North moves {{0}} and Pump South moves {{1}}, so Pump North is {{2}} lower.",
+                     "Pump North is {{2}} lower than Pump South: {{0}} against {{1}}.",
+                     "Pump North moves {{0}}, {{2}} below Pump South at {{1}}."):
+            with self.subTest(text=text):
+                self.assertTrue(_validate_paragraph(text, PUMPS))
+                for a, b in (("less", "more"), ("lower", "higher"), ("below", "above")):
+                    text = text.replace(a, b)
+                self.assertIsNone(_validate_paragraph(text, PUMPS))
+        for text in ("Against Pump North, Pump South is {{2}} lower: {{1}} against {{0}}.",
+                     "Pump South moves {{1}}, and at {{0}} Pump North is {{2}} higher.",
+                     "Pump North is louder at {{3}} and moves {{0}}, more than Pump South at {{1}}."):
+            self.assertIsNone(_validate_paragraph(text, PUMPS))
+
+
 def raw(seg):
     """A verified segment turned back into what the model would have sent."""
     base = {"type": seg["type"], "horizon": "reported", "gaap_status": seg["gaap_status"], "display": seg.get("display", "inline"),

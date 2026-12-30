@@ -3896,12 +3896,21 @@ draft was right. Four faults, all after verification, none specific to that docu
   of the first version found several of those, which is why the rule is this strict.
 - **"Less than", checked.** The rule that a "difference" has no trustworthy sign stands. The
   exception is a sentence that cites both operands: which one is less is then a checked
-  fact, so the writer may say it, and a reversed comparison is refused. Losses and other
-  negative values are not ranked, and "faster"/"slower" is not judged.
+  fact, so the writer may say it. A reversed one is refused in the usual phrasings, with or
+  without the difference cited; it is pattern matching, so an unusual phrasing can still get
+  through. Losses and other negative values are not ranked, nor is "faster"/"slower".
 - **One item does not "decline" into another.** The backup report read every percentage as a
   change over time ("Label B weight was 180 g, which declined (10.0%)"). Between two items
-  with no period or word of time, a positive one is told as "more than" and a negative one
+  a positive one is told as "more than" and a negative one
   as "less than" without the percentage. The table "What changed" (Slice 157) leaves such a pair out for the same reason, and its headline tile says "difference", not "change".
+  Two items need positive evidence: labels that differ by a name, and no sign of a date or a
+  stage. The first version asked the reverse and took real changes ("4Q24" to "4Q25") out of
+  ordinary finance reports; a second independent review caught it. In doubt it is a change.
+- **That review found seven more defects, all fixed with a test that failed first:** the next
+  label read as a unit ("48 Miles: 12,400"), "3 bar areas" as pressure, a gap that a verified
+  figure disproves, a finding listed as a gap ("discloses no material weaknesses"), a finance
+  chart lost because one quote left out the unit, an opposite claim deleted as a repeat, and
+  reversed comparisons in other phrasings.
 - **Known and left alone** (they change the verifier, so they need their own decision):
   "200g" with no space is read as 20; "200 mm" and "5 m" are read as millions; a difference
   between two different units (kg minus hours) is accepted, and shown with no unit.

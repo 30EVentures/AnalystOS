@@ -9,6 +9,9 @@ absence*, so a missed match keeps a line that could have gone, and never the rev
 
 import re
 
+from analystos.l4.two_items import _PERIOD_TOKEN_RE
+from analystos.l4.units import shown_unit
+
 _SAID = (r"(?:disclos\w*|stat(?:e|ed|es|ing)|giv(?:e|en|es|ing)|provid\w*|report(?:ed|s|ing)?|list(?:ed|s)?|"
          r"specif\w*|includ\w*|contain\w*|quantif\w*|mention\w*|show(?:n|s)?|suppl\w*|publish\w*|cover\w*|"
          r"br(?:eak|oken)|availab\w*|record\w*|measured)")
@@ -33,10 +36,12 @@ _REPORTED_RES = [re.compile(p, re.IGNORECASE) for p in (
     rf"\b(?:not|never|n['’]t)\s+(?:\w+\s+){{0,2}}?{_WITHHELD}\b",
     rf"\bno\b[^.;,]{{1,80}}?\b(?:is|are|was|were|has\s+been|have\s+been)\s+(?:\w+\s+)?{_WITHHELD}\b",
     r"\b(?:do|does|did)(?:\s+not|n['’]t)\s+(?:\w+\s+)?(?:disclose|state|specify|quantify|mention)\b",
-    rf"\b(?:discloses?|specif(?:y|ies))\s+{_NO_THING}",
+    # "discloses no weaknesses" is a finding; "discloses no figure" and "states no price for Site B" are gaps
+    rf"\b(?:discloses?|specif(?:y|ies)|states?)\s+no\s+(?:[\w-]+\s+){{0,3}}?{_A_DATUM}\b",
+    rf"{_DOCUMENT}[^.;]*?\b(?:discloses?|specif(?:y|ies)|states?)\s+no\b[^.;,]*?\bfor\s+(?-i:(?!Q\d|FY|H\d|\d)(?:the\s+)?[A-Z])",
     r"\b(?:undisclosed|unstated|unspecified)\b",
-    rf"{_DOCUMENT}[^.;]*?\b(?:do|does|did)(?:\s+not|n['’]t)\s+(?:\w+\s+)?(?:give|provide|say|break)\b",
-    rf"{_DOCUMENT}[^.;]*?\b(?:gives?|states?|provides?)\s+{_NO_THING}",
+    rf"{_DOCUMENT}[^.;]*?\b(?:do|does|did)(?:\s+not|n['’]t)\s+(?:\w+\s+)?(?:give(?!\s+up)|provide|say|break)\b",
+    rf"{_DOCUMENT}[^.;]*?\b(?:gives?|provides?)\s+{_NO_THING}",
     # "shows no debt" is a finding, "shows no figure for debt" is a gap
     rf"{_DOCUMENT}[^.;]*?\b(?:contains?|includes?|has|offers?|shows?|lists?)\s+no\s+(?:[\w-]+\s+){{0,3}}?{_A_DATUM}\s+(?:for|on|about|of)\b",
     rf"{_DOCUMENT}[^.;]*?\b(?:omits?|lacks?|leaves?\s+out)\b",
@@ -68,11 +73,16 @@ def sentences(text):
 
 
 def _tokens(text):
-    out = set()
+    return set(_sequence(text))
+
+
+def _sequence(text):
+    """The distinctive words of ``text`` in order."""
+    out = []
     for i, m in enumerate(_TOKEN_RE.finditer(text)):
         word = m.group(0)
         if len(word) == 1 and word.isupper() and i:
-            out.add(word)  # "Label A", "Site B": a name, not the article
+            out.append(word)  # "Label A", "Site B": a name, not the article
             continue
         word = word.lower()
         if word in _COMMON or _SAID_RE.match(word):
@@ -80,7 +90,7 @@ def _tokens(text):
         if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
             word = word[:-1]
         if word not in _COMMON:
-            out.add(word)
+            out.append(word)
     return out
 
 
@@ -114,19 +124,23 @@ def reported_gaps(text):
 
 
 def repeats(text, texts):
-    """True if one sentence in ``texts`` has every distinctive word of each sentence of ``text``
-    (a figure's ``{{N}}`` counts as one), and is negative if it is. For a gap that ``texts``
+    """True if one sentence in ``texts`` has every distinctive word of each sentence of ``text``,
+    in the same order ("A is heavier than B" does not repeat "B is heavier than A") (a figure's ``{{N}}`` counts as one), and is negative if it is. For a gap that ``texts``
     already states, only what it says beyond the gap and its "so it cannot be ranked" counts."""
-    others = [(_tokens(s), bool(_NEGATIVE_RE.search(s))) for t in texts for s in sentences(t)]
+    others = [(_sequence(s), bool(_NEGATIVE_RE.search(s))) for t in texts for s in sentences(t)]
+
+    def within(words, other):
+        left = iter(other)
+        return all(word in left for word in words)
     for sentence in sentences(text):
         if states_gap(sentence) and covered(sentence, texts):
             absent = _absent_clauses(sentence)
             rest = [c for c in _CLAUSE_RE.split(sentence) if c not in absent and not _CANNOT_RE.search(c)]
-            if all(any(_tokens(c) <= words for words, _ in others) for c in rest):
+            if all(any(within(_sequence(c), other) for other, _ in others) for c in rest):
                 continue
             return False
-        words, negative = _tokens(sentence), bool(_NEGATIVE_RE.search(sentence))
-        if words and not any(words <= other and negative == n for other, n in others):
+        words, negative = _sequence(sentence), bool(_NEGATIVE_RE.search(sentence))
+        if words and not any(within(words, other) and negative == n for other, n in others):
             return False
     return True
 
@@ -166,9 +180,22 @@ def covered(gap, texts):
 
 
 def contradicted(gap, segments):
-    """True if a verified figure is exactly the thing ``gap`` calls missing. A missing breakdown
-    of a figure is not contradicted by the figure."""
+    """True if a verified figure is exactly the thing ``gap`` calls missing: the figure's label
+    says so, apart from its period ("Q3 2026 Gross margin"), or the label names the item and
+    the quote the measure ("Site B loudness", "Noise: 58 dB"). A missing breakdown of a figure
+    is not contradicted by the figure."""
     if _PART_RE.search(gap):
         return False
-    named = [_tokens(s.get("label") or "") for s in segments if s.get("type") == "quote" and s.get("value") is not None]
-    return any(words and not points_back and words in named for words, points_back in _absences(gap))
+    figures = []
+    for s in segments:
+        if s.get("type") == "quote" and s.get("value") is not None:
+            label, citation = s.get("label") or "", str(s.get("citation") or "")
+            quoted = set()
+            if not states_gap(citation) and len(re.findall(r"\d[\d.,]*", citation)) == 1:
+                quoted = {w for w in _tokens(citation) if not w[0].isdigit() and w not in _tokens(shown_unit(s))}
+            figures.append((_tokens(label), _tokens(_PERIOD_TOKEN_RE.sub(" ", label)), quoted))
+    return any(
+        words and not points_back
+        and any(words in (label, undated) or (words == quoted and _names(gap)) or (quoted and words & label and words - label == quoted - label != set())
+                for label, undated, quoted in figures)
+        for words, points_back in _absences(gap))

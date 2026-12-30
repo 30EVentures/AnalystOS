@@ -131,7 +131,10 @@ _NEXT_PART_RE = re.compile(rf"\s*(?:,|\band\b)\s*\d[\d.,]*{_GAP}({_WORD})", re.I
 _NEXT_WORD_RE = re.compile(r"[ \t\xa0]+([A-Za-zµμ°]+)")
 _YEAR_LABEL_RE = re.compile(r"[:=|\t]\s*$")
 _NEXT_NAME_RE = re.compile(r"[ \t\xa0]+[A-Z]")
-_ENDS_RE = re.compile(r"\s*(?:$|[\n\r.,;:)\]|])")
+_ENDS_RE = re.compile(r"\s*(?:$|[\n\r.,;)\]|])")
+# "Drivers: 48 Miles: 12,400": the word after 48 is the next label. A spelled-out unit is not
+# trusted when a label's colon and another number follow, or a table cell holding one.
+_NEXT_LABEL_RE = re.compile(r"[^.,;:=|\t\n\r\d]*[:=]|[ \xa0]*[|\t]\s*[$€£]?\d")
 # "Weight (g): 200": the bracket belongs to the label right before this number.
 _BRACKET_RE = re.compile(rf"\w[ \t\xa0]+[(\[](?:in )?({_WORD}(?:/{_WORD})?)[)\]][ \t\xa0:=|]*$")
 _NOT_IN_BRACKETS = {"s", "h", "L", "l", "W", "J", "V", "N"}
@@ -172,6 +175,10 @@ def _unit_after(citation, start, end, number):
         return ""  # half of a longer quantity
     if following and (following.group(1) == "m" or following.group(1) in _CANONICAL):
         return ""  # a product of units: "50 ft lbs", "9.8 N m"
+    if len(word) > 3 and _NEXT_LABEL_RE.match(rest):
+        return ""
+    if word == "bar" and not ends:
+        return ""  # "3 bar areas"
     if below and not _one(below) and not ends:
         return ""  # "hours per working day" cut short
     if len(word) == 1 and (not space or _NEXT_NAME_RE.match(rest)):

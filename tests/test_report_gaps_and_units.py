@@ -656,7 +656,9 @@ class ThirdReviewTest(unittest.TestCase):
 
     def test_a_capital_on_the_first_word_is_not_a_name(self):
         for before, now in (("Purchase price", "Sale price"), ("Pilot sales", "Rollout sales"), ("IPO price", "Market price"),
-                            ("Series A valuation", "Series B valuation"), ("Winter sales", "Summer sales"), ("Bid value", "Contract value")):
+                            ("Series A valuation", "Series B valuation"), ("Winter sales", "Summer sales"), ("Bid value", "Contract value"),
+                            ("Share Price at Issue", "Share Price at Listing"), ("Sales on Monday", "Sales on Friday"),
+                            ("Total Acquisition Value", "Total Disposal Value")):
             with self.subTest(before=before):
                 pairs = [(f"{before}: 10", 10), (f"{now}: 15", 15)]
                 segments = [quote(before, 10, pairs[0][0]), quote(now, 15, pairs[1][0]),
@@ -676,8 +678,13 @@ class ThirdReviewTest(unittest.TestCase):
                     "The document does not state revenue (for the prior year).",
                     "The document does not disclose gross margin, operating cash flow or capital spending."):
             self.assertIn(gap, [g["text"] for g in build_deterministic_report([*facts, prose(gap)], "T")["disclosure_gaps"]])
-        gap = "The document does not disclose gross margin, so the two cannot be compared."
-        self.assertNotIn(gap, [g["text"] for g in build_deterministic_report([*facts, prose(gap)], "T")["disclosure_gaps"]])
+        facts.append(quote("Pump South noise", 58, "Noise: 58 dB"))
+        for gap in ("The document does not disclose gross margin, so the two cannot be compared.",
+                    "The document does not disclose gross margin, which limits any view of profitability.",
+                    "Gross margin is not disclosed, and that is a material omission.",
+                    "The document gives no noise for Pump South, which leaves the comparison incomplete.",
+                    "The document gives no noise for Pump South, while Pump North is described in full."):
+            self.assertNotIn(gap, [g["text"] for g in build_deterministic_report([*facts, prose(gap)], "T")["disclosure_gaps"]])
 
     def test_a_measure_that_is_not_stated_is_a_gap(self):
         def gaps(text):

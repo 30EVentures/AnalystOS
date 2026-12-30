@@ -54,6 +54,8 @@ _CANNOT_COMPARE_RE = re.compile(
 _PART_RE = re.compile(r"\b(?:breakdown|details?|equivalent|counterpart|mention|split|drivers?)\b", re.IGNORECASE)
 _CANNOT_RE = re.compile(r"\b(?:cannot|can\s+not|can['’]t|neither)\b", re.IGNORECASE)
 _NEGATIVE_RE = re.compile(r"\b(?:not|no|never|none|neither|nor|without|cannot)\b|n['’]t\b", re.IGNORECASE)
+_ASIDE_RE = re.compile(  # a clause about the gap, not one more missing thing
+    r"\s*(?:(?:and\s+)?(?:which|that|this|it|so|therefore)|so|while|whereas|but|because|although|though|since|leaving|making|limiting)\b", re.IGNORECASE)
 _CONTRAST_RE = re.compile(r"\b(?:unlike|as\s+(?:it|there|they)\s+(?:is|are)|compared|than)\b", re.IGNORECASE)
 _ELLIPSIS_RE = re.compile(_ELLIPSIS, re.IGNORECASE)
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
@@ -190,7 +192,7 @@ def contradicted(gap, segments):
         return False
     absent = _absent_clauses(gap)
     said = set().union(*map(_tokens, absent)) if absent else set()
-    if any(_tokens(c) - said for c in _CLAUSE_RE.split(gap) if c not in absent and not _CANNOT_RE.search(c)):
+    if any(_tokens(c) - said for c in _CLAUSE_RE.split(gap) if c not in absent and not _CANNOT_RE.search(c) and not _ASIDE_RE.match(c)):
         return False  # "revenue, by segment", "gross margin, cash flow or ...": more is missing than the figure
     figures = []
     for s in segments:

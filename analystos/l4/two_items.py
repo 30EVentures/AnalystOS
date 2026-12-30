@@ -68,7 +68,7 @@ _OVER_TIME_RE = re.compile(
     r"jan(?:uary)?|feb(?:ruary)?|march|april|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|"
     r"to[- ]date|ytd|ltm|ttm|target|goal|budget\w*|forecast|actual|plan(?:ned)?|"
     r"start|end|begin\w*|finish|pre|post|then|since|from|until|phase|stage|wave|round|launch|first|second|third|fourth|final|"
-    r"purchase|sale|ipo|exit|entry|series|pilot|roll-?out|bid|contract|season|spring|summer|autumn|fall|winter|morning|evening|night|"
+    r"issue|listing|acquisition|disposal|(?:mon|tues|wednes|thurs|fri|satur|sun)day|purchase|sale|ipo|exit|entry|series|pilot|roll-?out|bid|contract|season|spring|summer|autumn|fall|winter|morning|evening|night|"
     r"peak|trough|high|low|base|revised|restated|adjusted|estimated|expected|projected|gross|net|recent\w*|latest)\b", re.IGNORECASE)
 # Period spellings that ``_PERIOD_TOKEN_RE`` does not sort by: 4Q25, 9M25, CY25, 2025A, 3/31/25.
 _OTHER_PERIOD_RE = re.compile(

@@ -104,15 +104,22 @@ class EachNumberIsReadFromItsSurroundingsTest(unittest.TestCase):
         table = "Segment | 2026 | 2025\nClinics | 226.3 | 198.4\nDiagnostics | 96.8 | 81.2\nTotal revenue | 323.1 | {}"
         self.assertEqual(self.certain(table.format("279.6"), "226.3"), [226.3 * M])
         self.assertEqual(self.certain(table.replace("323.1", "400.0").format("279.6"), "226.3"), [])
+        shares = "Channel | 2026\nOnline | 60.2\nStores | 39.8\nTotal revenue | 100.0"
+        self.assertEqual(self.certain(shares, "60.2"), [])
         self.assertEqual(self.certain("Metric | 2026\nRevenue | 900\nLoad factor | 84.6", "84.6"), [])
 
     def test_shares_under_a_per_share_heading_are_not_per_share_figures(self):
         head = "Item | 2026 | 2025\nEarnings per share: |  | \n"
         self.assertEqual(self.certain(head + "Diluted shares outstanding | 183.6 | 187.0", "183.6"), [])
+        for text, citation in (("Item | 2026\nPer share: | \nDiluted weighted average outstanding | 183.6", "183.6"),
+                               ("Earnings per share:\nBasic materials 412.5 388.1", "412.5")):
+            self.assertNotIn(float(citation), self.certain(text, citation))
         self.assertEqual(self.certain("Shares used in computing net income per share:\nBasic 181.7 184.6", "181.7"), [])
 
     def test_a_change_column_without_a_heading_or_a_sign_is_left_out(self):
-        for row, change in (("Net sales $4,217 $3,967 6.3", "6.3"), ("Net sales 421.7 396.7 6.3", "6.3")):
+        for row, change in (("Net sales $4,217 $3,967 6.3", "6.3"), ("Net sales 421.7 396.7 6.3", "6.3"),
+                            ("Operating revenue: \nPassenger revenue | $2,981 | $2,807 | 6.2", "6.2"),
+                            ("Net sales 4,217 3,967 6 8,310 7,802 7", "7")):
             with self.subTest(row=row):
                 self.assertEqual(self.certain(row, change), [])
         self.assertEqual(self.certain("Interest expense 87 92 (5.4)%", "(5.4)%"), [-5.4])
@@ -199,7 +206,7 @@ class LargeInputTest(unittest.TestCase):
         big = (TEXT * (analyze.MAX_DOCUMENT_CHARS // len(TEXT)))
         limit = analyze.MAX_DOCUMENT_CHARS
         for text in (big, "1 " * (limit // 2), "per " * (limit // 4) + "5", "(" * limit + "5", "new a " * (limit // 6) + "| 5",
-                     "5 | " * (limit // 4), "1," * (limit // 2), " " * limit + "5", "a | 5\n" * (limit // 6), "5% " * (limit // 3)):
+                     "5 | " * (limit // 4), "1," * (limit // 2), " " * limit + "5", "a | 5\n" * (limit // 6), "5% " * (limit // 3), "$1" * (limit // 2), "in millions " * (limit // 12)):
             started = time.monotonic()
             number_classes(text)
             self.assertLess(time.monotonic() - started, 20, text[:20])

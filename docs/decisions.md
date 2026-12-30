@@ -3939,7 +3939,8 @@ too large. Each number is now classed from its own surroundings as a unit, an am
   between the first two, or has other decimals, is left out.
 - **Only the document's own scale counts.** `ARR (in millions)` in a filing in thousands no longer
   makes every other figure a thousand times too large. Two competing scales leave bare amounts out.
-- **Review changed it twice.** The first version hung on "Revenue for 2026 was $512." and could verify
+- **Review changed it three times.** The first version hung on "Revenue for 2026 was $512." and could verify
   an amount a million times too small. On the second reviewer's unseen realistic documents, wrong
   sizes went from 732 of 1,550 figures to none; 536 are left out. Their cases are now tests.
+  On a last unseen set of 904: 440 wrong before, 4 after (since fixed), and about half left out.
 - **Known gap, unchanged.** A scale written "NOK million" or "EUR million" is not recognised.

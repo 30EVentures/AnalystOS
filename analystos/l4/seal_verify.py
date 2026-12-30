@@ -401,7 +401,7 @@ def _row_class(label, digits, section):
     named = _label_class(label, digits)
     if section and named != UNIT:
         basis = re.match(r"\W*(?:basic|diluted)\b", label, re.IGNORECASE)
-        return UNIT if section == UNIT and basis and "." in digits and not _SECURITY_RE.search(label) else UNCLEAR
+        return UNIT if section == UNIT and basis and _cents(digits) and not _SECURITY_RE.search(label) else UNCLEAR
     return named
 
 
@@ -491,22 +491,26 @@ def _classes_in_prose(line, section=None):
                 money = "$" in match.group(0) or bool(_CURRENCY_BEFORE_RE.search(sentence[max(0, match.start() - 8):match.start()]))
                 previous = (kind, money, match.end(), _cents(_digits(match))) if kind else None
             out.append((sentence, match, kind))
-        _doubt_mixed_columns(out, start, sentence)
+        if start < len(out) and not re.search(r"[^\W\d_]", sentence[out[start][1].end():]):
+            _doubt_mixed_columns(out, start)
     return out
 
 
-def _doubt_mixed_columns(out, start, sentence):
-    """In a table row printed without rules nothing says which column is a percentage change:
-    "Net sales 4,217 3,967 6.3". One printed to other decimals, or equal to the change, is UNCLEAR."""
+def _doubt_mixed_columns(out, start):
+    """Where a table row has no column headings, nothing says which column is a percentage change:
+    "Net sales 4,217 3,967 6.3". One printed to other decimals, or equal to the change between two before it, is UNCLEAR."""
+    while start < len(out) and out[start][2] in (UNIT, UNCLEAR):
+        start += 1  # "5.25% senior notes 512 500": the first amount sets the pattern
     row = out[start:]
-    if len(row) < 2 or re.search(r"[^\W\d_]", sentence[row[0][1].end():]):
+    if len(row) < 2:
         return
     numbers = [_digits(match) for _, match, _ in row]
     places = len(numbers[0].partition(".")[2])
     values = [float(n) for n in numbers]
-    change = abs(values[0] / values[1] - 1) * 100 if values[1] else None
     for i in range(1, len(row)):
-        changed = i > 1 and change is not None and abs(values[i] - change) < 0.06 + (0.5 if "." not in numbers[i] else 0)
+        room = 0.06 if "." in numbers[i] else 0.56
+        changed = any(values[j + 1] and abs(abs(values[j] / values[j + 1] - 1) * 100 - values[i]) < room
+                      for j in {0, i - 2} if 0 <= j < i - 1)
         if row[i][2] == AMOUNT and (len(numbers[i].partition(".")[2]) != places or changed):
             out[start + i] = (*row[i][:2], UNCLEAR)
 
@@ -535,7 +539,7 @@ def _classes_in_table(lines, section=None):
         label = cells[0]
         if index and not any(re.search(r"\w", cell) for cell in cells[1:]):
             section = _section_class(label) if re.search(r"[^\W\d_]", label) else section
-        columns = _column_classes(headers, cells) if index else [None] * len(cells)
+        columns, start = _column_classes(headers, cells) if index else [None] * len(cells), len(out)
         for column, cell in enumerate(cells):
             for order, match in enumerate(_NUMBER_TOKEN_RE.finditer(cell)):
                 if _skipped(cell, match):
@@ -560,13 +564,16 @@ def _classes_in_table(lines, section=None):
                 if kind is None:
                     unnamed.append((column, len(out), float(digits)))
                 elif kind == AMOUNT:  # "Clinics" and "Diagnostics" that add up to "Total revenue" are money
-                    parts = [(at, n) for col, at, n in unnamed[-60:] if col == column]
+                    # 100 may be a total of percentages, and small whole numbers add up by chance
+                    chance = float(digits) == 100 or ("." not in digits and float(digits) < 100)
+                    parts = [] if chance else [(at, n) for col, at, n in unnamed[-60:] if col == column]
                     for first in range(len(parts) - 1):
                         if math.isclose(sum(n for _, n in parts[first:]), float(digits), rel_tol=0.0005, abs_tol=0.11):
                             for at, _ in parts[first:]:
                                 out[at] = (*out[at][:2], AMOUNT)
                             break
                 out.append((cell, match, kind or UNCLEAR))
+        _doubt_mixed_columns(out, start)
     return out
 
 
@@ -614,8 +621,9 @@ def _amount_class(text):
     scales = set()
     for line in _lines(text):
         for match in _SCALE_DECLARATION_RE.finditer(line):
-            row = re.search(r"\d", line[match.end():].split("(")[0]) and not re.search(r"\b(?:19|20)\d\d\b", line[match.end():])
-            if row or re.search(r"\bshares?\b[^,;()]{0,25}$", line[:match.start()], re.IGNORECASE):
+            before, after = line[max(0, match.start() - _NEARBY):match.start()], line[match.end():match.end() + _NEARBY]
+            row = re.search(r"\d", after.split("(")[0]) and not re.search(r"\b(?:19|20)\d\d\b", after)
+            if row or re.search(r"\bshares?\b[^,;()]{0,25}$", before, re.IGNORECASE):
                 continue
             scales.add(_DECLARED_SCALE[(match.group(1) or match.group(2)).lower()])
     declared = detect_scale(text)

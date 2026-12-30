@@ -32,13 +32,15 @@ _DOCUMENT = r"\b(?:documents?|sources?|filings?|text|brochures?|the\s+(?:report|
 _NO_THING = r"\bno\b(?![^.;,]*\b(?:was|were|is|are|has|had|have|will)\b)"
 _WITHHELD = r"(?:disclosed|stated|specified|quantified|published|mentioned|broken\s+out)"
 _A_DATUM = r"(?:figures?|values?|numbers?|data|information|breakdown|equivalent|counterpart|details?)"
+_MEASURE = r"(?:count|price|weight|size|length|rate|level|capacity|life|duration|speed|date|total|amount|percentage)"
 _REPORTED_RES = [re.compile(p, re.IGNORECASE) for p in (
     rf"\b(?:not|never|n['’]t)\s+(?:\w+\s+){{0,2}}?{_WITHHELD}\b",
     rf"\bno\b[^.;,]{{1,80}}?\b(?:is|are|was|were|has\s+been|have\s+been)\s+(?:\w+\s+)?{_WITHHELD}\b",
     r"\b(?:do|does|did)(?:\s+not|n['’]t)\s+(?:\w+\s+)?(?:disclose|state|specify|quantify|mention)\b",
+    rf"\b(?:discloses?|specif(?:y|ies)|states?)\s+no\s+(?:(?!(?:of|in|to|on|for)\b)[\w-]+\s+){{0,2}}?{_MEASURE}(?=\s*(?:[.,;]|$|(?:for|of|on|in|by|or|and|at)\b))",
     # "discloses no weaknesses" is a finding; "discloses no figure" and "states no price for Site B" are gaps
     rf"\b(?:discloses?|specif(?:y|ies)|states?)\s+no\s+(?:[\w-]+\s+){{0,3}}?{_A_DATUM}\b",
-    rf"{_DOCUMENT}[^.;]*?\b(?:discloses?|specif(?:y|ies)|states?)\s+no\b[^.;,]*?\bfor\s+(?-i:(?!Q\d|FY|H\d|\d)(?:the\s+)?[A-Z])",
+    rf"{_DOCUMENT}[^.;]*?\b(?:discloses?|specif(?:y|ies)|states?)\s+no\b[^.;,]*?\bfor\s+(?-i:(?!Q\d|FY|H\d|\d)(?:the\s+)?(?:[A-Z]|(?:first|second|third|other|former|latter|rest)\b))",
     r"\b(?:undisclosed|unstated|unspecified)\b",
     rf"{_DOCUMENT}[^.;]*?\b(?:do|does|did)(?:\s+not|n['’]t)\s+(?:\w+\s+)?(?:give(?!\s+up)|provide|say|break)\b",
     rf"{_DOCUMENT}[^.;]*?\b(?:gives?|provides?)\s+{_NO_THING}",
@@ -186,6 +188,10 @@ def contradicted(gap, segments):
     is not contradicted by the figure."""
     if _PART_RE.search(gap):
         return False
+    absent = _absent_clauses(gap)
+    said = set().union(*map(_tokens, absent)) if absent else set()
+    if any(_tokens(c) - said for c in _CLAUSE_RE.split(gap) if c not in absent and not _CANNOT_RE.search(c)):
+        return False  # "revenue, by segment", "gross margin, cash flow or ...": more is missing than the figure
     figures = []
     for s in segments:
         if s.get("type") == "quote" and s.get("value") is not None:

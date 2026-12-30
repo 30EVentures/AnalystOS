@@ -3910,7 +3910,10 @@ draft was right. Four faults, all after verification, none specific to that docu
   label read as a unit ("48 Miles: 12,400"), "3 bar areas" as pressure, a gap that a verified
   figure disproves, a finding listed as a gap ("discloses no material weaknesses"), a finance
   chart lost because one quote left out the unit, an opposite claim deleted as a repeat, and
-  reversed comparisons in other phrasings.
+  reversed comparisons in other phrasings. A recheck found that some of those fixes went too far
+  (a table row lost its unit, true finance sentences were refused, a gap that says more than a
+  figure was dropped); each is narrowed, again with a test first. A capital on a label's first
+  word is no longer taken for a name.
 - **Known and left alone** (they change the verifier, so they need their own decision):
   "200g" with no space is read as 20; "200 mm" and "5 m" are read as millions; a difference
   between two different units (kg minus hours) is accepted, and shown with no unit.

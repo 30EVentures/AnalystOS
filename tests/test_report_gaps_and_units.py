@@ -622,6 +622,74 @@ class SecondReviewTest(unittest.TestCase):
             self.assertIsNone(_validate_paragraph(text, PUMPS))
 
 
+class ThirdReviewTest(unittest.TestCase):
+    """What the fixes above broke, found by the same reviewer on a recheck."""
+
+    def test_two_columns_of_one_table_row_keep_their_unit(self):
+        row = "Battery life | 12 hours | 10 hours"
+        segments = [quote("Label A battery life", 12, row), quote("Label B battery life", 10, row),
+                    computed("Gap", "difference", 2, [(row, 12), (row, 10)]),
+                    computed("Gap percent", "growth_percent", -16.7, [(row, 12), (row, 10)], "percent")]
+        rep = build_deterministic_report(segments, "T")
+        self.assertEqual(rep["executive_summary"][0]["text"],
+                         "Label B battery life was {{1}}, {{2}} less than Label A battery life ({{0}}).")
+        self.assertEqual([display_value(s) for s in segments[:3]], ["12 hours", "10 hours", "2 hours"])
+        for citation, shown in (("Battery life | 12 hours | 10", "12 hours"), ("Battery Life | 12 Hours | 10 Hours", "12 Hours"),
+                                ("Battery life: 12 hours: best in class", "12 hours"),
+                                ("Delivery takes 12 days from order: no exceptions", "12 days")):
+            self.assertEqual(display_value(quote("X", 12, citation)), shown)
+
+    def test_true_comparisons_are_not_refused(self):
+        def usd(*values):
+            out = [quote(f"{n} revenue", v, f"{n} revenue was ${v:,}", "usd") for n, v in zip(("Cloud", "Hardware"), values)]
+            pairs = [(q["citation"], q["value"]) for q in out]
+            return out + [computed("Gap", "difference", abs(values[0] - values[1]), pairs, "usd")]
+        for text, values in (("Revenue was {{0}}, higher than expected but below the {{1}} total.", (5e6, 8e6)),
+                             ("Revenue was {{0}}, lower than planned, and costs were {{1}}.", (8e6, 5e6)),
+                             ("Revenue moved from {{0}} by {{2}} over the year to {{1}}.", (10e6, 12e6)),
+                             ("From {{0}}, the change of {{2}} over the period took it to {{1}}.", (10e6, 12e6))):
+            with self.subTest(text=text):
+                self.assertIsNone(_validate_paragraph(text, usd(*values)))
+        for text in ("North moves {{0}} and South {{1}}, so relative to Pump South it is {{2}} higher.",
+                     "North moves {{0}} and South {{1}}, so set against Pump South it is {{2}} higher."):
+            self.assertIsNone(_validate_paragraph(text, PUMPS))
+
+    def test_a_capital_on_the_first_word_is_not_a_name(self):
+        for before, now in (("Purchase price", "Sale price"), ("Pilot sales", "Rollout sales"), ("IPO price", "Market price"),
+                            ("Series A valuation", "Series B valuation"), ("Winter sales", "Summer sales"), ("Bid value", "Contract value")):
+            with self.subTest(before=before):
+                pairs = [(f"{before}: 10", 10), (f"{now}: 15", 15)]
+                segments = [quote(before, 10, pairs[0][0]), quote(now, 15, pairs[1][0]),
+                            computed("Change", "growth_percent", 50, pairs, "percent")]
+                self.assertIn("What changed", plain(render_rich_report(build_deterministic_report(segments, "T"), segments, "h")))
+
+    def test_a_name_in_the_source_text_is_a_name(self):
+        pairs = [("The Heron crosses in 35 minutes", 35), ("The Plover crosses in 48 minutes", 48)]
+        segments = [quote("Heron crossing time", 35, pairs[0][0]), quote("Plover crossing time", 48, pairs[1][0]),
+                    computed("Gap", "growth_percent", 37.1, pairs, "percent")]
+        self.assertIn("more than Heron crossing time", build_deterministic_report(segments, "T")["executive_summary"][0]["text"])
+
+    def test_a_gap_that_says_more_than_the_figure_is_kept(self):
+        facts = [quote("Q3 2026 Revenue", 5e6, "Q3 2026 revenue was $5.0 million", "usd"),
+                 quote("Q3 2026 Gross margin", 45, "Q3 2026 gross margin was 45%", "percent")]
+        for gap in ("The document does not disclose revenue, by segment or by region.",
+                    "The document does not state revenue (for the prior year).",
+                    "The document does not disclose gross margin, operating cash flow or capital spending."):
+            self.assertIn(gap, [g["text"] for g in build_deterministic_report([*facts, prose(gap)], "T")["disclosure_gaps"]])
+        gap = "The document does not disclose gross margin, so the two cannot be compared."
+        self.assertNotIn(gap, [g["text"] for g in build_deterministic_report([*facts, prose(gap)], "T")["disclosure_gaps"]])
+
+    def test_a_measure_that_is_not_stated_is_a_gap(self):
+        def gaps(text):
+            return [g["text"] for g in build_deterministic_report([*PUMPS[:2], prose(text)], "T")["disclosure_gaps"]]
+        for text in ("The document states no noise level for the second pump.", "The filing discloses no customer count.",
+                     "The label states no battery life."):
+            self.assertIn(text, gaps(text))
+        for text in ("The filing discloses no loss of market share.", "The filing discloses no change in price.",
+                     "The filing discloses no rate change."):
+            self.assertNotIn(text, gaps(text))
+
+
 def raw(seg):
     """A verified segment turned back into what the model would have sent."""
     base = {"type": seg["type"], "horizon": "reported", "gaap_status": seg["gaap_status"], "display": seg.get("display", "inline"),

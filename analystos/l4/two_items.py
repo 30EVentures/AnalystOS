@@ -68,6 +68,7 @@ _OVER_TIME_RE = re.compile(
     r"jan(?:uary)?|feb(?:ruary)?|march|april|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|"
     r"to[- ]date|ytd|ltm|ttm|target|goal|budget\w*|forecast|actual|plan(?:ned)?|"
     r"start|end|begin\w*|finish|pre|post|then|since|from|until|phase|stage|wave|round|launch|first|second|third|fourth|final|"
+    r"purchase|sale|ipo|exit|entry|series|pilot|roll-?out|bid|contract|season|spring|summer|autumn|fall|winter|morning|evening|night|"
     r"peak|trough|high|low|base|revised|restated|adjusted|estimated|expected|projected|gross|net|recent\w*|latest)\b", re.IGNORECASE)
 # Period spellings that ``_PERIOD_TOKEN_RE`` does not sort by: 4Q25, 9M25, CY25, 2025A, 3/31/25.
 _OTHER_PERIOD_RE = re.compile(
@@ -76,15 +77,19 @@ _OTHER_PERIOD_RE = re.compile(
 _LABEL_WORD_RE = re.compile(r"[^\W_]+")
 
 
-def _differ_by_name(a, b):
-    """True if two labels share their wording and differ only in what reads as a name on both
-    sides: "Site A" and "Site B", "Pump North flow" and "Pump South flow", "Cloud revenue" and
-    "Hardware revenue". A number in the difference ("Phase 1", "Model 3") proves nothing."""
-    a, b = _LABEL_WORD_RE.findall(a), _LABEL_WORD_RE.findall(b)
-    shared = {w.lower() for w in a} & {w.lower() for w in b}
-    only = [[w for w in words if w.lower() not in shared] for words in (a, b)]
-    return all(words and any(w[0].isupper() for w in words) and not any(c.isdigit() for w in words for c in w)
-               for words in only)
+def _differ_by_name(first, second):
+    """True if two figures' labels differ by what reads as a name on both sides: a letter
+    ("Site A"), or a word capitalised after the first ("Pump North flow"), in the label or in
+    the quote ("The Heron crosses ..."). The first word of a label always has a capital, so
+    there it proves nothing ("Purchase price", "Sale price"), nor does a number ("Phase 1")."""
+    labels = [_LABEL_WORD_RE.findall(q["label"]) for q in (first, second)]
+    shared = {w.lower() for w in labels[0]} & {w.lower() for w in labels[1]}
+    for q, words in zip((first, second), labels):
+        only = [w for w in words if w.lower() not in shared]
+        inside = {*words[1:], *_LABEL_WORD_RE.findall(str(q.get("citation") or ""))[1:]}
+        if any(c.isdigit() for w in only for c in w) or not any(w[0].isupper() and (len(w) == 1 or w in inside) for w in only):
+            return False
+    return True
 
 
 def two_items(segments, computed):
@@ -106,6 +111,6 @@ def two_items(segments, computed):
            or not (q.get("label") or "").strip() or _OVER_TIME_RE.search(q["label"])
            or _OTHER_PERIOD_RE.search(f"{q['label']} {q.get('citation') or ''}") or dated(q) for q in quotes):
         return None
-    if unit_key(quotes[0]) != unit_key(quotes[1]) or not _differ_by_name(*(q["label"] for q in quotes)):
+    if unit_key(quotes[0]) != unit_key(quotes[1]) or not _differ_by_name(*quotes):
         return None
     return pair

@@ -745,15 +745,18 @@ def _redundant_unit_problem(text, segments=()):
 
 _LESS = "less|lower|lighter|fewer|smaller|shorter|cheaper"
 _MORE = "more|higher|heavier|greater|larger|bigger|longer|dearer"
+# From "than" to the figure it is compared with, in the same breath: not "than expected but ... {{b}}".
+_TO_FIGURE = r"(?:(?!\b(?:but|while|whereas|though|although|and|with|expected|planned|forecast|usual|normal|average)\b)[^{},;:.])*"
 _COMPARISON_RE = re.compile(
-    r"\{\{(\d+)\}\}[^{}]*\{\{(\d+)\}\}\s+(?:(?:\w+\s+)?(" + _LESS + "|" + _MORE + r")\s+than|(below|under|above|over))\b[^{}]*\{\{(\d+)\}\}",
+    r"\{\{(\d+)\}\}[^{}]*\{\{(\d+)\}\}\s+(?:(?:\w+\s+)?(" + _LESS + "|" + _MORE + r")\s+than|(below|under|above))\b" + _TO_FIGURE + r"\{\{(\d+)\}\}",
     re.IGNORECASE,
 )
 # "A weighs {{a}}, less than B at {{b}}": no difference cited, both figures are.
 _DIRECT_COMPARISON_RE = re.compile(
-    r"\{\{(\d+)\}\},?\s+(?:(?:which|and)\s+is\s+)?(" + _LESS + "|" + _MORE + r")\s+than\b[^{}]*\{\{(\d+)\}\}", re.IGNORECASE)
+    r"\{\{(\d+)\}\},?\s+(?:(?:which|and)\s+is\s+)?(" + _LESS + "|" + _MORE + r")\s+than\b" + _TO_FIGURE + r"\{\{(\d+)\}\}", re.IGNORECASE)
 # "..., so A is {{d}} lighter": the item is named, not cited, in the clause before {{d}}.
 _NAMED_COMPARISON_RE = re.compile(r"([^{},;:.]*)\{\{(\d+)\}\}\s+(" + _LESS + "|" + _MORE + r")\b", re.IGNORECASE)
+_AS_CONTRAST_RE = re.compile(r"\b(?:to|from|than|with|against|versus|vs|unlike|over|beside)\b", re.IGNORECASE)
 _LABEL_WORD_RE = re.compile(r"[^\W_]+")
 
 
@@ -803,7 +806,7 @@ def _comparison_problem(text, segments):
         for match in _NAMED_COMPARISON_RE.finditer(sentence):
             change = int(match.group(2))
             pair = two_items(segments, segments[change]) if change < len(segments) and segments[change].get("operation") == "difference" else None
-            if pair is None:
+            if pair is None or _AS_CONTRAST_RE.search(match.group(1)):
                 continue
             subject = {w.lower() for w in _LABEL_WORD_RE.findall(match.group(1))}
             labels = [{w.lower() for w in _LABEL_WORD_RE.findall(segments[i]["label"])} for i in pair]

@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-30T21:09:53.409Z",
+  "generated": "2026-12-30T21:51:24.190Z",
   "entries": [
+    {
+      "id": "ship/analystos/155fecfab557",
+      "repo": "repo/analystos",
+      "at": "2026-12-30T16:51:09-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #140 from 30EVentures/slice-158-report-gaps-and-units",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-30",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 158: the final report keeps what is missing, and its units",
+      "refs": {
+        "commit": "155fecfab55745bd0c466a1acbb02708e46d7661",
+        "pr": "https://github.com/30EVentures/analystos/pull/140"
+      },
+      "digest": "6f6f1fe31f2e0160af4c61f7ea414f088b1972e4fdb5e1ddac0cd033f38c8d3c"
+    },
     {
       "id": "ship/analystos/84d089fea32d",
       "repo": "repo/analystos",

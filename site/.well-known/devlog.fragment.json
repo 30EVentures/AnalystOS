@@ -2,8 +2,15 @@
   "devlog": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-30T21:09:53.410Z",
+  "generated": "2026-12-30T21:51:24.192Z",
   "entries": [
+    {
+      "id": "devlog/analystos/155fecfab557",
+      "at": "2026-12-30T16:51:09-05:00",
+      "summary": "Merge pull request #140 from 30EVentures/slice-158-report-gaps-and-units",
+      "commitSha": "155fecfab55745bd0c466a1acbb02708e46d7661",
+      "ref": "https://github.com/30EVentures/analystos/commit/155fecfab55745bd0c466a1acbb02708e46d7661"
+    },
     {
       "id": "devlog/analystos/84d089fea32d",
       "at": "2026-12-30T16:09:37-05:00",

@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-30T20:55:33.648Z",
+  "generated": "2026-12-30T21:09:53.409Z",
   "entries": [
+    {
+      "id": "ship/analystos/84d089fea32d",
+      "repo": "repo/analystos",
+      "at": "2026-12-30T16:09:37-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #139 from 30EVentures/slice-157-outlook-comment",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-30",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "A weak outlook comment costs only itself, not the full report",
+      "refs": {
+        "commit": "84d089fea32dfcef00bd411a5bc10bee1ff8a4ad",
+        "pr": "https://github.com/30EVentures/analystos/pull/139"
+      },
+      "digest": "58b0b6c5eb91bdc7ccf7ea955f12701addb1c8c9beaa4c54eded7a7f3db7688b"
+    },
     {
       "id": "ship/analystos/fbc1ab2ff1c9",
       "repo": "repo/analystos",

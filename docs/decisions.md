@@ -3846,6 +3846,13 @@ The owner asked for output an institution can use. Choices:
   label that states an unverified number is replaced. A unit is now read from the source next to
   the number, never guessed from its size.
 
+## 2026-12-30 — Slice 157 follow-up: a weak outlook comment costs only itself
+
+The outlook comment had to cite two figures, the writer was not told, and a failure cost up to five
+more calls and the full report. It is now left out alone, like the takeaways and questions, and the
+prompt states the rule. The safety property is unchanged: a comment that fails is never printed.
+`executive_insight` keeps its gate, because the report's central judgment is worth a repair.
+
 ## 2026-12-30 — Slice 158: the final report keeps what is missing, and its units
 
 A partner's two-label test failed end to end although every fact was verified and the first
@@ -3864,6 +3871,11 @@ draft was right. Four faults, all after verification, none specific to that docu
   line may go is worked out before asking, so the repairer is offered a deletion only where
   one would be accepted and is told to reword otherwise; offering it always meant an empty
   answer that fixed nothing.
+- **The repairer sees the rest of the report.** Two of three fresh runs lost a good draft
+  because it reworded one line without seeing the others, and its new wording repeated the
+  line above. It now gets the surrounding text, marked as data, and is told that one
+  repeated sentence may be cut from a paragraph that has to stay. Each repair request is
+  longer by about one report; no check changed.
 - **The backup report carries the gaps already found**, from the analysis's prose and then
   from the rejected draft. The draft's gap list is model-written text in a report that was
   otherwise built by code, so an entry is used only if Gate 2 read it and never objected to

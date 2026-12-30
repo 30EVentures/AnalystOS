@@ -20,7 +20,9 @@ replaces ``{answer}``:
 - ``"percent"``   -> one decimal plus a percent sign: ``57.1%``
 - ``"usd"``       -> a dollar amount, compactly scaled: ``$1.2K`` / ``$4.2M`` / ``$1.3B``
 
-A negative value renders in parentheses under any format - ``($500.3M)`` -
+- ``"number g"`` -> the number with its unit, ``200 g``: see ``analystos.l4.units``
+
+A negative value renders in parentheses under any format but the last - ``($500.3M)`` -
 the standard accounting convention for a loss.
 
 ``"usd"`` alone does not say what scale the raw number is *in* - a table's
@@ -61,6 +63,8 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
+
+from analystos.l4.units import shown_format, starts_with_unit
 
 _MARKER_RE = re.compile(r"\[(\d+)\]")
 _FOOTNOTE_RE = re.compile(r"^\[(\d+)\]\s*(.*)$")
@@ -141,6 +145,18 @@ def _compact_usd(raw_dollars, decimals=1):
             return f"${scaled}{suffix}"
 
 
+def _measured(n):
+    """``n`` with every decimal it has. One that does not end (a mean of three), or carries
+    float noise (40 - 32.1), is rounded: to 2 decimals, or 3 significant digits below 1."""
+    if n == int(n):
+        return f"{int(n):,}"
+    tidy = Decimal(repr(float(f"{n:.10g}")))
+    if len(tidy.as_tuple().digits) < 10:
+        return f"{tidy:,f}"
+    text = round_half_up(n, 2) if n >= 1 else f"{Decimal(f'{n:.3g}'):f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
 def format_number(value, spec, currency_unit="actual", decimals=1):
     """Render ``value`` per ``spec`` (see module docstring); ``None`` = unchanged.
 
@@ -165,6 +181,11 @@ def format_number(value, spec, currency_unit="actual", decimals=1):
 
     negative = n < 0
     n = abs(n)
+
+    if spec.startswith("number "):
+        # A measured quantity: every printed decimal matters (0.05 mg is not 0.1 mg), and a
+        # minus sign, because parentheses for a negative are an accounting convention.
+        return f"{'-' if negative else ''}{_measured(n)} {spec.partition(' ')[2]}"
 
     if spec == "percent":
         body = f"{round_half_up(n, 1)}%"
@@ -254,6 +275,9 @@ def _note_html(line):
 
 
 def _quoted(source_hash, exact_text):
+    # A footnote is one line everywhere it is read back, so a quote that runs over
+    # a line break is shown with a space there; the stored citation is not changed.
+    exact_text = re.sub(r"[ \t]*[\r\n]+[ \t]*", " ", exact_text)
     return f'source {source_hash} - "{exact_text}"'
 
 
@@ -297,7 +321,7 @@ def display_value(segment, currency_unit="actual"):
     if segment["type"] == "event":
         return event_line(segment)
     if "value" in segment:
-        return format_number(segment["value"], segment.get("format"), currency_unit)
+        return format_number(segment["value"], shown_format(segment), currency_unit)
     return segment["text"]
 
 
@@ -327,6 +351,8 @@ def render_narrated_section(title, source_hash, segments, currency_unit="actual"
         n += 1
         if "value" in segment:
             rendered = display_value(segment, currency_unit)
+            if starts_with_unit(segment["sentence"].partition("{value}")[2], segment):
+                rendered = format_number(segment["value"], segment.get("format"), currency_unit)
             text = segment["sentence"].replace("{value}", rendered)
         else:
             # a qualitative quote (its quoted text) or an event (its

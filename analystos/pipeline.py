@@ -69,6 +69,7 @@ from analystos.models import model_name
 from analystos.l4.deterministic_report import build_deterministic_report
 from analystos.l2.analyze import analyze_document
 from analystos.l2.answer import answer_growth, answer_lookup, answer_ratio
+from analystos.l2.gaps import clean_gaps
 from analystos.l2.narrate import repair_language_issues, write_narrative
 from analystos.l2.proofread import proofread_report
 from analystos.l4.export import (
@@ -198,6 +199,7 @@ def build_report(
         # header says "figures in thousands," never of a quoted number
         # copied verbatim from prose (it's already the real, actual value).
         # Applying it here would silently inflate every dollar figure.
+        known_gaps = []
         try:
             # A second, narrower call decides how to *structure and write*
             # the report about the already-verified facts above - an
@@ -222,6 +224,9 @@ def build_report(
             # different wording nit as actually fix. See
             # the Slice 38 entry in docs/decisions.md and specs/slice-40/spec.md.
             passed, issues = proofread_report(report, client=llm_client)
+            # If the draft is lost, what it found missing is not - but only gap sentences that
+            # Gate 2 has read and not objected to may be reused.
+            known_gaps = clean_gaps(report, issues)
             for _ in range(_MAX_GATE2_REPAIR_ROUNDS):
                 if passed:
                     break
@@ -237,6 +242,7 @@ def build_report(
                     )
                 report = repair_language_issues(report, issues, segments, client=llm_client)
                 passed, issues = proofread_report(report, client=llm_client)
+                known_gaps = clean_gaps(report, issues, known_gaps)
             if not passed:
                 for issue in issues:
                     print(
@@ -260,7 +266,7 @@ def build_report(
             # no visual "degraded" signal, ever. Only None (fewer than 2
             # numeric facts anywhere) falls through to the true last
             # resort below.
-            deterministic = build_deterministic_report(segments, title)
+            deterministic = build_deterministic_report(segments, title, known_gaps, document_text)
             if deterministic is not None:
                 html = render_rich_report(deterministic, segments, source_hash, "actual")
                 _fill_trace(trace, "deterministic", source_hash, segments, deterministic, document_text,

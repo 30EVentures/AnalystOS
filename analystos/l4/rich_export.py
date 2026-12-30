@@ -55,6 +55,8 @@ from analystos.l4.export import (
     format_number,
     narrated_footnote,
 )
+from analystos.l4.headings import GAPS_HEADING, OUTLOOK_HEADING
+from analystos.l4.units import operand_units, shown_format, unit_key
 
 _PLACEHOLDER_RE = re.compile(r"\{\{(\d+)\}\}")
 # Plain-text sentinels emitted by _substitute (before html.escape) and
@@ -256,7 +258,9 @@ def _fmt(value, spec, currency_unit, decimals=1):
     return html.escape(format_number(value, spec or "number", currency_unit, decimals))
 
 
-def _operand_fmt(value, currency_unit, decimals=1):
+def _operand_fmt(value, currency_unit, decimals=1, unit=""):
+    if unit:
+        return _fmt(value, f"number {unit}", currency_unit)
     return _fmt(value, "usd" if abs(value) >= 1000 else "number", currency_unit, decimals)
 
 
@@ -314,13 +318,14 @@ def _arithmetic(segment, currency_unit):
     """
     op = segment.get("operation")
     ops = segment.get("operands") or []
-    fmt = segment.get("format") or "number"
+    fmt = shown_format(segment) or "number"
+    units = operand_units(segment)
     result_val = segment.get("value", 0)
     total = segment.get("total")
 
     escalate = op in ("difference", "sum") and fmt == "usd" and len(ops) >= 1
     for decimals in ((1, 2, 3) if escalate else (1,)):
-        o = [_operand_fmt(v, currency_unit, decimals) for v in ops]
+        o = [_operand_fmt(v, currency_unit, decimals, u) for v, u in zip(ops, units)]
         result = _fmt(result_val, fmt, currency_unit, decimals)
         if not escalate or _ties_out(op, o, result):
             expr = _build_expr(op, o, result, segment, currency_unit, decimals, total)
@@ -342,7 +347,7 @@ def _build_expr(op, o, result, segment, currency_unit, decimals, total):
     if op == "ratio" and len(o) == 2:
         return f"{o[0]} / {o[1]} = {result}"
     if op == "percent_of_total" and len(o) == 1 and total is not None:
-        return f"{o[0]} / {_operand_fmt(total, currency_unit, decimals)} = {result}"
+        return f"{o[0]} / {_operand_fmt(total, currency_unit, decimals, operand_units(segment)[-1])} = {result}"
     return ""
 
 
@@ -526,6 +531,14 @@ def chart_points(chart, segments):
         yield (point.get("label") or display_value(segment)), segment
 
 
+def chart_format(chart, segments):
+    """The format for a chart's printed values, with the points' unit when they share one."""
+    points = [segment for _label, segment in chart_points(chart, segments)]
+    if points and unit_key(points[0]) and len({unit_key(p) for p in points}) == 1:
+        return shown_format(points[0])
+    return chart.get("format", "number")
+
+
 def chart_basis_note(chart, segments):
     """"Basis: Adj. NI: non-GAAP; FY27 guide: guidance" - only points that
     have a basis; "" when none do."""
@@ -559,7 +572,7 @@ def _chart_html(chart, segments, currency_unit):
             values[0] + sum(values[1:-1]) - values[-1]
         ) > 0.01 * max(abs(values[-1]), 1.0):
             return ""
-    svg = renderer(chart.get("title", ""), labels, values, chart.get("format", "number"), currency_unit)
+    svg = renderer(chart.get("title", ""), labels, values, chart_format(chart, segments), currency_unit)
     tag = ("&#8721; Computed &amp; verified" if chart_type == "waterfall"
            else "&#10003; Direct quote")
     note = chart_basis_note(chart, segments)
@@ -611,7 +624,7 @@ def render_rich_report(report, segments, source_hash, currency_unit="actual"):
     gaps = report.get("disclosure_gaps") or []
     gaps_html = ""
     if gaps:
-        gaps_html = "<section><h2>What the source does not disclose</h2>" + "".join(
+        gaps_html = f"<section><h2>{GAPS_HEADING}</h2>" + "".join(
             f'<div class="gap-note"><b>Disclosure gap:</b> '
             f'{_para_html(_substitute(g["text"], segments, source_hash, currency_unit, fn_num, footnotes), footnotes)}</div>'
             for g in gaps
@@ -628,7 +641,7 @@ def render_rich_report(report, segments, source_hash, currency_unit="actual"):
                 f'{_para_html(_substitute(interp, segments, source_hash, currency_unit, fn_num, footnotes), footnotes)}</p>'
             )
         outlook_html = (
-            '<div class="outlook"><h2>Outlook — interpretation, not verified fact</h2>'
+            f'<div class="outlook"><h2>{OUTLOOK_HEADING}</h2>'
             f"{body}</div>"
         )
 

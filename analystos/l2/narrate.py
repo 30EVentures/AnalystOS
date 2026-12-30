@@ -72,8 +72,10 @@ from analystos.l2.analyze import (
     _resolve_client,
     coverage_summary,
 )
+from analystos.l2.gaps import covered, gap_sentences, repeats, same_gap
 from analystos.l2.prompt_safety import neutralize, sanitize_title, wrap_fact
 from analystos.l4.export import display_value
+from analystos.l4.units import starts_with_unit, unit_key
 from analystos.models import model_name
 
 _MAX_TOKENS = 8192  # a rich report over a dense document can outgrow 4096 - see analyze.py
@@ -161,7 +163,10 @@ it):
   document does NOT provide - a decline whose driver-split isn't broken \
   out, a metric (EPS, cash flow) absent entirely. State the gap plainly; \
   you may cite a verified figure it relates to via {{N}}. Never estimate \
-  the missing number - flag it. [] if nothing material is missing.
+  the missing number - flag it. Judge what is missing by what this document \
+  is about: a financial metric is a gap only in a document about a company's \
+  finances. Every gap that a context fact states belongs here, naming the \
+  measure and the item it is missing for. [] if nothing material is missing.
 - outlook: forward-looking or guidance material the source states, if \
   any. Leave it empty otherwise - do not manufacture an outlook.
 - outlook_interpretation: ONE paragraph of your own forward-looking \
@@ -232,6 +237,15 @@ State a "difference" as a plain magnitude ("changed by {{N}}", "a gap of \
 {{N}}") with no "rose"/"fell" attached. This is checked and a mismatch \
 gets the whole narrative rejected - a real fact rendered with the wrong \
 direction word is a wrong report, even though the number itself is real.
+
+A "difference" between two different items (two sites, two products, two \
+offers - not two periods) should say which one is less, and by how much, with \
+both figures cited in the same sentence: "Site East uses {{B}}, {{D}} less \
+than Site West's {{A}}". Any plain comparative works in that shape ("{{D}} \
+cheaper than", "{{D}} longer than"). It is checked against the two figures. \
+Say it in full once, normally in the summary; the sections add what it means \
+rather than repeat the sentence. \
+Never rank items on a measure that only one of them states.
 
 Name a change's endpoints only if they are the change's own. When a \
 sentence cites a "growth_percent" or "difference" fact and also says where \
@@ -317,8 +331,8 @@ manifest) exactly where the value belongs - never write the number \
 itself, it is filled in for you afterward. A single paragraph typically \
 weaves in several facts this way as evidence for one point. Every \
 placeholder's rendered value already carries its own unit ("$34.0M", \
-"58.7%") - never follow one with "million"/"billion"/"thousand"/"percent" \
-spelled out; that either doubles the unit or, for a fact with no numeric \
+"58.7%", "12 km") - never follow one with "million"/"billion"/"thousand"/ \
+"percent" or its unit spelled out; that either doubles the unit or, for a fact with no numeric \
 value at all (see the next paragraph), silently misuses it as if it were \
 one. An "[event]" \
 fact's {{N}} substitutes just its short name - write the sentence around \
@@ -660,7 +674,7 @@ _REDUNDANT_UNIT_RE = re.compile(
 )
 
 
-def _redundant_unit_problem(text):
+def _redundant_unit_problem(text, segments=()):
     """A {{N}}'s rendered value already carries its own unit - "$34.0M" for
     a usd fact, "58.7%" for a percent one - display_value/format_number
     never spell "million"/"billion"/"thousand"/"percent" out. Typing one of
@@ -686,6 +700,48 @@ def _redundant_unit_problem(text):
             f'fact {match.group(1)} is followed by the spelled-out word '
             f'"{match.group(2)}" - its rendered value already includes its own unit'
         )
+    for match in _PLACEHOLDER_RE.finditer(text):
+        index = int(match.group(1))
+        if index < len(segments) and starts_with_unit(text[match.end():], segments[index]):
+            return (
+                f"fact {index} is followed by its unit, but its rendered value already "
+                f'includes it ("{display_value(segments[index])}")'
+            )
+    return None
+
+
+_LESS = "less|lower|lighter|fewer|smaller|shorter|cheaper"
+_MORE = "more|higher|heavier|greater|larger|bigger|longer|dearer"
+_COMPARISON_RE = re.compile(
+    r"\{\{(\d+)\}\}[^{}]*\{\{(\d+)\}\}\s+(?:\w+\s+)?(" + _LESS + "|" + _MORE + r")\s+than\b[^{}]*\{\{(\d+)\}\}",
+    re.IGNORECASE,
+)
+
+
+def _comparison_problem(text, segments):
+    """"... {{b}}, {{d}} less than ... {{a}}": when d is the verified difference between a and
+    b, the comparative must agree with them (Slice 158). A "difference" has no trustworthy
+    sign, but here the sentence cites both operands, so which is less is a checked fact. Not
+    judged: "faster"/"slower" (fewer hours, but more km/h), and negative values, where a
+    "greater" loss is the lower number."""
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        for match in _COMPARISON_RE.finditer(sentence):
+            first, change, second = (int(match.group(g)) for g in (1, 2, 4))
+            if max(first, change, second) >= len(segments):
+                continue
+            a, b = segments[first].get("value"), segments[second].get("value")
+            operands = [o for i, o in _change_facts(match.group(0), segments) if i == change]
+            if a is None or b is None or min(a, b) < 0 or not operands or segments[change].get("operation") != "difference":
+                continue
+            if not (_same_number(a, operands[0][0]) and _same_number(b, operands[0][1])
+                    or _same_number(a, operands[0][1]) and _same_number(b, operands[0][0])):
+                continue
+            says_less = match.group(3).lower() in _LESS.split("|")
+            if a == b or says_less != (a < b):
+                return (
+                    f"says fact {first} is {match.group(3)} than fact {second}, but their verified "
+                    f"values are {a:g} and {b:g}"
+                )
     return None
 
 
@@ -940,7 +996,7 @@ def _validate_paragraph(text, segments):
     stripped = _CALENDAR_RE.sub("", _PLACEHOLDER_RE.sub("", text))
     if _DIGIT_RE.search(stripped):
         return "has a digit outside any {{N}} placeholder"
-    problem = _redundant_unit_problem(text)
+    problem = _redundant_unit_problem(text, segments)
     if problem:
         return problem
     problem = _direction_problem(text, segments)
@@ -949,7 +1005,7 @@ def _validate_paragraph(text, segments):
     problem = _number_word_problem(text)
     if problem:
         return problem
-    problem = _endpoint_problem(text, segments)
+    problem = _endpoint_problem(text, segments) or _comparison_problem(text, segments)
     if problem:
         return problem
     return _consecutive_count_problem(text, segments)
@@ -983,6 +1039,8 @@ def _validate_chart(chart, segments):
         series.append({"label": str(point.get("label") or ""), "fact_index": index})
     if len(series) < 2:
         return None
+    if len({unit_key(segments[p["fact_index"]]) for p in series}) > 1:
+        return None  # bars of grams beside bars of hours compare nothing (Slice 158)
 
     if chart["type"] == "waterfall":
         # start -> signed components -> end. Only render it if it genuinely
@@ -1182,12 +1240,27 @@ def _assemble_report_unchecked(report, segments, title):
     }, None
 
 
-def _repair_paragraph(client, manifest, text, reason):
+_MAY_DELETE = (
+    "\n\nIf the only right fix is to remove this paragraph, because it just repeats what the "
+    "report already says elsewhere, return an empty text. Never do that to a paragraph "
+    "that says something new, such as something the source leaves out."
+)
+_MUST_KEEP = (
+    "\n\nThis paragraph cannot be removed: it is {why}. Do not return an empty text. If the "
+    "problem is that it repeats something, reword it so that it makes its own point about "
+    "the same facts and no longer reads as a copy."
+)
+
+
+def _repair_paragraph(client, manifest, text, reason, may_delete=False, must_keep=""):
     """One small, scoped call to fix a single rejected paragraph instead of
     regenerating the whole narrative - see write_narrative's repair loop
     and specs/slice-40/spec.md. Returns the corrected text, or ``None`` if
     the call didn't produce a usable one (caller falls back to a full
-    retry). A real API failure still becomes ``ValueError`` via
+    retry). With ``may_delete`` the model is told it may answer with an empty text, and
+    that answer comes back as "" for the caller to judge; without it, empty is ``None``.
+    ``must_keep`` says why the paragraph may not go, so the model rewords it instead.
+    A real API failure still becomes ``ValueError`` via
     ``_create_message``, exactly as it does everywhere else in this file -
     not caught here.
     """
@@ -1203,6 +1276,7 @@ def _repair_paragraph(client, manifest, text, reason):
             "content": (
                 f"{manifest}\n\nThis paragraph was rejected: {neutralize(reason)[:_MAX_REASON_CHARS]}.\n\n"
                 f"Original paragraph: {text!r}\n\nReturn the corrected paragraph."
+                + (_MAY_DELETE if may_delete else _MUST_KEEP.format(why=must_keep) if must_keep else "")
             ),
         }],
     )
@@ -1212,8 +1286,10 @@ def _repair_paragraph(client, manifest, text, reason):
     )
     if tool_use is None or not isinstance(tool_use.input, dict):
         return None
-    fixed = (tool_use.input.get("text") or "").strip()
-    return fixed or None
+    fixed = tool_use.input.get("text")
+    if not isinstance(fixed, str):
+        return None
+    return fixed.strip() or ("" if may_delete else None)
 
 
 def write_narrative(segments, title, client=None):
@@ -1391,6 +1467,45 @@ def _report_text_locations(report):
     return locations
 
 
+def _loses_something(before, after):
+    """Why replacing the report's texts ``before`` with ``after`` (same order, one changed)
+    would lose content, or ``None``. A deletion ("" in ``after``) must be of a true repeat:
+    every fact it cites and every gap it states is still in the report, and some other sentence
+    has most of its words. A rewrite only has to keep the gap, in its own words or elsewhere."""
+    old, new = next((b, a) for b, a in zip(before, after) if b != a)
+    if not new:
+        kept = {m for text in after for m in _PLACEHOLDER_RE.findall(text)}
+        lost = set(_PLACEHOLDER_RE.findall(old)) - kept
+        if lost:
+            return f"the only citation of fact {', '.join(sorted(lost))}"
+    for gap in gap_sentences(old):
+        if not covered(gap, after) and not (new and same_gap(gap, new)):
+            return f"the only mention of a gap: {gap!r}"
+    if not new and not repeats(old, after):
+        return "not a repeat of any other line"
+    return None
+
+
+def _required_parts(report):
+    """Whether each required part has text: the summary, then every heading and section."""
+    def any_text(items):
+        return any((p.get("text") or "").strip() for p in items or [])
+    return [any_text(report.get("executive_summary"))] + [
+        has for s in report.get("sections") or []
+        for has in (bool((s.get("heading") or "").strip()), any_text(s.get("paragraphs")))]
+
+
+def _drop_emptied(report):
+    """Take out the paragraphs a repair deleted (set to ""), in place."""
+    for holder in [report] + list(report.get("sections") or []):
+        for key in ("executive_summary", "paragraphs", "disclosure_gaps", "outlook"):
+            if holder.get(key):
+                holder[key][:] = [p for p in holder[key] if (p.get("text") or "").strip()]
+    for key in ("executive_insight", "outlook", "outlook_interpretation"):
+        if not report.get(key):
+            report[key] = None
+
+
 def repair_language_issues(report, issues, segments, client=None):
     """Best-effort patch of each Gate 2 (language-quality) issue's flagged
     text in place, rather than losing the whole report to a wording nit -
@@ -1408,6 +1523,11 @@ def repair_language_issues(report, issues, segments, client=None):
     flipped direction word). An issue whose ``location`` can't be found in
     the report, or whose repair doesn't validate, is left as-is; the
     caller re-runs Gate 2 afterward to see what's actually still wrong.
+
+    An empty repair means "remove this line" (Slice 158). It is done only when nothing is
+    lost: not a required part, and not the only place that states a gap or cites a fact
+    (``_loses_something``). It used to be ignored, so a repeated line was rejected again and
+    again until the whole report was thrown away.
     """
     client = _resolve_client(client)
     manifest = _build_manifest(segments)
@@ -1425,11 +1545,29 @@ def repair_language_issues(report, issues, segments, client=None):
         if len(matches) != 1:
             continue
         get, set_text = matches[0]
+        original, before, had = get(), [g() for g, _ in locations], _required_parts(report)
+
+        def refusal(text):
+            """Put ``text`` in place; why that loses something, or ``None``."""
+            set_text(text)
+            if any(was and not has for was, has in zip(had, _required_parts(report))):
+                return "the only text of a required part of the report"
+            return _loses_something(before, [g() for g, _ in locations])
+
+        # Whether the line may go is known before asking, so the model is offered only what
+        # will be accepted: an empty answer that is then refused would fix nothing.
+        must_keep = refusal("")
+        set_text(original)
         try:
-            fixed = _repair_paragraph(client, manifest, get(), issue.get("problem") or "")
+            fixed = _repair_paragraph(client, manifest, original, issue.get("problem") or "",
+                                      may_delete=not must_keep, must_keep=must_keep or "")
         except ValueError:
             continue
-        if fixed is None or _validate_paragraph(fixed, segments) is not None:
+        if fixed is None or fixed == original or _validate_paragraph(fixed, segments) is not None:
             continue
-        set_text(fixed)
+        refused = refusal(fixed)
+        if refused:
+            print(f"[analystos.l2.narrate] kept a line that is {refused}", file=sys.stderr)
+            set_text(original)
+    _drop_emptied(report)
     return report

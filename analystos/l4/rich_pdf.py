@@ -36,6 +36,7 @@ from reportlab.graphics.shapes import Drawing, Line, Rect, String
 
 from analystos.l4.basis import IMAGE_FOOTNOTE, basis_text
 from analystos.l4.export import _BOLD_RE, _MARKER_RE, display_value, format_number
+from analystos.l4.headings import GAPS_HEADING, OUTLOOK_HEADING
 from analystos.l4.rich_export import (
     _FORWARD_HORIZONS,
     _PLACEHOLDER_RE,
@@ -43,6 +44,7 @@ from analystos.l4.rich_export import (
     _as_text,
     _detect_chart_type,
     _resolve_chart,
+    chart_format,
     chart_basis_note,
 )
 
@@ -368,7 +370,7 @@ def _chart_flowable(chart, segments, currency_unit):
     if chart_type == "waterfall":
         if len(values) < 3 or abs(values[0] + sum(values[1:-1]) - values[-1]) > 0.01 * max(abs(values[-1]), 1.0):
             return None
-    return renderer(chart.get("title", ""), labels, values, chart.get("format", "number"), currency_unit)
+    return renderer(chart.get("title", ""), labels, values, chart_format(chart, segments), currency_unit)
 
 
 def render_rich_pdf(report, segments, source_hash, currency_unit="actual"):
@@ -422,7 +424,7 @@ def render_rich_pdf(report, segments, source_hash, currency_unit="actual"):
 
     gaps = report.get("disclosure_gaps") or []
     if gaps:
-        story.append(Paragraph("What the source does not disclose", _STYLES["h2"]))
+        story.append(Paragraph(GAPS_HEADING, _STYLES["h2"]))
         for g in gaps:
             block = [
                 Paragraph("Disclosure gap:", _STYLES["gap_label"]),
@@ -437,7 +439,7 @@ def render_rich_pdf(report, segments, source_hash, currency_unit="actual"):
     outlook_paragraphs = report.get("outlook")
     interp = _as_text(report.get("outlook_interpretation"))
     if outlook_paragraphs or interp:
-        block = [Paragraph("Outlook &mdash; interpretation, not verified fact", _STYLES["outlook_h2"])]
+        block = [Paragraph(OUTLOOK_HEADING, _STYLES["outlook_h2"])]
         block.extend(paras(outlook_paragraphs or [], style=_STYLES["body"]))
         if interp:
             block.append(Paragraph(

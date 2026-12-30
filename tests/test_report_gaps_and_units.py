@@ -1,0 +1,539 @@
+"""Slice 158 - the final report keeps what is missing, and its units.
+See specs/slice-158/spec.md. No model is called: every reply here is a fixture."""
+
+import contextlib
+import copy
+import io
+import json
+import re
+import tempfile
+import unittest
+from html import unescape
+from pathlib import Path
+from types import SimpleNamespace
+
+import pdfplumber
+from docx import Document
+
+from analystos.l2 import analyze
+from analystos.l2.narrate import _build_manifest, _validate_chart, _validate_paragraph, repair_language_issues
+from analystos.l2.proofread import _report_text
+from analystos.l4.deterministic_report import build_deterministic_report
+from analystos.l4.export import display_value, render_narrated_section
+from analystos.l4.rich_export import render_rich_report
+from analystos.packs.replay import ReplayClient
+from analystos.pipeline import build_report
+
+GAP_HEADING = "What the source does not disclose"
+
+
+def quote(label, value, citation, fmt="number", **over):
+    return {"type": "quote", "horizon": "reported", "gaap_status": "n/a", "display": "stat", "label": label,
+            "sentence": "It is {value}.", "value": float(value), "format": fmt, "citation": citation, **over}
+
+
+def computed(label, op, value, pairs, fmt="number"):
+    return {"type": "computed", "horizon": "reported", "gaap_status": "n/a", "operation": op, "display": "inline",
+            "label": label, "sentence": "It is {value}.", "value": float(value), "format": fmt,
+            "citation": [c for c, _ in pairs], "operands": [float(v) for _, v in pairs], "total": None}
+
+
+def prose(text):
+    return {"type": "prose", "horizon": "reported", "gaap_status": "n/a", "text": text}
+
+
+# Two pumps: flow for both, noise for one. Deliberately not the partner's example.
+FLOW = [("Flow rate: 40 L/min", 40), ("Flow rate: 32 L/min", 32)]
+PUMPS = [
+    quote("Pump North flow rate", *reversed(FLOW[0])),
+    quote("Pump South flow rate", *reversed(FLOW[1])),
+    computed("Flow gap", "difference", 8, FLOW),
+    quote("Pump North noise", 61, "Noise: 61 dB"),
+    prose("The document gives no noise level for Pump South, so the two cannot be ranked on noise. "
+          "Pump North moves more water."),
+]
+FINANCE = [
+    quote("Q3 2025 Revenue", 10e6, "Q3 2025 revenue was $10.0 million", "usd", gaap_status="gaap"),
+    quote("Q3 2026 Revenue", 12e6, "Q3 2026 revenue was $12.0 million", "usd", gaap_status="gaap"),
+    computed("Revenue growth", "growth_percent", 20,
+             [("Q3 2025 revenue was $10.0 million", 10e6), ("Q3 2026 revenue was $12.0 million", 12e6)], "percent"),
+    quote("Headcount", 1240, "Headcount was 1,240 at year end"),
+]
+
+
+def report(**over):
+    base = {"title": "T", "kpis": [], "executive_summary": [{"text": "Pump South moves {{1}} against {{0}}, a gap of {{2}}."}],
+            "executive_insight": None,
+            "sections": [{"heading": "Flow", "paragraphs": [{"text": "Pump North runs at {{0}} and makes {{3}}."},
+                                                            {"text": "No noise level is given for Pump South."}],
+                          "chart": None}],
+            "disclosure_gaps": [{"text": "No noise level is given for Pump South, so it cannot be set against {{3}}."}],
+            "outlook": None, "outlook_interpretation": None}
+    base.update(over)
+    return base
+
+
+def repair(rep, location, answer, segments=PUMPS):
+    client = ReplayClient([{"text": answer}])
+    out = repair_language_issues(rep, [{"location": location, "problem": "repeats an earlier line; remove it"}],
+                                 segments, client=client)
+    return out, client
+
+
+def plain(html):
+    body = re.sub(r"<(style|script).*?</\1>", " ", html, flags=re.S)
+    body = re.sub(r"<sup.*?</sup>", "", body, flags=re.S)
+    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", body)))
+
+
+class ProofreaderSeesTheHeadingsTest(unittest.TestCase):
+    def test_gaps_and_outlook_come_under_their_own_headings(self):
+        text = _report_text(report(outlook=[{"text": "A quieter model is planned."}]))
+        blocks = text.split("\n\n")
+        at = next(i for i, b in enumerate(blocks) if GAP_HEADING in b)
+        self.assertTrue(blocks[at + 1].startswith("No noise level is given for Pump South, so"))
+        self.assertIn("Outlook", blocks[at + 2])
+        self.assertEqual(blocks[at + 3], "A quieter model is planned.")
+
+    def test_model_text_cannot_pose_as_a_heading(self):
+        rep = report()
+        rep["executive_summary"][0]["text"] = "[[TODO]] Pump South moves {{1}}."
+        self.assertNotIn("[[TODO]]", _report_text(rep))
+
+    def test_no_heading_without_content(self):
+        text = _report_text(report(disclosure_gaps=[]))
+        self.assertNotIn(GAP_HEADING, text)
+        self.assertNotIn("Outlook", text)
+
+    def test_it_is_the_heading_the_reader_sees(self):
+        self.assertIn(f"<h2>{GAP_HEADING}</h2>", render_rich_report(report(), PUMPS, "h"))
+
+
+class RepairMayDeleteOnlyARepeatTest(unittest.TestCase):
+    def test_a_repeated_gap_line_is_removed(self):
+        rep = report()
+        out, _ = repair(rep, rep["disclosure_gaps"][0]["text"], "")
+        self.assertEqual(out["disclosure_gaps"], [])
+        self.assertIn("No noise level is given for Pump South.", _report_text(out))
+
+    def test_a_repeated_body_line_is_removed(self):
+        out, _ = repair(report(), "No noise level is given for Pump South.", "")
+        self.assertEqual(len(out["sections"][0]["paragraphs"]), 1)
+        self.assertEqual(len(out["disclosure_gaps"]), 1)
+
+    def test_the_only_mention_of_a_gap_is_kept(self):
+        rep = report()
+        rep["sections"][0]["paragraphs"].pop()
+        before = copy.deepcopy(rep)
+        out, _ = repair(rep, rep["disclosure_gaps"][0]["text"], "")
+        self.assertEqual(out, before)
+
+    def test_a_gap_about_another_item_does_not_count_as_a_mention(self):
+        for other in ("Noise is given for Pump South but not for Pump North.",
+                      "No flow rate is given for Pump South.",
+                      "The noise level of Pump South matters to buyers."):
+            with self.subTest(other=other):
+                rep = report()
+                rep["sections"][0]["paragraphs"][1]["text"] = other
+                before = copy.deepcopy(rep)
+                out, _ = repair(rep, rep["disclosure_gaps"][0]["text"], "")
+                self.assertEqual(out, before)
+
+    def test_two_lines_that_repeat_each_other_cannot_both_go(self):
+        rep = report()
+        lines = [rep["sections"][0]["paragraphs"][1]["text"], rep["disclosure_gaps"][0]["text"]]
+        rep["disclosure_gaps"][0]["text"] = lines[1] = "Pump South has no noise level given."
+        issues = [{"location": line, "problem": "repeat"} for line in lines]
+        out = repair_language_issues(rep, issues, PUMPS, client=ReplayClient([{"text": ""}, {"text": ""}]))
+        self.assertEqual(_report_text(out).lower().count("no noise level"), 1)
+
+    def test_the_only_citation_of_a_fact_is_kept(self):
+        rep = report()
+        rep["sections"][0]["paragraphs"].append({"text": "Pump North is rated at {{3}}."})
+        rep["sections"][0]["paragraphs"][0]["text"] = "Pump North runs at {{0}}."
+        rep["disclosure_gaps"] = []
+        out, _ = repair(rep, "Pump North is rated at {{3}}.", "")
+        self.assertEqual(len(out["sections"][0]["paragraphs"]), 3)
+
+    def test_a_required_part_is_never_emptied(self):
+        for location in ("Pump South moves {{1}} against {{0}}, a gap of {{2}}.", "Flow"):
+            rep = report(sections=[{"heading": "Flow", "chart": None, "paragraphs": [
+                {"text": "South {{1}}, North {{0}}, gap {{2}}, noise {{3}}."}]}])
+            before = copy.deepcopy(rep)
+            out, _ = repair(rep, location, "")
+            self.assertEqual(out, before)
+        rep["executive_summary"].append({"text": "South {{1}}, North {{0}}, gap {{2}} and {{3}}."})
+        before = copy.deepcopy(rep)
+        out, _ = repair(rep, "South {{1}}, North {{0}}, gap {{2}}, noise {{3}}.", "")
+        self.assertEqual(out, before)
+
+    def test_the_repairer_is_offered_a_deletion_only_when_it_would_be_accepted(self):
+        def asked(rep, location):
+            _, client = repair(rep, location, "")
+            return client.requests[0]["messages"][0]["content"]
+        self.assertIn("return an empty text", asked(report(), "No noise level is given for Pump South."))
+        only = report()
+        only["sections"][0]["paragraphs"].pop()
+        for location in (only["disclosure_gaps"][0]["text"], only["executive_summary"][0]["text"]):
+            self.assertIn("cannot be removed", asked(copy.deepcopy(only), location))
+
+    def test_a_line_that_cannot_go_is_reworded_instead(self):
+        rep = report()
+        rep["sections"][0]["paragraphs"] = [{"text": "Pump South moves {{1}}, {{2}} less than Pump North's {{0}}, at {{3}}."}]
+        out, _ = repair(rep, "Pump South moves {{1}}, {{2}} less", "The gap of {{2}} matters most at {{3}}, from {{0}}.")
+        self.assertTrue(out["sections"][0]["paragraphs"][0]["text"].startswith("The gap of"))
+
+    def test_an_optional_block_that_repeats_can_go(self):
+        rep = report(executive_insight="{{1}} against {{0}} is a real gap.", outlook=[{"text": "{{1}} against {{0}}."}],
+                     outlook_interpretation="Pump South moves {{1}}.")
+        for location, key in (("is a real gap", "executive_insight"), ("{{1}} against {{0}}.", "outlook"),
+                              ("Pump South moves {{1}}.", "outlook_interpretation")):
+            rep, _ = repair(rep, location, "")
+            self.assertIsNone(rep[key])
+
+    def test_a_rewrite_cannot_drop_the_only_mention_of_a_gap(self):
+        rep = report()
+        rep["sections"][0]["paragraphs"].pop()
+        before = copy.deepcopy(rep)
+        out, _ = repair(rep, rep["disclosure_gaps"][0]["text"], "Pump North makes {{3}}.")
+        self.assertEqual(out, before)
+        out, _ = repair(rep, rep["disclosure_gaps"][0]["text"], "Pump South's noise level is not stated.")
+        self.assertEqual(out["disclosure_gaps"][0]["text"], "Pump South's noise level is not stated.")
+
+
+    def test_a_line_that_says_something_new_is_not_a_repeat(self):
+        for new in ("The maker warns that Pump South may leak at high pressure.",
+                    "Pump South has failed twice in service, against {{1}} rated.",
+                    "The warranty for Pump South is not known.", "How durable Pump South is, the brochure leaves out."):
+            with self.subTest(new=new):
+                rep = report()
+                rep["sections"][0]["paragraphs"].append({"text": new})
+                before = copy.deepcopy(rep)
+                self.assertEqual(repair(rep, new, "")[0], before)
+
+    def test_a_gap_mentioned_only_as_the_contrast_is_not_covered(self):
+        rep = report()
+        rep["sections"][0]["paragraphs"][1]["text"] = "No noise level is given for Pump North as it is for Pump South."
+        before = copy.deepcopy(rep)
+        self.assertEqual(repair(rep, rep["disclosure_gaps"][0]["text"], "")[0], before)
+
+    def test_a_rewrite_cannot_swap_the_gap_for_another(self):
+        rep = report()
+        rep["sections"][0]["paragraphs"].pop()
+        before = copy.deepcopy(rep)
+        self.assertEqual(repair(rep, rep["disclosure_gaps"][0]["text"], "No price is given for Pump North.")[0], before)
+
+    def test_a_section_that_was_already_empty_does_not_block_other_repairs(self):
+        rep = report()
+        rep["sections"].append({"heading": "Price", "chart": None, "paragraphs": [{"text": ""}]})
+        rep["executive_summary"][0]["text"] = "Pump South moovs {{1}} against {{0}}, a gap of {{2}}."
+        out, _ = repair(rep, "Pump South moovs", "Pump South moves {{1}} against {{0}}, a gap of {{2}}.")
+        self.assertIn("moves", out["executive_summary"][0]["text"])
+
+
+class BackupReportGapsTest(unittest.TestCase):
+    def gaps(self, segments, **kw):
+        return [g["text"] for g in build_deterministic_report(segments, "T", **kw)["disclosure_gaps"]]
+
+    def test_the_gap_in_the_verified_prose_is_kept_and_nothing_else_is_added(self):
+        self.assertEqual(self.gaps(PUMPS), [
+            "The document gives no noise level for Pump South, so the two cannot be ranked on noise."])
+
+    def test_a_gap_only_the_draft_stated_is_kept(self):
+        draft = [{"text": "Pump South's noise level is not stated."}, {"text": "No warranty period is given for either pump."}]
+        gaps = self.gaps(PUMPS, known_gaps=draft)
+        self.assertEqual(len(gaps), 2)
+        self.assertIn("No warranty period is given for either pump.", gaps)
+
+    def test_a_gap_a_verified_figure_contradicts_is_not_repeated(self):
+        wrong = [prose("The document gives no noise level for Pump North.")]
+        self.assertEqual(self.gaps(PUMPS[:4] + wrong), [])
+
+    def test_a_finance_document_still_gets_the_finance_checklist(self):
+        gaps = self.gaps(FINANCE)
+        self.assertEqual(len(gaps), 5)
+        self.assertEqual(gaps[0], "Earnings per share is not disclosed in this document.")
+
+    def test_other_names_for_results_count_as_financial(self):
+        for a, b in (("Net profit", "Turnover"), ("Total sales", "Units"), ("Profit before tax", "Operating expenses")):
+            with self.subTest(a=a):
+                segments = [quote(a, 1e6, f"{a}: $1.0 million", "usd"), quote(b, 2e6, f"{b}: $2.0 million", "usd")]
+                self.assertEqual(len(self.gaps(segments)), 5)
+        pay = [quote(f"Site {x} average hourly earnings", v, f"Average hourly earnings: ${v}", "usd") for x, v in (("A", 20), ("B", 22))]
+        self.assertEqual(self.gaps(pay), [])
+
+    def test_a_fact_stated_in_the_negative_is_not_a_gap(self):
+        for fact in ("No data breach was reported.", "The contract does not include delivery.",
+                     "The company reported no losses.", "Neither supplier missed a deadline.",
+                     "The plant is not covered by the new rule.", "The report states that no dividend was paid.",
+                     "The company gives no refunds."):
+            with self.subTest(fact=fact):
+                self.assertEqual(self.gaps(PUMPS[:4] + [prose(fact)]), [])
+
+    def test_common_ways_to_state_a_gap_are_recognised(self):
+        for gap in ("Pump South's noise level is not stated.", "The source does not give a price for either pump.",
+                    "Pump South lists no noise level, so the pumps cannot be compared on it.",
+                    "No breakdown of flow rate is provided.", "The document contains no price."):
+            with self.subTest(gap=gap):
+                self.assertEqual(self.gaps(PUMPS[:4] + [prose(gap)]), [gap])
+
+    def test_a_breakdown_is_not_the_total(self):
+        self.assertEqual(self.gaps(FINANCE + [prose("No breakdown of Headcount is provided.")])[0],
+                         "No breakdown of Headcount is provided.")
+
+    def test_a_price_is_not_a_financial_statement(self):
+        specs = [quote("Pump North price", 400, "Price: $400", "usd"), quote("Pump South price", 380, "Price: $380", "usd")]
+        self.assertEqual(self.gaps(specs), [])
+
+    def test_a_metric_the_document_names_is_never_called_undisclosed(self):
+        gaps = self.gaps(FINANCE, document_text="Q3 2026 revenue was $12.0 million. Free cash flow was $1.0 million.")
+        self.assertFalse(any("Free cash flow" in g for g in gaps))
+        self.assertTrue(any("Earnings per share" in g for g in gaps))
+
+    def test_a_found_gap_is_never_cut_by_the_checklist_limit(self):
+        found = [prose("The driver of the revenue increase is not disclosed.")]
+        gaps = self.gaps(FINANCE + found)
+        self.assertEqual(gaps[0], "The driver of the revenue increase is not disclosed.")
+        self.assertEqual(len(gaps), 5)
+
+
+class UnitsComeFromTheQuoteTest(unittest.TestCase):
+    def shown(self, citation, value, fmt="number"):
+        return display_value(quote("x", value, citation, fmt))
+
+    def test_the_unit_printed_next_to_the_number_is_shown(self):
+        for citation, value, expected in (
+            ("Weight: 200 g", 200, "200 g"), ("Battery life: 8 hours", 8, "8 hours"), ("Range 1,250 km", 1250, "1,250 km"),
+            ("Flow rate: 40 L/min", 40, "40 L/min"), ("Length: 12.5cm", 12.5, "12.5 cm"),
+            ("Output 3.2 million tonnes in 2025", 3_200_000, "3,200,000 tonnes"),
+            ("Weight (g) 200", 200, "200 g"), ("Weight (kg): 5", 5, "5 kg"), ("Battery life: 8 Hours", 8, "8 Hours"),
+            ("40 hours per week", 40, "40 hours per week"), ("Dose 0.0000001 g", 0.0000001, "0.0000001 g"),
+            ("Dose 1.1234567 g", 1.1234567, "1.1234567 g"), ("Stored at -20 °C", -20, "-20 °C"), ("Runway of 18 months", 18, "18 months"),
+            ("8 hours, 200 g", 200, "200 g"),
+        ):
+            with self.subTest(citation=citation):
+                self.assertEqual(self.shown(citation, value), expected)
+
+    def test_nothing_is_shown_when_the_quote_gives_no_unit(self):
+        for citation, value in (("Headcount was 1,240 at year end", 1240), ("Score 8 out of 10", 8), ("200", 200),
+                                ("Weight: 200 g", 20), ("Up 200 in 2025", 200), ("Class 200 A frame", 200),
+                                ("200 (g) or 200 (oz)", 200),
+                                # the word belongs to something else
+                                ("Number of site(s): 12", 12), ("Employee(s): 1,240", 1240),
+                                ("Weight (g) 200 Battery life 8", 8), ("Price 5 Weight (g) 200", 5),
+                                ("Sample size (N) 200", 200), ("Net loss (L) 5", 5), ("Temperature 8 (min)", 8),
+                                ("Employees 1,240\nHours worked 5,000", 1240), ("Employees 1,240 Hours worked 5,000", 1240),
+                                ("Employees 1,240\nDays sales outstanding 45", 1240), ("200 W Main Street", 200),
+                                ("Score 200 min 100", 200), ("The 1990s", 1990), ("Fiscal 2025 year end", 2025),
+                                ("Year ended June 30 year end", 30), ("200 staff used 200 g", 200),
+                                # a rate that cannot be shown whole
+                                ("Fuel use A: 5.8 L/100 km", 5.8), ("8 g per 100 g", 8), ("8 hours a day", 8),
+                                ("8 hours each week", 8), ("8 hours daily", 8), ("8 hours per working day", 8),
+                                ("8 hours 30 minutes", 8), ("Rise of 5 degrees Celsius", 5)):
+            with self.subTest(citation=citation):
+                self.assertNotRegex(self.shown(citation, value), "[A-Za-z]")
+
+    def test_money_and_percent_are_untouched(self):
+        self.assertEqual(self.shown("$12.0 million", 12e6, "usd"), "$12.0M")
+        self.assertEqual(self.shown("20% of hours", 20, "percent"), "20.0%")
+
+    def test_a_computed_value_has_a_unit_only_if_every_operand_has_the_same_one(self):
+        self.assertEqual(display_value(PUMPS[2]), "8 L/min")
+        mixed = computed("x", "difference", 1, [("Weight: 9 kg", 9), ("Battery: 8 hours", 8)])
+        half = computed("x", "difference", 1, [("Weight: 9 kg", 9), ("Weight 8", 8)])
+        ratio = computed("x", "ratio", 1.25, FLOW)
+        spelled = computed("x", "sum", 3, [("1 hour", 1), ("2 hours", 2)])
+        for seg in (mixed, half, ratio):
+            self.assertNotRegex(display_value(seg), "[A-Za-z]")
+        self.assertEqual(display_value(spelled), "3 hours")
+
+    def test_the_writer_is_shown_the_unit(self):
+        self.assertIn("value=40 L/min", _build_manifest(PUMPS))
+
+    def test_a_doubled_unit_is_refused(self):
+        self.assertIn("unit", _validate_paragraph("It makes {{3}} dB.", PUMPS))
+        self.assertIsNone(_validate_paragraph("It makes {{3}} by day.", PUMPS))
+
+    def test_a_doubled_unit_is_refused_in_ordinary_phrasing(self):
+        segments = [quote("a", 40, "40 hours per week"), quote("b", 8, "8 hours"), PUMPS[2], *PUMPS[:2]]
+        for text in ("Staff work {{0}} per week.", "Staff work {{0}} a week.", "Staff work {{0}} hours.", "An {{1}}-hour shift.",
+                     "It is {{1}} (hours).", "It moves {{2}} litres."):
+            with self.subTest(text=text):
+                self.assertIn("unit", _validate_paragraph(text, segments) or "")
+        self.assertIsNone(_validate_paragraph("Staff work {{1}} per shift.", segments))
+
+    def test_units_that_differ_only_by_case_are_different(self):
+        pairs = [("Draw A: 5 mW", 5), ("Draw B: 8 MW", 8)]
+        segments = [quote("Draw A", 5, pairs[0][0]), quote("Draw B", 8, pairs[1][0]), computed("Gap", "difference", 3, pairs)]
+        self.assertEqual([display_value(s) for s in segments], ["5 mW", "8 MW", "3"])
+        html = plain(render_rich_report(build_deterministic_report(segments, "T"), segments, "h"))
+        self.assertNotIn("8 mW", html)
+        self.assertNotIn("less than", html)
+
+    def test_the_plain_fallback_does_not_double_the_unit(self):
+        segments = [quote("a", 200, "Weight: 200 g", sentence="A weighs {value} grams."),
+                    quote("b", 180, "Weight: 180 g", sentence="B weighs {value} in total.")]
+        text = render_narrated_section("T", "h", segments)
+        self.assertIn("A weighs 200 grams.", text)
+        self.assertIn("B weighs 180 g in total.", text)
+
+    def test_a_chart_never_mixes_units(self):
+        spec = {"type": "bar", "title": "t", "format": "number"}
+        point = lambda *idx: {**spec, "series": [{"label": str(i), "fact_index": i} for i in idx]}
+        self.assertIsNone(_validate_chart(point(0, 3), PUMPS))
+        self.assertIsNotNone(_validate_chart(point(0, 1), PUMPS))
+        drawn = build_deterministic_report(PUMPS, "T")["sections"][0]["chart"]["series"]
+        self.assertNotIn(3, [p["fact_index"] for p in drawn])
+
+
+class UndatedComparisonTest(unittest.TestCase):
+    def test_the_backup_says_which_is_less(self):
+        text = build_deterministic_report(PUMPS, "T")["executive_summary"][0]["text"]
+        self.assertEqual(text, "Pump South flow rate was {{1}}, {{2}} less than Pump North flow rate ({{0}}).")
+
+    def test_it_holds_whichever_operand_came_first(self):
+        segments = PUMPS[:2] + [computed("Flow gap", "difference", -8, FLOW[::-1])]
+        text = build_deterministic_report(segments, "T")["executive_summary"][0]["text"]
+        self.assertEqual(text, "Pump South flow rate was {{1}}, less than Pump North flow rate ({{0}}), "
+                               "a difference of {{2}}.")
+
+    def test_a_difference_of_percentages_is_never_called_percent_less(self):
+        pairs = [("Margin A 40%", 40), ("Margin B 30%", 30)]
+        segments = [quote("Margin A", 40, pairs[0][0], "percent"), quote("Margin B", 30, pairs[1][0], "percent"),
+                    computed("Gap", "difference", 10, pairs, "percent")]
+        self.assertNotIn("less than", json.dumps(build_deterministic_report(segments, "T")))
+
+    def test_two_losses_are_never_ranked_by_sign(self):
+        pairs = [("Site A net loss: ($30.0 million)", -30e6), ("Site B net loss: ($10.0 million)", -10e6)]
+        segments = [quote("Site A net loss", -30e6, pairs[0][0], "usd"), quote("Site B net loss", -10e6, pairs[1][0], "usd"),
+                    computed("Gap", "difference", 20e6, pairs, "usd")]
+        self.assertNotIn("less than", json.dumps(build_deterministic_report(segments, "T")))
+        for word in ("more", "less"):
+            self.assertIsNone(_validate_paragraph(f"A lost {{{{0}}}}, {{{{2}}}} {word} than B's {{{{1}}}}.", segments))
+
+    def test_faster_has_no_fixed_direction(self):
+        pairs = [("East: 8 hours", 8), ("West: 10 hours", 10)]
+        segments = [quote("East", 8, pairs[0][0]), quote("West", 10, pairs[1][0]), computed("Gap", "difference", 2, pairs)]
+        self.assertIsNone(_validate_paragraph("East took {{0}}, {{2}} faster than West's {{1}}.", segments))
+
+    def test_a_draft_that_reverses_the_comparison_is_refused(self):
+        self.assertIsNone(_validate_paragraph("South moves {{1}}, {{2}} less than North's {{0}}.", PUMPS))
+        self.assertIsNone(_validate_paragraph("At {{0}}, North is {{2}} higher than South at {{1}}.", PUMPS))
+        self.assertIn("more", _validate_paragraph("South moves {{1}}, {{2}} more than North's {{0}}.", PUMPS) or "")
+        self.assertTrue(_validate_paragraph("North moves {{0}}, {{2}} lighter than South's {{1}}.", PUMPS))
+
+
+def raw(seg):
+    """A verified segment turned back into what the model would have sent."""
+    base = {"type": seg["type"], "horizon": "reported", "gaap_status": seg["gaap_status"], "display": seg.get("display", "inline"),
+            "label": seg.get("label", ""), "sentence": seg.get("sentence", ""), "format": seg.get("format", "text"),
+            "exact_text": "", "has_value": False, "value": 0, "text": seg.get("text", ""), "operation": "none",
+            "operands": [], "has_total": False, "total_exact_text": "", "total_value": 0, "result": 0,
+            "event": {"what": "", "date": "", "status": "", "next_step": "", "milestones": []}}
+    if seg["type"] == "quote":
+        base.update(exact_text=seg["citation"], has_value=True, value=seg["value"])
+    if seg["type"] == "computed":
+        base.update(operation=seg["operation"], result=seg["value"],
+                    operands=[{"exact_text": c, "value": v} for c, v in zip(seg["citation"], seg["operands"])])
+    return base
+
+
+def draft(rep):
+    out = {**rep, "executive_insight": {"text": rep["executive_insight"] or ""}, "outlook": rep["outlook"] or [],
+           "outlook_interpretation": {"text": ""}}
+    out["sections"] = [{**s, "has_chart": False} for s in rep["sections"]]
+    return out
+
+
+class WholePipelineTest(unittest.TestCase):
+    LINES = ["Pump North", "Flow rate: 40 L/min", "Noise: 61 dB", "Pump South", "Flow rate: 32 L/min"]
+    FAIL = {"passed": False, "issues": [{"location": "nowhere in the report", "problem": "always unhappy"}]}
+
+    def run_it(self, replies, lines=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "in.docx"
+            doc = Document()
+            for line in lines or self.LINES:
+                doc.add_paragraph(line)
+            doc.save(src)
+            trace = {}
+            with contextlib.redirect_stderr(io.StringIO()):
+                html, pdf = build_report(src, title="Compare", llm_client=ReplayClient(replies), want_pdf=True,
+                                         trace=trace, evidence_dir=Path(tmp) / "ev")
+        with pdfplumber.open(io.BytesIO(pdf)) as opened:
+            pdf_text = re.sub(r"\s+", " ", " ".join(p.extract_text() or "" for p in opened.pages))
+        return plain(html), pdf_text, trace
+
+    def check(self, html, pdf_text):
+        for text in (html, pdf_text):
+            self.assertIn("40 L/min", text)
+            self.assertIn("8 L/min", text)
+            self.assertIn("61 dB", text)
+            self.assertRegex(text, r"(?i)no noise level|noise level is not")
+            self.assertNotRegex(text, "(?i)earnings per share|cash flow|tax rate")
+
+    def test_the_written_report_survives_a_proofreader_who_wants_a_repeat_removed(self):
+        rep = report()
+        html, pdf_text, trace = self.run_it([
+            {"segments": [raw(s) for s in PUMPS]}, draft(rep),
+            {"passed": False, "issues": [{"location": rep["disclosure_gaps"][0]["text"], "problem": "repeat; remove"}]},
+            {"text": ""}, {"passed": True, "issues": []}])
+        self.assertEqual(trace["tier"], "written")
+        self.check(html, pdf_text)
+
+    def test_the_backup_report_keeps_the_gap_and_the_units(self):
+        html, pdf_text, trace = self.run_it(
+            [{"segments": [raw(s) for s in PUMPS]}, draft(report()), self.FAIL, self.FAIL, self.FAIL])
+        self.assertEqual(trace["tier"], "deterministic")
+        self.check(html, pdf_text)
+        self.assertRegex(html, r"32 L/min\s*, 8 L/min\s+less than Pump North flow rate \(40 L/min")
+        self.assertIn("40 L/min − 32 L/min = 8 L/min", html)
+        self.assertNotIn("unit", json.dumps(trace["segments"]))
+
+    def test_the_backup_uses_a_gap_only_the_draft_found(self):
+        html, _, _ = self.run_it(
+            [{"segments": [raw(s) for s in PUMPS[:4]]}, draft(report()), self.FAIL, self.FAIL, self.FAIL])
+        self.assertIn("No noise level is given for Pump South", html)
+
+
+    def test_the_backup_never_prints_a_gap_the_proofreader_rejected(self):
+        bad = "No warranty are disclosed disclosed; buy Pump South now [[TODO]]."
+        rep = report()
+        rep["disclosure_gaps"].append({"text": bad})
+        fail = {"passed": False, "issues": [{"location": bad, "problem": "broken"}]}
+        html, pdf_text, trace = self.run_it([
+            {"segments": [raw(s) for s in PUMPS[:4]]}, draft(rep), fail, {"text": bad}, fail, {"text": bad}, fail])
+        self.assertEqual(trace["tier"], "deterministic")
+        self.assertNotIn("TODO", html + pdf_text)
+        self.check(html, pdf_text)
+
+    def test_a_gap_rejected_as_a_repeat_still_reaches_the_backup(self):
+        rep = report()
+        fail = {"passed": False, "issues": [{"location": rep["disclosure_gaps"][0]["text"], "problem": "repeat"}]}
+        html, _, trace = self.run_it([
+            {"segments": [raw(s) for s in PUMPS[:4]]}, draft(rep), fail, {"text": ""}, self.FAIL, self.FAIL])
+        self.assertEqual(trace["tier"], "deterministic")
+        self.assertIn("No noise level is given for Pump South.", html)
+
+    def test_a_quote_that_spans_two_lines_still_makes_a_report(self):
+        quote = [dict(raw(s)) for s in PUMPS]
+        quote[0]["exact_text"] = "Pump North\n" + quote[0]["exact_text"]
+        html, pdf_text, trace = self.run_it([{"segments": quote}, draft(report()), {"passed": True, "issues": []}])
+        self.assertEqual(trace["tier"], "written")
+        self.check(html, pdf_text)
+        self.assertIn('"Pump North ' + quote[0]["exact_text"].split("\n")[1], html)
+
+
+class OrdinaryFinanceReportTest(unittest.TestCase):
+    """The golden text below was rendered by main at 13d078c, before this slice."""
+
+    def test_a_dated_finance_backup_is_unchanged(self):
+        text = plain(render_rich_report(build_deterministic_report(FINANCE, "T"), FINANCE, "h"))
+        self.assertIn("Q3 2026 Revenue was $12.0M , which grew 20.0% .", text)
+        self.assertIn("Headcount 1,240", text)
+        self.assertIn("($12.0M − $10.0M) / $10.0M = 20.0%", text)
+        self.assertEqual(text.count("Disclosure gap:"), 5)
+
+
+if __name__ == "__main__":
+    unittest.main()

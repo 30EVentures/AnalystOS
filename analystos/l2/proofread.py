@@ -23,7 +23,7 @@ import sys
 
 from analystos.l2.analyze import _create_message, _resolve_client
 from analystos.l2.gaps import covered, gap_sentences, sentences, states_gap
-from analystos.l4.headings import GAPS_HEADING, OUTLOOK_HEADING
+from analystos.l4.headings import GAPS_HEADING, OUTLOOK_HEADING, QUESTIONS_HEADING, WATCH_HEADING
 from analystos.models import model_name
 
 _MAX_TOKENS = 2048
@@ -161,16 +161,20 @@ def _report_text(report):
         parts.append(section.get("heading", ""))
         for p in section.get("paragraphs") or []:
             parts.append(p.get("text", ""))
-    # The prompt says [[...]] is software's own heading, so model text may not look like one.
+        parts.append(section.get("takeaway") or "")
+    # The blocks that follow sit under their own headings on the page, in this order. Without
+    # them the gaps read as a stray repetition of the last section, and were rejected as one
+    # (Slice 158). [[...]] is software's own heading, so model text may not look like one.
+    blocks = (
+        (OUTLOOK_HEADING, [p.get("text", "") for p in report.get("outlook") or []] + [report.get("outlook_interpretation") or ""]),
+        (WATCH_HEADING, [t for row in report.get("what_to_watch") or [] for t in (row.get("item", ""), row.get("why", ""))]),
+        (QUESTIONS_HEADING, [q.get("text", "") for q in report.get("questions") or []]),
+        (GAPS_HEADING, [g.get("text", "") for g in report.get("disclosure_gaps") or []]),
+    )
     parts = [(p or "").replace("[[", "[ [") for p in parts]
-    # Slice 158: these two blocks sit under their own headings on the page. Without them the
-    # gaps read as a stray repetition of the last section, and were rejected as one.
-    gaps = [gap.get("text", "") for gap in report.get("disclosure_gaps") or []]
-    if any(g.strip() for g in gaps):
-        parts += [f"[[{GAPS_HEADING}]]", *(g.replace("[[", "[ [") for g in gaps)]
-    outlook = [p.get("text", "") for p in report.get("outlook") or []] + [report.get("outlook_interpretation") or ""]
-    if any(o.strip() for o in outlook):
-        parts += [f"[[{OUTLOOK_HEADING}]]", *(o.replace("[[", "[ [") for o in outlook)]
+    for heading, texts in blocks:
+        if any(t.strip() for t in texts):
+            parts += [f"[[{heading}]]", *(t.replace("[[", "[ [") for t in texts)]
     return "\n\n".join(p for p in parts if p and p.strip())
 
 

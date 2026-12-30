@@ -86,14 +86,14 @@ class WorkedExamplesTest(unittest.TestCase):
                 self.assertIn(role["title"], title_slide)
                 text = "\n".join(slide_text(s) for s in prs.slides)
                 if role["boundary"] == "human-decides":
-                    self.assertIn("PREPARED FOR YOUR DECISION", text)
-                    self.assertIn("Decisions that stay with a qualified person:", text)
+                    self.assertIn("Prepared for your decision", text)
+                    self.assertIn("For the decision of a qualified person:", text)
                 elif role["boundary"] == "approval-gated":
-                    self.assertIn("WE RECOMMEND", text)
-                    self.assertIn("Drafts for your approval before anything happens:", text)
+                    self.assertIn("We recommend", text)
+                    self.assertIn("Drafts for approval before anything happens:", text)
                 else:
-                    self.assertIn("WE RECOMMEND", text)
-                    self.assertNotIn("PREPARED FOR YOUR DECISION", text)
+                    self.assertIn("We recommend", text)
+                    self.assertNotIn("Prepared for your decision", text)
 
 
 if __name__ == "__main__":

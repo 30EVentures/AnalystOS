@@ -685,6 +685,11 @@ def _gaap_status(seg):
     return g if g in _GAAP_STATUSES else "n/a"
 
 
+def _number_format(seg):
+    """The schema also allows "text", which no formatter can print a number as."""
+    return "number" if seg.get("format") == "text" else seg.get("format", "number")
+
+
 def _verify_quote(seg, match_document, doc_scale):
     exact_text = seg.get("exact_text", "")
     if not _really_in_document(exact_text, match_document):
@@ -708,7 +713,7 @@ def _verify_quote(seg, match_document, doc_scale):
         "type": "quote", "horizon": _horizon(seg), "gaap_status": _gaap_status(seg),
         "display": seg.get("display", "inline"),
         "label": seg.get("label"), "sentence": sentence,
-        "value": canonical, "format": seg.get("format", "number"),
+        "value": canonical, "format": _number_format(seg),
         "citation": exact_text,
     }, None
 
@@ -747,6 +752,7 @@ def _verify_computed(seg, match_document, doc_scale):
             return None, f"percent_of_total total value does not match {total_text!r}"
     recomputed = _recompute(operation, values, total_canonical)
     claimed = seg.get("result", float("nan"))
+    values_from = values[0]
     if operation == "growth_percent" and len(values) == 2 and (
         recomputed is None or not _close_enough(recomputed, claimed)
     ):
@@ -765,11 +771,16 @@ def _verify_computed(seg, match_document, doc_scale):
         alt = _recompute(operation, list(reversed(values)), total_canonical)
         if alt is not None and _close_enough(alt, claimed):
             recomputed = alt
+            values_from = values[1]
     if recomputed is None or not _close_enough(recomputed, claimed):
         return None, (
             f"recomputed {operation} = {recomputed!r} does not match the model's "
             f"result {seg.get('result')!r}"
         )
+    if operation == "growth_percent" and values_from < 0:
+        # -$10M to $5M is "-150%" by the formula: an improvement that every
+        # later check would read, and print, as a fall.
+        return None, "a percent change from a negative base has no meaningful sign"
     citations = [op.get("exact_text", "") for op in operands]
     if operation == "percent_of_total":
         citations.append(seg["total_exact_text"])
@@ -778,7 +789,7 @@ def _verify_computed(seg, match_document, doc_scale):
         "operation": operation,
         "display": seg.get("display", "inline"),
         "label": seg.get("label"), "sentence": sentence,
-        "value": recomputed, "format": seg.get("format", "number"),
+        "value": recomputed, "format": _number_format(seg),
         "citation": citations,
         # the arithmetic itself, so L4 can show "$142.0M - $88.0M - $34.0M
         # = $20.0M" rather than just a citation number - canonical (scaled)

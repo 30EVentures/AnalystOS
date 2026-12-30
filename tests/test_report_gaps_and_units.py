@@ -92,8 +92,8 @@ class ProofreaderSeesTheHeadingsTest(unittest.TestCase):
         blocks = text.split("\n\n")
         at = next(i for i, b in enumerate(blocks) if GAP_HEADING in b)
         self.assertTrue(blocks[at + 1].startswith("No noise level is given for Pump South, so"))
-        self.assertIn("Outlook", blocks[at + 2])
-        self.assertEqual(blocks[at + 3], "A quieter model is planned.")
+        self.assertIn("Outlook", blocks[at - 2])
+        self.assertEqual(blocks[at - 1], "A quieter model is planned.")
 
     def test_model_text_cannot_pose_as_a_heading(self):
         rep = report()
@@ -426,7 +426,7 @@ class UndatedComparisonTest(unittest.TestCase):
         down = computed("Flow gap percent", "growth_percent", -20, FLOW, "percent")
         rep = build_deterministic_report(PUMPS + [down], "T")
         text = plain(render_rich_report(rep, PUMPS + [down], "h"))
-        self.assertNotRegex(text, "declined|grew|20.0%")
+        self.assertNotRegex(text, "declined|grew|What changed")
         self.assertIn("8 L/min", text)
         up = computed("Flow gap percent", "growth_percent", 25, FLOW[::-1], "percent")
         rep = build_deterministic_report(PUMPS[:2] + [up], "T")
@@ -449,10 +449,26 @@ class UndatedComparisonTest(unittest.TestCase):
         self.assertEqual(build_deterministic_report(segments, "T")["executive_summary"][0]["text"],
                          "Pump South flow rate was {{1}}, less than Pump North flow rate ({{0}}).")
 
-    def test_a_chart_with_a_computed_bar_does_not_call_it_a_quote(self):
-        html = render_rich_report(build_deterministic_report(PUMPS, "T"), PUMPS, "h")
-        self.assertIn("Direct quote or &#8721; computed", html)
-        self.assertNotIn("&#10003; Direct quote<", html)
+    def test_two_items_are_not_listed_as_a_change(self):
+        segments = PUMPS + [computed("Flow gap percent", "growth_percent", -20, FLOW, "percent")]
+        rep = report(kpis=[{"label": "Pump South flow", "value_fact": 1, "delta_fact": 5}])
+        html = plain(render_rich_report(rep, segments, "h"))
+        self.assertNotIn("What changed", html)
+        self.assertRegex(html, r"20\.0%\)? difference")
+        self.assertIn("What changed", plain(render_rich_report(build_deterministic_report(FINANCE, "T"), FINANCE, "h")))
+
+    def test_a_full_scale_number_is_not_a_date(self):
+        pairs = [("Plant A: 1800 hours", 1800), ("Plant B: 2000 hours", 2000)]
+        segments = [quote("Plant A", 1800, pairs[0][0]), quote("Plant B", 2000, pairs[1][0]), computed("Gap", "difference", 200, pairs)]
+        self.assertIn("less than Plant B", build_deterministic_report(segments, "T")["executive_summary"][0]["text"])
+
+    def test_the_other_optional_parts_survive_a_repair(self):
+        rep = report(what_to_watch=[{"item": "Noise of Pump South.", "why": "Pump North makes {{3}}."}],
+                     questions=[{"text": "Pump North runs at {{0}}."}])
+        rep["sections"][0]["takeaway"] = "Pump South moves {{1}}."
+        out, _ = repair(copy.deepcopy(rep), "Noise of Pump South.", "")
+        self.assertEqual(out["what_to_watch"], rep["what_to_watch"])
+        self.assertEqual(repair(copy.deepcopy(rep), "Pump South moves {{1}}.", "")[0]["sections"][0].get("takeaway"), None)
 
     def test_it_holds_whichever_operand_came_first(self):
         segments = PUMPS[:2] + [computed("Flow gap", "difference", -8, FLOW[::-1])]
@@ -611,18 +627,18 @@ class WholePipelineTest(unittest.TestCase):
         html, pdf_text, trace = self.run_it([{"segments": quote}, draft(report()), {"passed": True, "issues": []}])
         self.assertEqual(trace["tier"], "written")
         self.check(html, pdf_text)
-        self.assertIn('"Pump North ' + quote[0]["exact_text"].split("\n")[1], html)
+        self.assertIn('“Pump North ' + quote[0]["exact_text"].split("\n")[1], html)
 
 
 class OrdinaryFinanceReportTest(unittest.TestCase):
-    """The golden text below was rendered by main at 13d078c, before this slice."""
+    """The golden text below was rendered by main before this slice."""
 
     def test_a_dated_finance_backup_is_unchanged(self):
         text = plain(render_rich_report(build_deterministic_report(FINANCE, "T"), FINANCE, "h"))
         self.assertIn("Q3 2026 Revenue was $12.0M , which grew 20.0% .", text)
         self.assertIn("Headcount 1,240", text)
         self.assertIn("($12.0M − $10.0M) / $10.0M = 20.0%", text)
-        self.assertEqual(text.count("Disclosure gap:"), 5)
+        self.assertEqual(text.count("is not disclosed in this document."), 5)
 
 
 if __name__ == "__main__":

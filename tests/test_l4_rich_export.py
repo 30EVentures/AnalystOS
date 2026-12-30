@@ -2,6 +2,7 @@
 specs/slice-28/spec.md that concerns analystos.l4.rich_export.
 """
 
+import re
 import unittest
 from unittest.mock import patch
 
@@ -61,7 +62,7 @@ class RenderRichReportTest(unittest.TestCase):
 
     def test_citation_marker_carries_a_hover_title(self):  # Done when #5
         out = render_rich_report(_report(), SEGMENTS, SRC)
-        self.assertIn('title="source', out)
+        self.assertIn('title="Quoted: ', out)
         self.assertIn('$32,600,000', out)
 
     def test_footnote_numbers_are_shared_across_summary_section_and_outlook(self):  # Done when #6
@@ -74,8 +75,12 @@ class RenderRichReportTest(unittest.TestCase):
         self.assertIn(">1<", out)
         self.assertIn(">2<", out)
         self.assertIn(">3<", out)
-        # exactly 3 footnote entries in the Sources panel, not reset per section
-        self.assertEqual(out.count('<p id="fn'), 3)
+        # numbered on through the report, not reset per section; the figures nothing cites follow (Slice 157)
+        for n, ref in enumerate(("ref1", "ref2", "ref3"), start=1):
+            self.assertIn(f'<a href="#fn{n}" id="{ref}"', out)
+        self.assertEqual(out.count('id="ref'), 3)
+        notes = re.findall(r'<p id="fn(\d+)"', out)
+        self.assertEqual(notes, [str(n) for n in range(1, len(notes) + 1)])
 
     def test_a_fact_referenced_twice_reuses_one_footnote_number(self):
         report = _report(
@@ -83,7 +88,7 @@ class RenderRichReportTest(unittest.TestCase):
             sections=[{"heading": "Detail", "paragraphs": [{"text": "That same {{0}} figure led."}], "chart": None}],
             outlook=None,
         )
-        out = render_rich_report(report, SEGMENTS, SRC)
+        out = render_rich_report(report, SEGMENTS[:1], SRC)
         self.assertEqual(out.count('<p id="fn'), 1)
 
     def test_chart_with_an_out_of_range_reference_drops_that_point(self):  # Done when #2
@@ -220,7 +225,7 @@ class HorizonMarkerTest(unittest.TestCase):
     def test_a_reported_fact_is_not_marked(self):  # Done when #2
         out = render_rich_report(self._report(), self.SEGMENTS, SRC)
         # $3.8B (fact 0, reported) goes straight to its footnote link, no tag
-        self.assertIn('$3.8B <sup class="cite"', out)
+        self.assertIn('$3.8B\u00a0<sup>', out)
         self.assertNotIn('$3.8B <span class="horizon-tag"', out)
 
     def test_segments_with_no_horizon_key_are_never_marked(self):  # Done when #2
@@ -274,12 +279,12 @@ class GaapStatusMarkerTest(unittest.TestCase):
 
     def test_the_gaap_fact_next_to_it_is_not_marked(self):
         out = render_rich_report(self._report(), self.SEGMENTS, SRC)
-        self.assertIn('$19.6M <sup class="cite"', out)
+        self.assertIn('$19.6M\u00a0<sup>', out)
         self.assertNotIn('$19.6M <span class="horizon-tag"', out)
 
     def test_a_reconciling_difference_with_no_gaap_status_is_not_marked(self):
         out = render_rich_report(self._report(), self.SEGMENTS, SRC)
-        self.assertIn('$4.5M <sup class="cite calc"', out)
+        self.assertIn('$4.5M\u00a0<sup>', out)
         self.assertNotIn('$4.5M <span class="horizon-tag"', out)
 
     def test_the_sentinel_never_leaks_as_literal_text(self):
@@ -385,17 +390,16 @@ class V4StructureTest(unittest.TestCase):  # Slice 36
     def test_all_eight_v4_elements_render(self):
         out = render_rich_report(self._report(), self.SEG, SRC)
         self.assertIn('class="kpi-strip"', out)                    # 1 KPI strip
-        self.assertIn('<sup class="cite">&#10003;', out)           # 1 quote tag
-        self.assertIn('<sup class="cite calc">&#8721;', out)       # 1 computed tag
+        self.assertIn("Quoted: “$498.0 million”.", out)             # 1 a quoted figure's note
+        self.assertIn("Calculated: ", out)                         # 1 a computed figure's note
         self.assertIn('class="analysis-block"', out)               # 2 boxed insight
         self.assertIn(">Analysis<", out)
         self.assertIn('<figure class="chart-card"', out)           # 3 chart (waterfall)
-        self.assertIn('class="gap-note"', out)                     # 4 disclosure gap
-        self.assertIn("Disclosure gap:", out)
+        self.assertIn('<ul class="gaps"><li>EPS is not disclosed.', out)  # 4 disclosure gap
         self.assertIn('class="timeline"', out)                     # 5 dated timeline
         self.assertIn('tl-date">May 14, 2026', out)
         self.assertIn('class="outlook"', out)                      # 6 outlook, distinct
-        self.assertIn('class="interp">Interpretation:', out)
+        self.assertIn('class="interp"><b>Interpretation.</b>', out)
         self.assertIn("($19.6M − $22.4M) / $22.4M", out)  # 7 footnote shows the actual arithmetic
         self.assertIn("IBM Plex Serif", out)                       # 8 typography system
 
@@ -410,8 +414,7 @@ class V4StructureTest(unittest.TestCase):  # Slice 36
         bad["sections"][0]["chart"]["series"][1]["fact_index"] = 0  # $498M component breaks the bridge
         out = render_rich_report(bad, self.SEG, SRC)
         self.assertIn("<svg", out)
-        self.assertNotIn("&#8721; Computed &amp; verified", out)  # the waterfall-only footer tag
-        self.assertIn("&#10003; Direct quote", out)  # the bar/line footer tag instead
+        self.assertNotIn("stroke-dasharray", out)  # the connectors only a bridge draws
 
     def test_the_post_hoc_waterfall_tie_out_check_is_still_an_independent_safety_layer(self):
         # Proves the existing validation genuinely still runs as its own
@@ -451,7 +454,7 @@ class V4StructureTest(unittest.TestCase):  # Slice 36
 
     def test_colored_boxes_are_forced_to_print_their_background(self):  # Slice 37
         # Chrome/Safari drop background colors on print by default - without
-        # this the analysis-block/gap-note/outlook boxes print as plain
+        # this the analysis-block/outlook boxes print as plain
         # white, losing the verified-vs-interpretation visual system.
         out = render_rich_report(self._report(), self.SEG, SRC)
         self.assertIn("print-color-adjust:exact", out)
@@ -566,7 +569,7 @@ class PrecisionConsistencyGateTest(unittest.TestCase):
         out = render_rich_report(self._report(), self.SEG, SRC)
         # the operand that needed more precision now shows it ($1.95B, not
         # the lossy $1.9B) - every other number stays at the same precision
-        self.assertIn("$1.95B − $498.00M − $455.00M − $432.00M = $565.00M", out)
+        self.assertIn("$1.95B − $498.0M − $455.0M − $432.0M = $565.0M", out)
         self.assertNotIn("$1.9B −", out)
 
     def test_the_displayed_expression_is_arithmetically_self_consistent(self):

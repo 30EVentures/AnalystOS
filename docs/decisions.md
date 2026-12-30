@@ -3806,6 +3806,46 @@ the first outside witness of Flashy Network's transparency log (F-REC-10, room i
   committing one is a publication decision for the owner, as is deploying the key and
   telling Flashy it exists. Nothing was sent to Flashy.
 
+## 2026-12-30 — Slice 157: the files read as issued documents
+
+The owner asked for output an institution can use. Choices:
+
+- **One house style** (`analystos/l4/house.py`) for the memo, workbook and deck, and its
+  palette for the PDF and web report. No new dependency: the memo's charts are drawn with
+  Pillow, already pinned.
+- **A bar has one colour.** A lighter one means "rests on an assumption" (or is guidance,
+  projected or read from an image in the PDF). Colour used to vary by position and meant nothing.
+- **Amounts print at the source's precision.** $1.95B printed as "$2.0B" in the PDF. The fix is
+  in `display_value` and the charts; `format_number`'s own default is unchanged.
+- **A loss is drawn below the line.** The PDF drew negative bars upwards and the SVG gave them
+  a negative height; both now draw from one geometry (`charts.columns`).
+- **The workbook's formulas carry stored values**, so a preview or a script that does not
+  recalculate shows numbers, and a Checks sheet compares each live result with the issued one.
+- **Text is sized to its box**, down to nine points. At the longest text allowed, the deck's
+  overview shortens a hypothesis with an ellipsis; its finding slide always has it in full.
+- **The writing rules gained depth and plain style.** Their effect on a live answer is not
+  measured: that needs a paid run, which needs the owner's yes.
+- **A fresh-context review found twelve defects; all are fixed, each with a test.** The ones
+  worth remembering: dollar precision has to ignore float noise (2.01 x 1e6); a source quote
+  may contain a line break; a note can be longer than a page; halves round up everywhere,
+  because Excel does; a long work product continues on another slide instead of overflowing;
+  Checks covers every figure, not only calculated ones.
+- **Known limit:** the PDF's bundled fonts have no East Asian letters or emoji, as before this
+  slice. The memo, deck and workbook use the reader's own fonts and are not affected.
+- **The report has the deck's parts** (owner's review: the PDF was thinner than the deck). What
+  can be derived from verified facts is (`analystos/l4/report_data.py`), so it is there even when
+  the written report is rejected and the fallback is used. What needs judgment (implications, what to
+  watch, questions) is written by the model, checked like any paragraph, and dropped alone when it
+  fails: an advisory line should never cost the report or another paid call. The writer's output
+  limit is 12,288 tokens, from 8,192, to hold them. No live run has measured the result.
+- **A calculation's inputs take the unit they were quoted in.** Anything of 1,000 or more was
+  printed as dollars, so 1,200 employees read "$1,200" in a note.
+- **A second fresh-context review found ten defects in the added parts; all are fixed, each with a
+  test.** Two change the analysis itself: a percent change from a negative base is no longer a
+  verified fact (a loss turning to a profit read as a fall), and a heading, chart title or tile
+  label that states an unverified number is replaced. A unit is now read from the source next to
+  the number, never guessed from its size.
+
 ## 2026-12-30 — Slice 158: the final report keeps what is missing, and its units
 
 A partner's two-label test failed end to end although every fact was verified and the first
@@ -3846,14 +3886,10 @@ draft was right. Four faults, all after verification, none specific to that docu
   exception is a sentence that cites both operands: which one is less is then a checked
   fact, so the writer may say it, and a reversed comparison is refused. Losses and other
   negative values are not ranked, and "faster"/"slower" is not judged.
-- **A quote over two lines no longer crashes the HTML report.** Found by the third replay
-  run, and present on main before this slice: a footnote is read back as one line, so a
-  cited quote containing a line break ("Label A", then "Weight: 200 g") raised after every
-  check had passed. The footnote shows a space there; the stored citation is unchanged.
 - **One item does not "decline" into another.** The backup report read every percentage as a
   change over time ("Label B weight was 180 g, which declined (10.0%)"). Between two items
   with no period or word of time, a positive one is told as "more than" and a negative one
-  as "less than" without the percentage.
+  as "less than" without the percentage. The table "What changed" (Slice 157) leaves such a pair out for the same reason, and its headline tile says "difference", not "change".
 - **Known and left alone** (they change the verifier, so they need their own decision):
   "200g" with no space is read as 20; "200 mm" and "5 m" are read as millions; a difference
   between two different units (kg minus hours) is accepted, and shown with no unit.

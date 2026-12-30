@@ -134,7 +134,8 @@ class PdfBasisTest(unittest.TestCase):
         self.assertIn("GUIDANCE", self.text)
         self.assertIn("FROM IMAGE", self.text)
         self.assertIn("Basis: Adj. NI: non-GAAP", self.text)
-        self.assertIn("$41.0M FROM IMAGE", self.text)
+        # in the opening conclusion the tag is smaller than its line, so it may extract as its own line
+        self.assertRegex(self.text, r"\$41\.0M(?: 2\.\n)? ?FROM IMAGE")
 
     def test_pdf_footnote_says_image(self):
         self.assertIn("Read from an image", " ".join(self.text.split()))

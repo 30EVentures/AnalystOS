@@ -51,6 +51,12 @@ BUILT = {d.name: example(d) for d in EXAMPLES}
 
 
 def leftover_numbers(text, spec):
+    # The only numbers a layout may draw itself (Slice 157): the date these examples were
+    # accepted, and "Exhibit N" for the charts the content has, never another date or number.
+    exhibits = "|".join(str(n) for n in range(1, sum("chart" in b for b in spec["content"]["issue_tree"]) + 1))
+    text = re.sub(r"(?<!\d)(?<!\d )2[34] November 2026(?!\d)", " ", text)
+    if exhibits:
+        text = re.sub(rf"\bExhibit (?:{exhibits})\b(?![.,]\d)", " ", text)
     figures = spec["content"]["figures"]
     removable = []
     for f in figures:
@@ -80,7 +86,7 @@ _OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, as
 
 
 def evaluate(formula, values):
-    """Evaluate an Excel formula of cell refs, + - * /, SUM and AVERAGE, independently."""
+    """Evaluate an Excel formula of cell refs, + - * /, SUM, AVERAGE and ROUND, independently."""
     expr = formula.lstrip("=")
     expr = re.sub(r"AVERAGE\(([^)]*)\)", lambda m: "((" + m.group(1).replace(",", "+") + f")/{m.group(1).count(',') + 1})", expr)
     expr = re.sub(r"SUM\(([^)]*)\)", lambda m: "(" + m.group(1).replace(",", "+") + ")", expr)
@@ -93,6 +99,8 @@ def evaluate(formula, values):
             return _OPS[type(node.op)](walk(node.left), walk(node.right))
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return -walk(node.operand)
+        if isinstance(node, ast.Call) and node.func.id == "ROUND":
+            return round(walk(node.args[0]), walk(node.args[1]))
         if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
             return node.value
         raise ValueError(f"unexpected formula part: {ast.dump(node)}")
@@ -104,14 +112,14 @@ class MemoTest(unittest.TestCase):
         for name, (spec, record) in BUILT.items():
             with self.subTest(example=name):
                 text = memo_text(render_memo(spec, record, CATALOG))
-                self.assertIn("Short answer", text)
-                self.assertIn("Sources: every figure in this memo", text)
+                self.assertIn("Executive summary", text)
+                self.assertIn("Appendix: source of every figure", text)
                 self.assertEqual(leftover_numbers(text, spec), "")
 
     def test_the_check_catches_an_injected_number(self):
         spec, record = BUILT["churn-clinics"]
         text = memo_text(render_memo(spec, record, CATALOG))
-        for injected in ("a 10% uplift", "TOP 3", "$1,200,000", "F99"):
+        for injected in ("a 10% uplift", "TOP 3", "$1,200,000", "F99", "Exhibit 99", "31 March 2025"):
             with self.subTest(injected=injected):
                 self.assertTrue(leftover_numbers(text + " " + injected, spec))
 
@@ -170,9 +178,9 @@ class WorkbookTest(unittest.TestCase):
 
     def test_every_sheet_is_there(self):
         _, wb = self.load("churn-clinics")
-        self.assertEqual(wb.sheetnames, ["Summary", "Inputs", "Findings", "Options", "Plan", "Measures", "Risks"])
+        self.assertEqual(wb.sheetnames, ["Summary", "Inputs", "Findings", "Exhibits", "Options", "Plan", "Measures", "Risks", "Checks"])
         heads = [c.value for c in wb["Summary"]["A"] if c.font and c.font.bold]
-        self.assertIn("Short answer", heads)
+        self.assertIn("Executive summary", heads)
         self.assertIn("Background", heads)
 
 
@@ -202,11 +210,17 @@ class InjectionTest(unittest.TestCase):
             for row in ws.iter_rows():
                 for cell in row:
                     if cell.data_type == "f":
-                        formulas.append((ws.title, cell.coordinate))
+                        formulas.append((ws.title, cell.coordinate, cell.value))
         inputs = wb["Inputs"]
         expected = {("Inputs", f"C{r}") for r in range(2, inputs.max_row + 1)
                     if inputs.cell(row=r, column=1).value in computed}
-        self.assertEqual(set(formulas), expected)
+        self.assertEqual({(sheet, at) for sheet, at, _ in formulas if sheet == "Inputs"}, expected)
+        # Every other live formula is a link to an input, or one of the two checks (Slice 157).
+        ours = re.compile(r"=Inputs!C\d+|=C\d+-D\d+|=IF\(ABS\(E\d+\)<=0\.000001\*MAX\(1,ABS\(D\d+\)\),\"Agrees\",\"Changed\"\)"
+                          r"|=IF\(COUNTIF\(Checks!F\d+:F\d+,\"Agrees\"\)=ROWS\(Checks!F\d+:F\d+\),\"[A-Za-z .]+\",\"[A-Za-z :.]+\"\)")
+        for sheet, at, value in formulas:
+            if sheet != "Inputs":
+                self.assertRegex(value, "^(?:" + ours.pattern + ")$", f"{sheet}!{at}")
         self.assertEqual(wb["Risks"]["A2"].value, payload)  # kept, but as text
         self.assertEqual(wb["Risks"]["A2"].data_type, "s")
         import zipfile

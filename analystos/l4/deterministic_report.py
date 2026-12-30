@@ -39,7 +39,8 @@ import re
 import sys
 
 from analystos.l2.gaps import contradicted, covered, gap_sentences, reported_gaps
-from analystos.l2.narrate import _comparison_problem, _consecutive_count_problem, _direction_problem, _same_number
+from analystos.l2.narrate import _comparison_problem, _consecutive_count_problem, _direction_problem
+from analystos.l4.two_items import period_token, two_items
 from analystos.l4.units import unit_key
 
 _MAX_KPIS = 5
@@ -69,33 +70,13 @@ _FINANCIAL_RE = re.compile(
     r"(?<!staff )(?<!employee )(?<!labor )(?<!labour )(?<!inventory )(?<!stock )turnover|"
     r"ebitda?|(?<!hourly )(?<!weekly )(?<!average )earnings|eps|cash flows?|net interest income|total assets|shareholders['’]? equity)\b", re.IGNORECASE)
 
-_PERIOD_TOKEN_RE = re.compile(
-    # The combined "Q3 FY2026" form MUST come before the bare quarter and
-    # bare FY alternatives - found live 2026-09-12: a real document
-    # labelled quarters "Q2 FY2027" (quarter + "FY" + year, a common
-    # real-world fiscal-quarter convention this hadn't accounted for).
-    # With the bare alternatives tried first, this token search only
-    # ever matched the trailing "FY2027" part, silently losing the
-    # quarter number - which broke metric grouping (every quarter of
-    # "Revenue" looked like a different, undeduplicated metric),
-    # chronological ordering (_period_sort_key had no quarter to sort
-    # by), and time-series/trend detection (no group of 3+ ever formed)
-    # all at once.
-    r"(Q[1-4]\s*'?\s*FY\s*'?\s*\d{2,4}"
-    r"|Q[1-4]\s*'?\s*\d{2,4}"
-    r"|FY\s*'?\s*\d{2,4}"
-    r"|(?:H[12]|1H|2H)\s*'?\s*\d{2,4}"
-    r"|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s*'?\s*\d{2,4}"
-    r"|\b\d{4}\b)",
-    re.IGNORECASE,
-)
 # Optional "FY" between the quarter and the year - "Q3 2026" and
 # "Q3 FY2026" both parse to the same (year, quarter) sort key.
 _QUARTER_RE = re.compile(r"^Q([1-4])\s*'?\s*(?:FY\s*'?\s*)?(\d{2,4})$", re.IGNORECASE)
 _FY_RE = re.compile(r"^FY\s*'?\s*(\d{2,4})$", re.IGNORECASE)
 _YEAR_RE = re.compile(r"^(\d{4})$")
 # Half-years ("H1 2025", "2H 2025") and months ("Mar 2025", "September '25") are period tokens
-# too (see _PERIOD_TOKEN_RE); without a sort key they all tied at (0, 0) and kept document order.
+# too (see two_items._PERIOD_TOKEN_RE); without a sort key they all tied at (0, 0) and kept document order.
 _HALF_RE = re.compile(r"^(?:H([12])|([12])H)\s*'?\s*(\d{2,4})$", re.IGNORECASE)
 # A month token needs a real month name (not a word that merely starts with one: "margin", "Market")
 # and a four-digit year or an apostrophe'd two-digit one. A bare two-digit number after a month is
@@ -137,16 +118,6 @@ def _period_sort_key(token):
     return (0, 0)
 
 
-def _period_token(*texts):
-    for text in texts:
-        if not text:
-            continue
-        m = _PERIOD_TOKEN_RE.search(text)
-        if m:
-            return m.group(1).strip()
-    return None
-
-
 def _citation_text(segment):
     citation = segment.get("citation")
     if isinstance(citation, list):
@@ -158,7 +129,7 @@ def _current_quote_index(segments, computed_segment):
     """Which of a computed segment's own cited quotes is the *current*
     (most recent) value, as opposed to a comparison baseline -
     determined from each candidate quote's own period token
-    (``_period_token``/``_period_sort_key``), never from citation
+    (``period_token``/``_period_sort_key``), never from citation
     *position*. Found live 2026-09-12 against a real document: a naive
     "operand order tells you which is current" rule (growth_percent
     last, difference/remainder first) is not actually trustworthy -
@@ -186,7 +157,7 @@ def _current_quote_index(segments, computed_segment):
     if not candidates:
         return None
     tokened = [
-        (idx, _period_token(segments[idx].get("label"), _citation_text(segments[idx])))
+        (idx, period_token(segments[idx].get("label"), _citation_text(segments[idx])))
         for idx in candidates
     ]
     with_tokens = [(idx, token) for idx, token in tokened if token]
@@ -199,7 +170,7 @@ def _metric_key(segment):
     """A period-stripped, normalized label - so "Q3 2026 Revenue" and "Q2
     2026 Revenue" group under the same key ("revenue")."""
     label = (segment.get("label") or "").strip()
-    token = _period_token(label)
+    token = period_token(label)
     if token:
         label = label.replace(token, "")
     return re.sub(r"\s+", " ", label).strip(" :-,").lower()
@@ -236,7 +207,7 @@ def _select_kpis(segments):
             continue
         key = _metric_key(seg) or f"__unkeyed_{i}"
         order.setdefault(key, i)
-        token = _period_token(seg.get("label"), _citation_text(seg))
+        token = period_token(seg.get("label"), _citation_text(seg))
         sort_key = _period_sort_key(token) if token else (0, 0)
         current = best_by_key.get(key)
         if current is None or sort_key > current[0]:
@@ -321,7 +292,7 @@ def _select_time_series(segments):
             continue
         if seg.get("value") is None:
             continue
-        token = _period_token(seg.get("label"), _citation_text(seg))
+        token = period_token(seg.get("label"), _citation_text(seg))
         if not token:
             continue
         key = _metric_key(seg)
@@ -392,48 +363,6 @@ def _select_chart(segments):
     }
 
 
-def _operand_quotes(segments, computed):
-    """The quote segments a two-operand computed fact was worked out from, in operand order:
-    same value, and one citation holding the other. ``None`` unless each is found exactly."""
-    found = []
-    for citation, value in zip(computed.get("citation") or [], computed.get("operands") or []):
-        same = [
-            i for i, s in enumerate(segments)
-            if s.get("type") == "quote" and s.get("value") is not None and _same_number(s["value"], value)
-            and (citation == s["citation"] or citation in s["citation"] or s["citation"] in citation)
-        ]
-        exact = [i for i in same if segments[i]["citation"] == citation]
-        same = exact or same
-        if len(same) != 1:
-            return None
-        found.append(same[0])
-    return found if len(found) == 2 and found[0] != found[1] else None
-
-
-_OVER_TIME_RE = re.compile(
-    r"\b(?:prior|previous\w*|last|earlier|former|current|now|today|new|old|original|initial|opening|closing|starting|ending|"
-    r"before|after|baseline|years?|quarters?|months?|weeks?|days?|half|h[12]|fy\w*|period|comparative|comparable|ago|"
-    r"jan(?:uary)?|feb(?:ruary)?|march|april|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|"
-    r"to[- ]date|ytd|target|goal|budget\w*|forecast|actual)\b", re.IGNORECASE)
-
-
-def _two_items(segments, computed):
-    """The operand quotes of a two-operand fact, in operand order, when it compares two things
-    (two sites, two products) and not one thing over time: two labels, no period and no word
-    of time on either. Else ``None``."""
-    pair = _operand_quotes(segments, computed)
-    if pair is None:
-        return None
-    quotes = [segments[i] for i in pair]
-    if any(q.get("horizon") != "reported" or q["value"] < 0  # which loss is "less"?
-           or not (q.get("label") or "").strip() or _OVER_TIME_RE.search(q["label"])
-           or _period_token(q["label"], _citation_text(q)) for q in quotes):
-        return None
-    if unit_key(quotes[0]) != unit_key(quotes[1]) or quotes[0]["label"] == quotes[1]["label"]:
-        return None
-    return pair
-
-
 def _undated_comparisons(segments):
     """``{subject index: [(sentence, computed index), ...]}`` for each verified difference
     between two figures with no period on either: two things, not one thing over time. "A
@@ -444,13 +373,13 @@ def _undated_comparisons(segments):
     (sentence ``None``) if a difference already did: nothing "declined"."""
     differences = [
         set(pair) for s in segments if s.get("type") == "computed" and s.get("operation") == "difference"
-        for pair in [_two_items(segments, s)] if pair]
+        for pair in [two_items(segments, s)] if pair]
     out = {}
     for j, seg in enumerate(segments):
         operation = seg.get("operation")
         if seg.get("type") != "computed" or operation not in ("difference", "growth_percent"):
             continue
-        pair = _two_items(segments, seg)
+        pair = two_items(segments, seg)
         if pair is None:
             continue
         if operation == "growth_percent":
@@ -560,7 +489,7 @@ def _trend_sentences(segments):
     consistent_down = all(d < 0 for d in diffs)
 
     label = (segments[indices[-1]].get("label") or "The metric").strip()
-    token = _period_token(label)
+    token = period_token(label)
     if token:
         label = label.replace(token, "").strip(" :-,") or "The metric"
     first_index, last_index = indices[0], indices[-1]

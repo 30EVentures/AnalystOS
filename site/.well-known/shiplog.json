@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-21T02:25:41.410Z",
+  "generated": "2026-12-30T20:55:33.648Z",
   "entries": [
+    {
+      "id": "ship/analystos/fbc1ab2ff1c9",
+      "repo": "repo/analystos",
+      "at": "2026-12-30T15:55:22-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #138 from 30EVentures/slice-157-institutional-output",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-30",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 157: institutional output for the memo, workbook, deck and report",
+      "refs": {
+        "commit": "fbc1ab2ff1c96d38ba089130460f81563f55afba",
+        "pr": "https://github.com/30EVentures/analystos/pull/138"
+      },
+      "digest": "c972cf839f5d3e8a81ac17e09a3026e6030562bef914d11541f179983366def4"
+    },
     {
       "id": "ship/analystos/eb85a51ddad4",
       "repo": "repo/analystos",

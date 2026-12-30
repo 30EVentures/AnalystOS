@@ -2,8 +2,15 @@
   "devlog": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-21T02:25:41.412Z",
+  "generated": "2026-12-30T20:55:33.648Z",
   "entries": [
+    {
+      "id": "devlog/analystos/fbc1ab2ff1c9",
+      "at": "2026-12-30T15:55:22-05:00",
+      "summary": "Merge pull request #138 from 30EVentures/slice-157-institutional-output",
+      "commitSha": "fbc1ab2ff1c96d38ba089130460f81563f55afba",
+      "ref": "https://github.com/30EVentures/analystos/commit/fbc1ab2ff1c96d38ba089130460f81563f55afba"
+    },
     {
       "id": "devlog/analystos/eb85a51ddad4",
       "at": "2026-12-20T21:25:24-05:00",

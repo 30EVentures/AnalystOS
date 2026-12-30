@@ -51,8 +51,8 @@ given for one compared item and not another, and to judge gaps by the document's
 ## Added while testing
 
 A replay run crashed after passing every check: a cited quote that spans two lines broke the
-HTML footnotes. The fault is on main too. It is fixed here because it decides whether a
-document like this one gets a report at all.
+HTML footnotes. Slice 157, merged while this was in progress, fixes the same fault; a test
+for it stays here.
 
 ## Not in this slice
 

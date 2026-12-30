@@ -78,6 +78,7 @@ from threading import Lock
 import anthropic
 
 from analystos.l2.prompt_safety import sanitize_title
+from analystos.l4.seal_verify import number_classes, supported_values
 from analystos.models import model_name
 
 # A dense filing (four tables, dozens of figures) makes the model want to
@@ -551,22 +552,7 @@ def _detect_scale(document_text):
     return max(found) if found else 1
 
 
-def _has_own_scale_word(text):
-    """True if ``text`` spells its own scale word anywhere ("$1.2 million"),
-    as opposed to being a bare number a document-wide scale declaration
-    applies to ("1,842.0"). Treated as a property of the whole quoted
-    string, not of each number in it separately (Slice 103): a quote
-    citing several numbers, some with their own word and some bare in the
-    same string, is a rare case this does not try to split - the choice
-    never double-scales, at the cost of not perfectly handling that mix.
-    """
-    for match in _NUMBER_TOKEN_RE.finditer(text):
-        if match.group(3):
-            return True
-    return False
-
-
-def _value_matches_text(value, exact_text, doc_scale=1):
+def _value_matches_text(value, exact_text, doc_scale=1, classes=None):
     """The canonical numeric value ``exact_text`` supports for ``value``,
     or ``None`` if it supports none.
 
@@ -590,16 +576,21 @@ def _value_matches_text(value, exact_text, doc_scale=1):
     document-wide scale declared (``doc_scale == 1``) nothing changes: the
     bare literal already is the real size.
 
+    Slice 157 follow-up: the scale applies to amounts only. ``classes``
+    (``seal_verify.number_classes`` of the document) says what each number is
+    where it appears: "40.3%", "$0.10 per share" and "7,840 people" keep
+    their printed size, and a number the document leaves open is refused. The
+    rule lives in the seal verifier, which has to reach the same verdict
+    from one standalone file.
+
     ``value`` matches *any* number the text spells out (a model often cites
     a whole table row for one cell). Sign is preserved, so the Slice-29
     sign-flip guard holds (-1050 never matches 1050).
     """
     if value is None:
         return None
-    scale = 1 if _has_own_scale_word(exact_text) else doc_scale
-    for parsed in _parse_numbers(exact_text):
-        candidate = parsed * scale
-        if _close_enough(candidate, value):
+    for candidate, certain in supported_values(exact_text, doc_scale, classes):
+        if certain and _close_enough(candidate, value):
             return candidate
     return None
 
@@ -681,7 +672,7 @@ def _number_format(seg):
     return "number" if seg.get("format") == "text" else seg.get("format", "number")
 
 
-def _verify_quote(seg, match_document, doc_scale):
+def _verify_quote(seg, match_document, doc_scale, classes=None):
     exact_text = seg.get("exact_text", "")
     if not _really_in_document(exact_text, match_document):
         return None, f"quote exact_text not found in document: {exact_text!r}"
@@ -691,7 +682,7 @@ def _verify_quote(seg, match_document, doc_scale):
             "display": seg.get("display", "inline"),
             "label": seg.get("label"), "text": exact_text, "citation": exact_text,
         }, None
-    canonical = _value_matches_text(seg.get("value"), exact_text, doc_scale)
+    canonical = _value_matches_text(seg.get("value"), exact_text, doc_scale, classes)
     if canonical is None:
         return None, (
             f"quote value {seg.get('value')!r} does not match the number in "
@@ -709,7 +700,7 @@ def _verify_quote(seg, match_document, doc_scale):
     }, None
 
 
-def _verify_computed(seg, match_document, doc_scale):
+def _verify_computed(seg, match_document, doc_scale, classes=None):
     operation = seg.get("operation")
     operands = seg.get("operands") or []
     sentence = seg.get("sentence", "")
@@ -722,7 +713,7 @@ def _verify_computed(seg, match_document, doc_scale):
         op_text = op.get("exact_text", "")
         if not _really_in_document(op_text, match_document):
             return None, f"computed operand not found in document: {op_text!r}"
-        canonical = _value_matches_text(op.get("value"), op_text, doc_scale)
+        canonical = _value_matches_text(op.get("value"), op_text, doc_scale, classes)
         if canonical is None:
             return None, (
                 f"computed operand value {op.get('value')!r} does not match "
@@ -737,7 +728,7 @@ def _verify_computed(seg, match_document, doc_scale):
         if not _really_in_document(total_text, match_document):
             return None, f"percent_of_total total not found in document: {total_text!r}"
         total_canonical = _value_matches_text(
-            seg.get("total_value"), total_text, doc_scale
+            seg.get("total_value"), total_text, doc_scale, classes
         )
         if total_canonical is None:
             return None, f"percent_of_total total value does not match {total_text!r}"
@@ -842,7 +833,7 @@ def _verify_event(seg, match_document):
     }, None
 
 
-def _verify_segment(seg, match_document, doc_scale):
+def _verify_segment(seg, match_document, doc_scale, classes=None):
     """Return ``(verified_segment, None)`` or ``(None, reason)`` - the reason
     is logged server-side when nothing survives, so a total verification
     failure is diagnosable instead of just "it failed" (the same gap
@@ -855,8 +846,8 @@ def _verify_segment(seg, match_document, doc_scale):
     if not isinstance(seg, dict):
         return None, f"segment is not an object: {type(seg).__name__}"
     kind = seg.get("type")
-    verifiers = {"quote": lambda: _verify_quote(seg, match_document, doc_scale),
-                 "computed": lambda: _verify_computed(seg, match_document, doc_scale),
+    verifiers = {"quote": lambda: _verify_quote(seg, match_document, doc_scale, classes),
+                 "computed": lambda: _verify_computed(seg, match_document, doc_scale, classes),
                  "event": lambda: _verify_event(seg, match_document),
                  "prose": lambda: _verify_prose(seg)}
     verify = verifiers.get(kind) if isinstance(kind, str) else None
@@ -1052,6 +1043,7 @@ def analyze_document(document_text, title, client=None, stats=None):
     client = _resolve_client(client)
     match_document = _match_key(document_text)
     doc_scale = _detect_scale(document_text)
+    classes = number_classes(document_text) if doc_scale != 1 else None
 
     scale_note = ""
     if doc_scale != 1:
@@ -1059,7 +1051,9 @@ def analyze_document(document_text, title, client=None, stats=None):
             f'\n\n(This document states amounts in {_SCALE_NAME[doc_scale]}. In '
             f'every "value" and every operand "value", give the ACTUAL magnitude '
             f'- a figure printed as "1,842.0" here is {int(1842.0 * doc_scale)}. '
-            f"Percentages, per-share amounts and share counts are not scaled.)"
+            f"Percentages, per-share amounts and counts (people, customers, sites, "
+            f"days) are not scaled: give them as printed, and quote the word or "
+            f"sign beside the number, as in \"7,840 people\" or \"40.3%\".)"
         )
 
     base_content = f'Title: "{sanitize_title(title)}"\n\n{document_text}{scale_note}'
@@ -1101,7 +1095,7 @@ def analyze_document(document_text, title, client=None, stats=None):
     verified = []
     reasons = []
     for seg in raw_segments:
-        result, reason = _verify_segment(seg, match_document, doc_scale)
+        result, reason = _verify_segment(seg, match_document, doc_scale, classes)
         if result is not None:
             verified.append(result)
         elif reason:

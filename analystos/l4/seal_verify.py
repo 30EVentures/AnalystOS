@@ -236,18 +236,452 @@ def _has_own_scale_word(text):
     return False
 
 
-def value_supported(value, citation, doc_scale=1):
-    """True if ``value`` equals a number ``citation`` spells, as printed (if
-    ``citation`` carries its own scale word) or times ``doc_scale`` (if it is
-    bare under a document-wide declared scale). Sign matters: -1050 never
-    matches 1050.
+# --- what a document-wide "in millions" applies to (Slice 157 follow-up) ------------
+# It applies to amounts. It used to be applied to every number without its own scale word,
+# so "40.3%" could never verify and "7,840 people" verified as 7.84 billion. Each number is
+# now read from its own surroundings: UNIT is printed at its real size (a percentage, a
+# per-share figure, a count), AMOUNT takes the declared scale, UNCLEAR could be either. UNIT
+# and AMOUNT need positive evidence; a new wording that gives none should stay UNCLEAR.
 
-    Slice 103: for a bare citation under a declared scale, only the scaled
-    value is supported - the unscaled literal is refused, even though it also
-    appears in the text, matching ``analystos.l2.analyze._value_matches_text``
-    so the offline verifier never disagrees with the analyzer."""
-    scale = 1 if _has_own_scale_word(citation) else doc_scale
-    return any(_same(parsed * scale, value) for parsed in parse_numbers(citation))
+UNIT, AMOUNT, UNCLEAR = "unit", "amount", "unclear"
+
+
+def _words(pattern):
+    return re.compile(pattern, re.IGNORECASE)
+
+
+_RATE_AFTER_RE = _words(r"\s*\)?\s*(?:%|(?:per\s?cent|pct|percentage|basis\s+points?|bps|points?|pts?|times|x|-?fold)\b)")
+_PER_SHARE = r"per\s+(?:[a-z]+\s+){0,3}(?:shares?|ads|warrant)\b"
+_PER_SHARE_AFTER_RE = _words(rf"\s*(?:(?:basic|diluted)\s+)?(?:{_PER_SHARE}|a\s+share\b)")
+_PER_SHARE_LABEL_RE = _words(rf"\b{_PER_SHARE}|\beps\b")
+_PER_SHARE_FILLER = frozenset(
+    "a an the was were is are be of at to from by in and for or rose fell increased decreased grew declined improved reached "
+    "expected reported approximately about basic diluted adjusted quarter year period first second third fourth fiscal same".split())
+# "$9.99 per month", "$9.85/Boe", "$1,000 each", "$3.9 trillion"
+_OTHER_BASIS_AFTER_RE = _words(
+    r"\s*(?:/\s*[a-z]|(?:per|each|every)\b|trillion\b|tn\b|hundred\b|crore\b|lakh\b"
+    r"|an?\s+(?:year|quarter|month|week|day|unit|customer|user|seat)\b(?!\s+(?:earlier|ago|before|prior)))")
+_PERCENT_RE = _words(r"\d[\d,.]*\s*(?:%|per\s?cent\b|bps\b|basis points\b)")
+_PERCENT_LABEL_RE = _words(r"%|\b(?:per\s?cent|pct|percentage|bps|basis points)\b")
+_NAMED_RATE_RE = _words(
+    r"\b(?:tax|churn|occupancy|retention|utili[sz]ation|vacancy|attrition|conversion|combined|loss|expense|efficiency|current|"
+    r"coverage|payout|capital|leverage)\s+(?:rate|ratio)\s*$|^\W*(?:[a-z-]+\s+)?churn\s*$")
+_VAGUE_LABEL_RE = _words(
+    r"\b(?:margins?|growth|variance|ratio|rate|churn|yields?|multiple|coverage|roe|roa|roic|roce|rotce|cet1|tier|occupancy|leverage|"
+    r"comparable|same-store|same store|like-for-like|arpu|arppu|arr above|revpar|adr|nps|utili[sz]ation|retention|penetration|"
+    r"basic|diluted|score|index|return on|over \w+ days|percent|to (?:total|(?:adjusted )?ebitda|equity|deposits?)|days|turns|turnover|cycle|gross-up|yoy|headcount)\b"
+    r"|\btotal capital\b|\bchange\b(?! in (?:cash|fair|work|operat|account|inventor|receiv|payab|other|deferred|net))|\$\s*/|/\s*[a-z]")
+_PRICE_LABEL_RE = _words(r"\bper\s+(?!cent\b)[a-z]|\b(?:average|averaged|price|priced|prices|wage|closed at|brent|wti|crude)\b")
+_AVERAGE_BALANCE_RE = _words(r"\baverage\s+(?:[a-z-]+\s+){0,2}(?:loans|assets|deposits|liabilities|equity|debt|borrowings|balances?)\s*$")
+_PER_SHARE_KIN_RE = _words(r"\b(?:dividends?|stock|fair value|book value|option|warrant)\b")
+_PART_OF_RE = _words(r"\b(?:for|used|numerator|denominator|effect|impact|computing|calculat\w+)\b")
+_STRONG_COUNT_RE = _words(
+    r"^\W*(?:total\s+)?number of (?!.*\b(?:shares?|options?|warrants?|customers|subscribers|users|members|accounts)\b)"
+    r"|^\W*(?:(?:total|full-time|part-time|average)\s+)*(?:employees|ftes?)\W*(?:\(.*\))?\s*$"
+    r"|^\W*(?:net\s+)?new (?:clinics|stores|locations|hospitals|branches|hires)\s*$"
+    r"|^\W*days (?:sales|payables?|inventory)\b.{0,20}$|^\W*d[sip]o\s*$")
+_HEADCOUNT_END_RE = _words(r"\b(?:headcount|number of (?:employees|people|staff|stores|clinics|customers|subscribers|locations))$")
+_COUNT_RE = _words(
+    r"\b(?:people|persons?|employees?|associates|staff|workers?|personnel|ftes?|positions?|jobs?|roles?|customers?|clients?|"
+    r"subscribers?|subscriptions?|users?|members?|patients?|physicians?|doctors?|nurses?|students?|households?|accounts|merchants?|"
+    r"suppliers?|vendors?|partners?|shareholders?|clinics?|hospitals?|cent(?:re|er)s?|stores?|shops?|branches|branch|offices?|"
+    r"sites?|locations?|facilities|facility|plants?|warehouses?|restaurants?|hotels?|rooms?|beds?|properties|buildings?|homes?|"
+    r"vehicles?|aircraft|ships?|vessels?|trucks?|rigs?|wells?|atms|countries|country|states|provinces?|cities|markets|segments?|"
+    r"products?|visits?|scans?|tests?|orders?|transactions?|shipments?|deliveries|trips?|flights?|downloads?|installs?|contracts?|"
+    r"agreements?|patents?|licen[cs]es?|claims?|cases?|lawsuits?|incidents?|units?|tonnes?|tons?|barrels?|ounces?|pounds?|"
+    r"kilograms?|kg|litres?|liters?|gallons?|kilomet(?:re|er)s?|km|miles?|acres?|hectares?|megawatts?|mw|gw|square|"
+    r"days?|weeks?|months?|years?|hours?|minutes?|quarters?)\b")
+_SECURITY_RE = _words(r"\b(?:shares?|warrants?|options?)\b")
+_SECURITY_AMOUNT_RE = _words(r"\b(?:re)?purchases? of\b|\bproceeds\b|\bissuance of\b|\bcost\b")
+_MONEY_RE = _words(
+    r"\b(?:revenues?|sales|income|profits?|loss(?:es)?|earnings|costs?|expenses?|cash|debt|ebitda|ebit|assets?|liabilit(?:y|ies)|"
+    r"capital|capex|expenditures?|dividends?|proceeds|tax(?:es)?|interest|payables?|receivables?|inventor(?:y|ies)|equity|"
+    r"amorti[sz]ation|depreciation|dollars|backlog|bookings|billings|consideration|goodwill|borrowings?|loans?|notes|fees?|"
+    r"savings|damages|spend(?:ing)?|funding|payments?|provisions?|deposits?|premiums?|turnover|guidance|equipment|securities|"
+    r"compensation|obligations|charge-offs|administrative|research and development|technology and development|"
+    r"sales and marketing)\b")
+# With a currency sign, a verb of paying is evidence enough: "returned $412 to shareholders".
+_PAID_RE = _words(r"\b(?:returned|invested|spent|paid|repaid|raised|(?:re)?purchased?|(?:re)?purchases|acquired|contributed|borrowed|drew|totall?ed|totall?ing)\b")
+_ROW_SCALE_RE = _words(r"\((?:\$\s*)?(?:in\s+)?(?:thousands|millions|billions|000s?|000's|mm|mn|bn)\b|\bin (?:thousands|millions|billions)\b")
+_PLAIN_WORD = frozenset(
+    "a an the in on of at for from to and or but with by as is was were are be been compared versus vs against than while which "
+    "during up down over under after before since until between through respectively at both when where because also including "
+    "excluding net gross".split())
+_COMPARED_RE = _words(r"\b(?:compared (?:with|to)|versus|vs\.?|up from|down from|from|against)\s*(?:[$\u20ac\u00a3\u00a5]|\b[A-Z]{3})?\s*\(?$")
+_CALENDAR_BEFORE_RE = _words(r"(?:\b(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+|\bFY\s*'?|\b[QH])$")
+_CURRENCY_BEFORE_RE = re.compile(r"(?:[$\u20ac\u00a3\u00a5]|\b(?:USD|EUR|GBP|CAD|AUD|CHF|JPY|C|US|A))\s*$")
+_FOOTNOTE_AFTER_RE = re.compile(r"\s*(?:\(\w{1,2}\)|\*+)?\s*\)?\s*$")
+_BARE_CELL = frozenset(("", "$", "%", ")", "\u20ac", "\u00a3", "\u00a5"))
+_LETTER_RE = re.compile(r"[^\W\d_]|%")
+_LINKING = frozenset("was were is are of at".split())
+_NEARBY = 160  # characters of context read on each side of a number
+
+
+def _digits(match):
+    return match.group(2).replace(",", "").rstrip(".")
+
+
+def _cents(digits):
+    """"2.31": two decimals and under a thousand, the shape of a price or a per-share figure."""
+    return bool(re.fullmatch(r"\d{0,3}\.\d\d", digits))
+
+
+def _skipped(text, match):
+    """A date, or a number the token pattern cut short ("1.85x")."""
+    whole = match.group(0)
+    if whole[-1] in "0123456789." and text[match.end():match.end() + 1].isdigit():
+        return True
+    if "$" in whole or match.group(3):
+        return False
+    return bool(re.fullmatch(r"(?:19|20)\d\d", match.group(2).rstrip(".,"))
+                or _CALENDAR_BEFORE_RE.search(text[max(0, match.start(2) - 20):match.start(2)]))
+
+
+def _label_class(label, digits):
+    """What a row label says about a bare number beside it, or ``None``."""
+    label = _PERCENT_RE.sub(" ", label[:_NEARBY])
+    if _ROW_SCALE_RE.search(label):
+        return UNCLEAR  # the row has a scale of its own: "ARR (in millions)"
+    if _PER_SHARE_LABEL_RE.search(label):
+        return UNIT if "." in digits and not _PART_OF_RE.search(label) else UNCLEAR
+    if _PERCENT_LABEL_RE.search(label):
+        return UNIT if len(digits.split(".")[0]) <= 3 else UNCLEAR
+    if _SECURITY_RE.search(label):
+        if _SECURITY_AMOUNT_RE.search(label):
+            return AMOUNT
+        if "." in digits:
+            return UNCLEAR if _cents(digits) else AMOUNT
+        return UNIT if len(digits) >= 7 else UNCLEAR  # "except share data" is printed in full
+    if _NAMED_RATE_RE.search(label):
+        return UNIT if len(label.split()) <= 4 and not _PART_OF_RE.search(label) else UNCLEAR
+    if _VAGUE_LABEL_RE.search(label):
+        return UNCLEAR  # "Gross margin" heads both 40.3 (percent) and 1,458 (dollars)
+    if _STRONG_COUNT_RE.search(label):
+        return UNIT if "." not in digits and (len(digits) > 3 or "employee" not in label.lower()) else UNCLEAR
+    if _AVERAGE_BALANCE_RE.search(label):
+        return AMOUNT
+    if _PRICE_LABEL_RE.search(label) or (_cents(digits) and _PER_SHARE_KIN_RE.search(label)):
+        return UNCLEAR
+    if _MONEY_RE.search(label):
+        # "Production taxes | 3.47" may be a cost per barrel; a heading that says so can be lost
+        return UNCLEAR if _cents(digits) else AMOUNT
+    if _COUNT_RE.search(label) and "." not in digits:
+        return UNCLEAR  # "Clinics" may be a count of clinics or a segment called Clinics
+    return None
+
+
+def _header_class(header):
+    """What a column header says about the numbers under it, or ``None``."""
+    header = _PERCENT_RE.sub(" ", header[:_NEARBY])
+    if _PER_SHARE_LABEL_RE.search(header) and "except" not in header.lower():
+        return UNIT
+    if _PERCENT_LABEL_RE.search(header):
+        return UNIT
+    if "$" in header:
+        return None
+    if re.search(r"\b(?:change|chg|var|variance|growth|yoy|qoq|rate|ratio|margin|shares|units|number|count|price|average)\b|\b[yq]/[yq]\b",
+                 header, re.IGNORECASE) and "except" not in header.lower():
+        return UNCLEAR
+    return None
+
+
+def _section_class(label):
+    """UNIT or UNCLEAR where a heading row puts the rows below it outside the declared scale."""
+    if _SCALE_DECLARATION_RE.search(label):
+        return None  # "(in millions, except per share data)"
+    if _PER_SHARE_LABEL_RE.search(label):
+        return UNCLEAR if _PART_OF_RE.search(label) or re.search(r"\bshares\b", label, re.IGNORECASE) else UNIT
+    if _PERCENT_LABEL_RE.search(label) or re.search(
+            r"\bper\s+[a-z]|\bnumber of\b|\b(?:ratios?|metrics|statistics|kpis?|operating data|store count|shares?|rates?|margins?|growth)\b", label, re.IGNORECASE):
+        return UNCLEAR
+    return None
+
+
+def _row_class(label, digits, section):
+    named = _label_class(label, digits)
+    if section and named != UNIT:
+        basis = re.match(r"\W*(?:basic|diluted)\b", label, re.IGNORECASE)
+        return UNIT if section == UNIT and basis and "." in digits and not _SECURITY_RE.search(label) else UNCLEAR
+    return named
+
+
+def _prose_class(text, match, previous, section=None):
+    """The class of one number in a sentence, from the words attached to it. ``previous`` is
+    ``(class, had a currency sign, end)`` of the number before it, percentages aside, for
+    "164 clinics, up from 153"."""
+    after = text[match.end():match.end() + _NEARBY]
+    before = text[max(0, match.start() - _NEARBY):match.start()]
+    if not _LETTER_RE.search(before) and not _LETTER_RE.search(after):
+        return UNCLEAR
+    digits = _digits(match)
+    money = "$" in match.group(0) or bool(_CURRENCY_BEFORE_RE.search(before))
+    if _PER_SHARE_AFTER_RE.match(after) or (not money and _RATE_AFTER_RE.match(after)):
+        return UNIT
+    if _OTHER_BASIS_AFTER_RE.match(after) or _ROW_SCALE_RE.search(before[-80:]):
+        return UNCLEAR
+    context = re.sub(r"\b(?:19|20)\d\d\b", " ", _PERCENT_RE.sub(" ", before))
+
+    following = []
+    for word in re.findall(r"[A-Za-z][\w'-]*|\S", after)[:5]:
+        if not word[0].isalpha() or word.lower() in _PLAIN_WORD:
+            break
+        following.append(word)
+    following = " ".join(following)
+
+    # In "$0.24 per share, or $105.2" the phrase belongs to the number before it.
+    context = re.sub(rf"(\d)\s*(?:(?:basic|diluted)\s+)?{_PER_SHARE}", r"\1", context, flags=re.IGNORECASE)
+    per_share = list(_PER_SHARE_LABEL_RE.finditer(context))
+    if per_share:
+        tail = context[per_share[-1].end():]
+        if not re.search(r"\d", tail) and not _MONEY_RE.search(tail):
+            plain = all(w.lower() in _PER_SHARE_FILLER for w in re.findall(r"[A-Za-z]+", tail))
+            return UNIT if plain and "." in digits else UNCLEAR
+
+    if previous and previous[1] == money and (not following or _COUNT_RE.search(following)):
+        ranged = re.fullmatch(r"\s*(?:to|-|\u2013)\s*\$?\s*", text[previous[2]:match.start()][:20])
+        between = text[previous[2]:match.start()]
+        if ranged or (len(between) < 60 and _COMPARED_RE.search(before) and not re.search(r"\b(?:while|whereas|as|and|with(?<!compared with))\b", between)):
+            return previous[0] if not money or _cents(digits) == previous[3] else UNCLEAR
+
+    label = " ".join(re.split(r"[.;,:]\s", context)[-1].split()[-8:])
+    if money:
+        if _cents(digits) or ("." not in digits and digits.endswith("000")):
+            return UNCLEAR  # "$87.50" is a price and "$100,000" is written out
+        priced = list(_PRICE_LABEL_RE.finditer(label))
+        if priced and not _MONEY_RE.search(label[priced[-1].end():]):
+            return UNCLEAR
+        vague = _VAGUE_LABEL_RE.search(label)
+        if vague and not _MONEY_RE.search(label[vague.end():]):
+            return UNCLEAR
+        told = _MONEY_RE.search(following) or _MONEY_RE.search(context[-100:]) or _PAID_RE.search(label)
+        return AMOUNT if told or re.match(r"\s*(?:in|of)\s+(?:[a-z-]+\s+){0,3}", after) and _MONEY_RE.search(after[:50]) else UNCLEAR
+    if following:
+        if _MONEY_RE.search(following):
+            return UNCLEAR if _COUNT_RE.search(following) else AMOUNT
+        if _SECURITY_RE.search(following):
+            return UNIT if len(digits) >= 7 and "." not in digits else UNCLEAR
+        return UNIT if _COUNT_RE.search(following) and "." not in digits else UNCLEAR
+    words = label.split()
+    while words and (words[-1].lower() in _LINKING or not re.search(r"[^\W\d_]", words[-1])):
+        words.pop()
+    name = " ".join(words)
+    if _HEADCOUNT_END_RE.search(name) and "." not in digits:
+        return UNIT
+    if name and re.fullmatch(r"[\s\d$().,:%|\-\u2013\u2014]*", label[len(label.rstrip("$ ")):] or " ") \
+            and re.fullmatch(r"[^a-z]*", label[label.rfind(words[-1]) + len(words[-1]):], re.IGNORECASE):
+        # "Employees 7,840 7,090": a table row printed without rules
+        return _row_class(name, digits, section) or UNCLEAR
+    amounts = list(_MONEY_RE.finditer(label))
+    if amounts and not _cents(digits) and not re.search(r"\d", label[amounts[-1].end():]) and not _VAGUE_LABEL_RE.search(label):
+        return AMOUNT
+    return UNCLEAR
+
+
+def _classes_in_prose(line, section=None):
+    """``[(line, match, class)]`` for every number that is not a date; the class is ``None``
+    where the number spells its own scale word."""
+    out = []
+    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z\"\u201c])", line):
+        previous, start = None, len(out)
+        for match in _NUMBER_TOKEN_RE.finditer(sentence):
+            if _skipped(sentence, match):
+                continue
+            kind = None if match.group(3) else _prose_class(sentence, match, previous, section)
+            if not _RATE_AFTER_RE.match(sentence[match.end():match.end() + 20]):
+                money = "$" in match.group(0) or bool(_CURRENCY_BEFORE_RE.search(sentence[max(0, match.start() - 8):match.start()]))
+                previous = (kind, money, match.end(), _cents(_digits(match))) if kind else None
+            out.append((sentence, match, kind))
+        _doubt_mixed_columns(out, start, sentence)
+    return out
+
+
+def _doubt_mixed_columns(out, start, sentence):
+    """In a table row printed without rules nothing says which column is a percentage change:
+    "Net sales 4,217 3,967 6.3". One printed to other decimals, or equal to the change, is UNCLEAR."""
+    row = out[start:]
+    if len(row) < 2 or re.search(r"[^\W\d_]", sentence[row[0][1].end():]):
+        return
+    numbers = [_digits(match) for _, match, _ in row]
+    places = len(numbers[0].partition(".")[2])
+    values = [float(n) for n in numbers]
+    change = abs(values[0] / values[1] - 1) * 100 if values[1] else None
+    for i in range(1, len(row)):
+        changed = i > 1 and change is not None and abs(values[i] - change) < 0.06 + (0.5 if "." not in numbers[i] else 0)
+        if row[i][2] == AMOUNT and (len(numbers[i].partition(".")[2]) != places or changed):
+            out[start + i] = (*row[i][:2], UNCLEAR)
+
+
+def _column_classes(headers, cells):
+    """The header class for each cell. A row that does not line up with its header gets
+    UNCLEAR wherever any header would have mattered."""
+    named = [_header_class(h) for h in headers]
+    if len(headers) == len(cells):
+        return named
+    kept = [i for i, cell in enumerate(cells) if i == 0 or cell.strip() not in _BARE_CELL]
+    if len(kept) == len(headers):
+        placed = dict(zip(kept, named))
+        return [placed.get(i) for i in range(len(cells))]
+    return [UNCLEAR if any(named[1:]) else None] * len(cells)
+
+
+def _classes_in_table(lines, section=None):
+    """As ``_classes_in_prose``, for consecutive lines of one pipe-separated table."""
+    rows = [line.split(" | ") for line in lines]
+    headers = list(rows[0])
+    for i in range(2, len(headers)):
+        headers[i] = headers[i] if headers[i].strip() else headers[i - 1]  # a merged heading
+    out, unnamed = [], []
+    for index, cells in enumerate(rows):
+        label = cells[0]
+        if index and not any(re.search(r"\w", cell) for cell in cells[1:]):
+            section = _section_class(label) if re.search(r"[^\W\d_]", label) else section
+        columns = _column_classes(headers, cells) if index else [None] * len(cells)
+        for column, cell in enumerate(cells):
+            for order, match in enumerate(_NUMBER_TOKEN_RE.finditer(cell)):
+                if _skipped(cell, match):
+                    continue
+                if match.group(3):
+                    out.append((cell, match, None))
+                    continue
+                digits, lead = _digits(match), cell[:match.start()].strip(" $(-\u2212\u2013\u20ac\u00a3\u00a5")
+                if not column or order:
+                    kind = _prose_class(cell, match, None)
+                    out.append((cell, match, UNIT if kind == UNIT else UNCLEAR))  # "Revenue(1)", "$1,842(2)"
+                    continue
+                if lead or not _FOOTNOTE_AFTER_RE.match(cell[match.end():match.end() + _NEARBY]):
+                    out.append((cell, match, _prose_class(cell, match, None)))
+                    continue
+                if column + 1 < len(cells) and cells[column + 1].strip().startswith("%"):
+                    out.append((cell, match, UNIT))
+                    continue
+                named = _row_class(label, digits, section)
+                said = (named, columns[column])
+                kind = UNIT if UNIT in said and UNCLEAR != columns[column] else UNCLEAR if UNCLEAR in said else named
+                if kind is None:
+                    unnamed.append((column, len(out), float(digits)))
+                elif kind == AMOUNT:  # "Clinics" and "Diagnostics" that add up to "Total revenue" are money
+                    parts = [(at, n) for col, at, n in unnamed[-60:] if col == column]
+                    for first in range(len(parts) - 1):
+                        if math.isclose(sum(n for _, n in parts[first:]), float(digits), rel_tol=0.0005, abs_tol=0.11):
+                            for at, _ in parts[first:]:
+                                out[at] = (*out[at][:2], AMOUNT)
+                            break
+                out.append((cell, match, kind or UNCLEAR))
+    return out
+
+
+def _lines(text):
+    return [re.sub(r"\s{3,}", "  ", line) for line in re.sub(r"[^\S\n]{3,}", "  ", str(text or "")).splitlines()]
+
+
+def _classes_in_text(text):
+    out, table, section = [], [], None
+    for line in _lines(text) + [""]:
+        if " | " in line:
+            table.append(line)
+            continue
+        if table:
+            out += _classes_in_table(table, section)
+            table, section = [], None
+        if not line.strip():
+            section = None
+        elif len(line) < 80 and not re.search(r"\d", line) and (line.rstrip().endswith(":") or _section_class(line)):
+            section = _section_class(line)
+        out += _classes_in_prose(line, section)
+    return out
+
+
+def _key(text, match):
+    percent = re.match(r"\s*\)?\s*%", text[match.end():match.end() + 3])
+    return _digits(match) + ("%" if percent else "")
+
+
+def number_classes(source_text):
+    """``{digits as printed, commas removed: set}`` over the whole document: for each place a
+    number appears, its class, or its multiplier where it spells its own scale word. A number
+    followed by ``%`` is kept apart, under ``"12.4%"``."""
+    found, base = {}, _amount_class(source_text)
+    for text, match, kind in _classes_in_text(source_text):
+        entry = base if kind == AMOUNT else kind or _SCALE_WORDS[match.group(3).lower()]
+        found.setdefault(_key(text, match), set()).add(entry)
+    return found
+
+
+def _amount_class(text):
+    """What a bare amount stands for: AMOUNT where the document declares one scale. A row's own
+    scale and "shares in thousands" are not the document's; where two others compete, nothing says
+    which governs an amount."""
+    scales = set()
+    for line in _lines(text):
+        for match in _SCALE_DECLARATION_RE.finditer(line):
+            row = re.search(r"\d", line[match.end():].split("(")[0]) and not re.search(r"\b(?:19|20)\d\d\b", line[match.end():])
+            if row or re.search(r"\bshares?\b[^,;()]{0,25}$", line[:match.start()], re.IGNORECASE):
+                continue
+            scales.add(_DECLARED_SCALE[(match.group(1) or match.group(2)).lower()])
+    declared = detect_scale(text)
+    if len(scales) == 1:
+        scale = scales.pop()
+        return AMOUNT if scale == declared else scale
+    if declared == 1:
+        return AMOUNT
+    return UNCLEAR
+
+
+def supported_values(citation, doc_scale=1, classes=None):
+    """``[(value, certain)]``: every value ``citation`` can stand for. ``classes`` is
+    ``number_classes`` of the document it came from; without it only the citation's own words
+    are read. ``certain`` is false where the document leaves the number's unit open."""
+    citation = "\n".join(line for line in _lines(citation) if line.strip())
+    if doc_scale == 1:
+        return [(n, True) for n in parse_numbers(citation)]
+    own_word = _has_own_scale_word(citation)
+    local = {}
+    for text, match, kind in _classes_in_text(citation):
+        local.setdefault(_key(text, match), kind)
+    out = []
+    for match in _NUMBER_TOKEN_RE.finditer(citation):
+        numbers = parse_numbers(match.group(0))
+        if not numbers:
+            continue
+        digits, key, word = _digits(match), _key(citation, match), match.group(3)
+        plain, percent = (classes or {}).get(digits, set()), (classes or {}).get(digits + "%", set())
+        if key != digits:
+            in_source = percent or plain
+        elif "$" in match.group(0) or word:
+            in_source = plain or percent
+        else:
+            in_source = plain | percent
+        sizes = {1 if c == UNIT else doc_scale if c in (AMOUNT, UNCLEAR) else c for c in in_source}
+        if word:
+            multiplier = _SCALE_WORDS[word.lower()]
+            if classes is None or multiplier in in_source:
+                out.append((numbers[0], True))
+            elif multiplier in sizes or not in_source or UNCLEAR in in_source:
+                # the citation adds the word; unless the document contradicts it, it may be right
+                out.append((numbers[0], multiplier in sizes and UNCLEAR not in in_source))
+            continue
+        if local.get(key) == UNIT and (classes is None or UNIT in in_source):
+            out.append((numbers[0], True))
+            continue
+        if own_word:  # beside a number with its own word, a bare one was always read as printed
+            out.append((numbers[0], classes is None))
+            if classes is None:
+                continue
+        entries = in_source or {AMOUNT if classes is None else UNCLEAR}
+        sizes = sizes or {doc_scale}
+        certain = len(sizes) == 1 and UNCLEAR not in entries
+        out += [(numbers[0] * size, certain) for size in sorted(sizes)]
+    return out
+
+
+def value_supported(value, citation, doc_scale=1, classes=None):
+    """True if ``value`` equals a number ``citation`` spells, at the size it has in the
+    document: as printed if it carries its own scale word or is a percentage, a per-share
+    figure or a count; times ``doc_scale`` if it is an amount under a document-wide scale.
+    Sign matters: -1050 never matches 1050. Where the document leaves the size open, the
+    scaled value is supported, as it always was; the analyzer is stricter and leaves such a
+    figure out, so whatever it accepts passes here."""
+    return any(_same(n, value) for n, _certain in supported_values(citation, doc_scale, classes))
 
 
 def recompute(operation, values, total=None):
@@ -520,6 +954,7 @@ def _verify_bundle(bundle, public_key=None, source_text=None):
             except (KeyError, TypeError, ValueError):
                 bad_calcs.append(f"{fact['key']}: malformed calculation")
     doc_scale = detect_scale(source_text)
+    classes = number_classes(source_text) if doc_scale != 1 else None
     mismatched, checked_values = [], 0
     for fact in facts:
         record = fact["record"]
@@ -535,7 +970,7 @@ def _verify_bundle(bundle, public_key=None, source_text=None):
                     pairs.append((record["total"], cites[len(operands)]))
             for value, cite in pairs:
                 checked_values += 1
-                if not isinstance(cite, str) or not value_supported(_num(value), cite, doc_scale):
+                if not isinstance(cite, str) or not value_supported(_num(value), cite, doc_scale, classes):
                     mismatched.append(f"{fact['key']}: {value} vs {cite!r}"[:90])
         except (TypeError, ValueError):
             mismatched.append(f"{fact['key']}: malformed value or citation")

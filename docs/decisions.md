@@ -3852,3 +3852,27 @@ The outlook comment had to cite two figures, the writer was not told, and a fail
 more calls and the full report. It is now left out alone, like the takeaways and questions, and the
 prompt states the rule. The safety property is unchanged: a comment that fails is never printed.
 `executive_insight` keeps its gate, because the report's central judgment is worth a repair.
+
+## 2026-12-30 — Slice 157 follow-up: "in millions" applies to amounts, not to every number
+
+Refines Slice 103. The declared scale was applied to any number without its own scale word, which lost
+every margin, per-share figure and count in a real filing and let a headcount verify a million times
+too large. Each number is now classed from its own surroundings as a unit, an amount or unclear.
+
+- **Unclear is left out.** "Gross margin | 1,458" and "Stores | 412" could be either. A missing figure
+  is a smaller fault than a wrong one marked verified.
+- **One rule, in the verifier.** It must stay a single standalone file, so the analyzer imports from it.
+  The verifier supports the scaled value where the text is unclear, as before, so earlier seals hold.
+- **Two kinds of earlier seal now fail**, rightly: one that scaled a count, percentage or per-share
+  figure, and one whose citation adds a scale word the document contradicts.
+- **It is a word list, not understanding.** A size needs positive evidence; other wording gives
+  "unclear". The price is coverage: a "Stores | 412" row or a margin row without `%` is not reported.
+- **Arithmetic is evidence.** Rows with unknown names ("Clinics") are amounts where they add up to a
+  row that is one ("Total revenue"). In a row printed without rules, a number that equals the change
+  between the first two, or has other decimals, is left out.
+- **Only the document's own scale counts.** `ARR (in millions)` in a filing in thousands no longer
+  makes every other figure a thousand times too large. Two competing scales leave bare amounts out.
+- **Review changed it twice.** The first version hung on "Revenue for 2026 was $512." and could verify
+  an amount a million times too small. On the second reviewer's unseen realistic documents, wrong
+  sizes went from 732 of 1,550 figures to none; 536 are left out. Their cases are now tests.
+- **Known gap, unchanged.** A scale written "NOK million" or "EUR million" is not recognised.

@@ -63,6 +63,24 @@ free dry run with simulated replies). Done when:
 15. A bad executive summary, section, outlook paragraph or `executive_insight` is still repaired or
     rejected. The insight keeps its gate: it is the report's central judgment.
 
+## Follow-up: "in millions" applies to amounts, not to every number
+
+A document that declares a scale once had it applied to every number without its own scale word, so
+"40.3%", "$0.10 per share" and "164 clinics" could not verify and "7,840 people" verified as 7.84
+billion. Found by checking a realistic earnings release before a paid run. Done when:
+
+16. Each number is read from the words attached to it, its row and its column: percentages, per-share
+    figures and counts keep their printed size, amounts take the declared scale.
+17. A number whose size the document leaves open is left out of the report, never guessed.
+18. The seal verifier uses the same rule, so whatever the analyzer accepts verifies. An earlier seal
+    still verifies unless it holds a figure the document shows to be wrongly scaled.
+19. With no declared scale nothing changes, and the largest allowed document is read in seconds
+    whatever it contains.
+
+`analystos/l4/seal_verify.py` is inside the Flashy fence; the owner approved moving it for this file
+on 2026-12-30. `docs/seal.md`, also fenced, is unchanged: its rule 10 allows a value "as printed or
+times the declared scale", which is still true and now less specific than the code.
+
 ## Not in this slice
 
 - No paid model call. The writing prompt gains depth and plain-style rules; their effect on a

@@ -174,8 +174,10 @@ it):
 - outlook_interpretation: ONE paragraph of your own forward-looking \
   judgment about what the guidance implies (e.g. "reiterating rather than \
   lowering margin guidance right after the steepest decline is itself a \
-  signal"). Clearly labelled interpretation, not a source claim. \
-  {"text": ""} if you have no defensible read.
+  signal"). It must cite at least two different facts with {{N}} and read \
+  them together; one that cites fewer is left out of the report. Clearly \
+  labelled interpretation, not a source claim. {"text": ""} if you have no \
+  defensible read.
 - what_to_watch: 3-5 things that would confirm or overturn this report's \
   reading. Each is {item, why}: item names something observable in a later \
   filing or period, why says what it would show. Your judgment, labelled as \
@@ -1094,15 +1096,8 @@ def _locate_problem(report, segments):
                 get, set_text = _leaf(insight_obj)
                 return get, set_text, f"executive_insight {reason}"
 
-    interp_obj = report.get("outlook_interpretation")
-    if isinstance(interp_obj, dict):
-        interp = (interp_obj.get("text") or "").strip()
-        if interp:
-            reason = _validate_paragraph(interp, segments) or _synthesis_problem(interp)
-            if reason:
-                get, set_text = _leaf(interp_obj)
-                return get, set_text, f"outlook_interpretation {reason}"
-
+    # outlook_interpretation is not here: it is advisory, so _assemble_report
+    # leaves a bad one out rather than spend a repair on it (Slice 157).
     return None
 
 
@@ -1227,7 +1222,8 @@ def _assemble_report_unchecked(report, segments, title):
             sections[-1]["takeaway"] = takeaway[0]["text"]
 
     insight = (report.get("executive_insight") or {}).get("text", "").strip()
-    interp = (report.get("outlook_interpretation") or {}).get("text", "").strip()
+    comment = _advisory([report.get("outlook_interpretation")], segments)
+    interp = comment[0]["text"] if comment and not _synthesis_problem(comment[0]["text"]) else ""
 
     assembled = {
         "title": title,

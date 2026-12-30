@@ -3845,3 +3845,10 @@ The owner asked for output an institution can use. Choices:
   verified fact (a loss turning to a profit read as a fall), and a heading, chart title or tile
   label that states an unverified number is replaced. A unit is now read from the source next to
   the number, never guessed from its size.
+
+## 2026-12-30 — Slice 157 follow-up: a weak outlook comment costs only itself
+
+The outlook comment had to cite two figures, the writer was not told, and a failure cost up to five
+more calls and the full report. It is now left out alone, like the takeaways and questions, and the
+prompt states the rule. The safety property is unchanged: a comment that fails is never printed.
+`executive_insight` keeps its gate, because the report's central judgment is worth a repair.

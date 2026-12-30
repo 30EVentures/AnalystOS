@@ -52,6 +52,17 @@ carry as much as the deck. Done when:
     without them still renders.
 13. The web report has the same parts. A count is never printed as money in a calculation.
 
+## Follow-up: a weak outlook comment costs only itself
+
+The outlook comment (`outlook_interpretation`) must cite two verified figures. The writer was not
+told, and a comment that failed cost up to five more calls and then the full report (found in a
+free dry run with simulated replies). Done when:
+
+14. A comment that fails any check is left out, with no further call and the rest of the report kept;
+    one that passes is unchanged; and the prompt states the rule.
+15. A bad executive summary, section, outlook paragraph or `executive_insight` is still repaired or
+    rejected. The insight keeps its gate: it is the report's central judgment.
+
 ## Not in this slice
 
 - No paid model call. The writing prompt gains depth and plain-style rules; their effect on a

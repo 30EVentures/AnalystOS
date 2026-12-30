@@ -386,11 +386,25 @@ class SynthesisGateTest(unittest.TestCase):  # Slice 49
         set_text("Revenue of {{0}}, against {{1}} a year earlier, is the clearest signal.")
         self.assertIsNone(_locate_problem(report, SEGMENTS))
 
-    def test_wired_into_locate_problem_for_outlook_interpretation(self):
+    def test_a_bad_outlook_comment_is_left_out_at_no_cost(self):  # Slice 157
+        good = "Against {{0}} now, {{4}} for the year asks for more."
+        for text, kept in ((good, good), ("Guidance speaks for itself.", None), ("Guidance of {{4}} speaks for itself.", None),
+                           ("{{0}} and {{4}} imply 40% more.", None), ("{{0}} and {{99}} agree.", None), ("", None), (7, None)):
+            with self.subTest(text=text):
+                calls = []
+                client = _fake_client(_report(outlook_interpretation={"text": text}))
+                create = client.messages.create
+                client.messages.create = lambda **kwargs: calls.append(1) or create(**kwargs)
+                out = write_narrative(SEGMENTS, TITLE, client=client)
+                self.assertEqual(out["outlook_interpretation"], kept)
+                self.assertEqual(len(out["outlook"]), 1)
+                self.assertEqual(len(calls), 1)
+        for malformed in (None, "text", ["x"]):
+            self.assertIsNone(write_narrative(SEGMENTS, TITLE, client=_fake_client(_report(outlook_interpretation=malformed)))["outlook_interpretation"])
+
+    def test_an_outlook_comment_is_never_a_reason_to_repair_or_reject(self):  # Slice 157
         report = _report(outlook_interpretation={"text": "Guidance of {{4}} speaks for itself."})
-        _get, _set_text, reason = _locate_problem(report, SEGMENTS)
-        self.assertIn("outlook_interpretation", reason)
-        self.assertIn("only 1 distinct fact", reason)
+        self.assertIsNone(_locate_problem(report, SEGMENTS))
 
     def test_an_absent_executive_insight_is_not_a_synthesis_failure(self):
         # {"text": ""} (the model's own "nothing to say" signal) must not

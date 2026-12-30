@@ -573,8 +573,10 @@ def _chart_html(chart, segments, currency_unit):
         ) > 0.01 * max(abs(values[-1]), 1.0):
             return ""
     svg = renderer(chart.get("title", ""), labels, values, chart_format(chart, segments), currency_unit)
-    tag = ("&#8721; Computed &amp; verified" if chart_type == "waterfall"
-           else "&#10003; Direct quote")
+    kinds = {segment.get("type") == "computed" for _label, segment in chart_points(chart, segments)}
+    tag = ("&#8721; Computed &amp; verified" if chart_type == "waterfall" or kinds == {True}
+           else "&#10003; Direct quote" if kinds == {False}
+           else "&#10003; Direct quote or &#8721; computed &amp; verified")
     note = chart_basis_note(chart, segments)
     note_html = f' <span class="basis">{html.escape(note)}</span>' if note else ""
     return f'<figure class="chart-card">{svg}<figcaption><span class="cite">{tag}</span>{note_html}</figcaption></figure>'

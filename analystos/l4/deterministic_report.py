@@ -246,11 +246,12 @@ def _select_kpis(segments):
     # by recency across *different* metrics
     chosen = sorted(best_by_key.items(), key=lambda item: order[item[0]])
 
+    between_items = {j for found in _undated_comparisons(segments).values() for _text, j in found}
     kpis = []
     for _key, (_sort_key, _first_seen, i) in chosen:
         delta_fact = -1
         for j, other in enumerate(segments):
-            if other.get("type") != "computed" or other.get("operation") != "growth_percent":
+            if other.get("type") != "computed" or other.get("operation") != "growth_percent" or j in between_items:
                 continue
             if _current_quote_index(segments, other) == i:
                 delta_fact = j
@@ -409,26 +410,50 @@ def _operand_quotes(segments, computed):
     return found if len(found) == 2 and found[0] != found[1] else None
 
 
+_OVER_TIME_RE = re.compile(
+    r"\b(?:prior|previous\w*|last|earlier|former|current|now|today|new|old|original|initial|opening|closing|starting|ending|"
+    r"before|after|baseline|year|quarter|month|week|day|ago|to[- ]date|ytd|target|goal|budget\w*|forecast|actual)\b", re.IGNORECASE)
+
+
+def _two_items(segments, computed):
+    """The operand quotes of a two-operand fact, in operand order, when it compares two things
+    (two sites, two products) and not one thing over time: two labels, no period and no word
+    of time on either. Else ``None``."""
+    pair = _operand_quotes(segments, computed)
+    if pair is None:
+        return None
+    quotes = [segments[i] for i in pair]
+    if any(q.get("horizon") != "reported" or q["value"] < 0  # which loss is "less"?
+           or not (q.get("label") or "").strip() or _OVER_TIME_RE.search(q["label"])
+           or _period_token(q["label"], _citation_text(q)) for q in quotes):
+        return None
+    if unit_key(quotes[0]) != unit_key(quotes[1]) or quotes[0]["label"] == quotes[1]["label"]:
+        return None
+    return pair
+
+
 def _undated_comparisons(segments):
     """``{subject index: [(sentence, computed index), ...]}`` for each verified difference
     between two figures with no period on either: two things, not one thing over time. "A
     change of 20" says nothing there, so the sentence says which is less, from the two
-    verified values themselves (Slice 158). Percentages are left out: "10% less than" would
-    mean something else than ten points."""
+    verified values themselves (Slice 158). A difference of percentages is left out: "10% less
+    than" would mean something else than ten points. A growth_percent between two items is told
+    as "more than" when it is positive; a negative one is not told at all (sentence ``None``),
+    because nothing "declined" and its value is printed with a sign."""
     out = {}
     for j, seg in enumerate(segments):
-        if seg.get("type") != "computed" or seg.get("operation") != "difference" or seg.get("format") == "percent":
+        operation = seg.get("operation")
+        if seg.get("type") != "computed" or operation not in ("difference", "growth_percent"):
             continue
-        pair = _operand_quotes(segments, seg)
+        pair = _two_items(segments, seg)
         if pair is None:
             continue
-        quotes = [segments[i] for i in pair]
-        if any(q.get("horizon") != "reported" or q["value"] < 0  # which loss is "less"?
-               or not (q.get("label") or "").strip()
-               or q.get("format") != seg.get("format")
-               or _period_token(q["label"], _citation_text(q)) for q in quotes):
+        if operation == "growth_percent":
+            less, more = sorted(pair, key=lambda i: segments[i]["value"])
+            told = f"{segments[more]['label'].strip()} was {{{{{more}}}}}, {{{{{j}}}}} more than {segments[less]['label'].strip()} ({{{{{less}}}}})."
+            out.setdefault(more, []).append((told if seg["value"] > 0 else None, j))
             continue
-        if unit_key(quotes[0]) != unit_key(quotes[1]) or quotes[0]["label"] == quotes[1]["label"]:
+        if seg.get("format") == "percent" or any(segments[i].get("format") != seg.get("format") for i in pair):
             continue
         less, more = sorted(pair, key=lambda i: segments[i]["value"])
         subject, other = segments[less]["label"].strip(), segments[more]["label"].strip()
@@ -464,7 +489,7 @@ def _benchmark_sentences(segments):
         if _citation_text(seg) is None:
             continue
         for text, _j in undated.get(i, ()):
-            if _comparison_problem(text, segments) is None and len(sentences) < _MAX_BENCHMARK_SENTENCES:
+            if text and _comparison_problem(text, segments) is None and len(sentences) < _MAX_BENCHMARK_SENTENCES:
                 sentences.append({"text": text})
         if len(sentences) == _MAX_BENCHMARK_SENTENCES:
             break

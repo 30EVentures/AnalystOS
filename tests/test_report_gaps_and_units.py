@@ -391,6 +391,30 @@ class UndatedComparisonTest(unittest.TestCase):
         text = build_deterministic_report(PUMPS, "T")["executive_summary"][0]["text"]
         self.assertEqual(text, "Pump South flow rate was {{1}}, {{2}} less than Pump North flow rate ({{0}}).")
 
+    def test_one_item_never_declines_into_another(self):
+        down = computed("Flow gap percent", "growth_percent", -20, FLOW, "percent")
+        rep = build_deterministic_report(PUMPS + [down], "T")
+        text = plain(render_rich_report(rep, PUMPS + [down], "h"))
+        self.assertNotRegex(text, "declined|grew|20.0%")
+        self.assertIn("8 L/min", text)
+        up = computed("Flow gap percent", "growth_percent", 25, FLOW[::-1], "percent")
+        rep = build_deterministic_report(PUMPS[:2] + [up], "T")
+        self.assertEqual(rep["executive_summary"][0]["text"],
+                         "Pump North flow rate was {{0}}, {{2}} more than Pump South flow rate ({{1}}).")
+        self.assertEqual({k["delta_fact"] for k in rep["kpis"]}, {-1})
+
+    def test_one_thing_over_time_still_grows(self):
+        for before, now in (("Prior-year revenue", "Revenue"), ("Users before launch", "Users after launch")):
+            pairs = [(f"{before}: 10", 10), (f"{now}: 12", 12)]
+            segments = [quote(before, 10, pairs[0][0]), quote(now, 12, pairs[1][0]),
+                        computed("Growth", "growth_percent", 20, pairs, "percent")]
+            self.assertIn("which grew {{2}}", build_deterministic_report(segments, "T")["executive_summary"][0]["text"])
+
+    def test_a_chart_with_a_computed_bar_does_not_call_it_a_quote(self):
+        html = render_rich_report(build_deterministic_report(PUMPS, "T"), PUMPS, "h")
+        self.assertIn("Direct quote or &#8721; computed", html)
+        self.assertNotIn("&#10003; Direct quote<", html)
+
     def test_it_holds_whichever_operand_came_first(self):
         segments = PUMPS[:2] + [computed("Flow gap", "difference", -8, FLOW[::-1])]
         text = build_deterministic_report(segments, "T")["executive_summary"][0]["text"]

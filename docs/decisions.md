@@ -3846,6 +3846,10 @@ draft was right. Four faults, all after verification, none specific to that docu
   run, and present on main before this slice: a footnote is read back as one line, so a
   cited quote containing a line break ("Label A", then "Weight: 200 g") raised after every
   check had passed. The footnote shows a space there; the stored citation is unchanged.
+- **One item does not "decline" into another.** The backup report read every percentage as a
+  change over time ("Label B weight was 180 g, which declined (10.0%)"). Between two items
+  with no period or word of time, a positive one is told as "more than" and a negative one is
+  left out, in the sentence and in the headline figures.
 - **Known and left alone** (they change the verifier, so they need their own decision):
   "200g" with no space is read as 20; "200 mm" and "5 m" are read as millions; a
   difference between two different units (kg minus hours) is accepted, and shown with no

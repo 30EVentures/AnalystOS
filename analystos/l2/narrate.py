@@ -74,9 +74,10 @@ from analystos.l2.analyze import (
 )
 from analystos.l2.prompt_safety import neutralize, sanitize_title, wrap_fact
 from analystos.l4.export import display_value
+from analystos.l4.report_data import label_of, unsourced_number
 from analystos.models import model_name
 
-_MAX_TOKENS = 8192  # a rich report over a dense document can outgrow 4096 - see analyze.py
+_MAX_TOKENS = 12288  # a rich report over a dense document can outgrow 4096 - see analyze.py; the takeaways, watch list and questions add to it
 # A single-paragraph repair (write_narrative's first line of defence) is a
 # small, cheap call with a much smaller blast radius than regenerating the
 # whole report, so it gets a more generous budget than the full-regenerate
@@ -156,7 +157,13 @@ it):
   one number. The heading names the point. Weave facts into the point as \
   evidence: a number is a building block for a sentence, never the whole \
   sentence. Never write a section that is just "Label: sentence with one \
-  number," repeated fact after fact.
+  number," repeated fact after fact. Give each section two or three \
+  paragraphs when the facts support it: what happened, what drove it in the \
+  source's own terms, and how it compares.
+- takeaway (in each section): ONE sentence saying what the section means for \
+  someone deciding about this company - a consequence, not a summary of the \
+  paragraphs above it. It is shown as "Implication". {"text": ""} if none is \
+  defensible.
 - disclosure_gaps: things a real analyst reading this would want that the \
   document does NOT provide - a decline whose driver-split isn't broken \
   out, a metric (EPS, cash flow) absent entirely. State the gap plainly; \
@@ -169,6 +176,17 @@ it):
   lowering margin guidance right after the steepest decline is itself a \
   signal"). Clearly labelled interpretation, not a source claim. \
   {"text": ""} if you have no defensible read.
+- what_to_watch: 3-5 things that would confirm or overturn this report's \
+  reading. Each is {item, why}: item names something observable in a later \
+  filing or period, why says what it would show. Your judgment, labelled as \
+  such. [] if the material supports none.
+- questions: 3-5 questions a careful reader should put to management, each \
+  arising from a specific fact or gap in this document, never generic. [] if \
+  none arises.
+
+Write plainly: short sentences, exact verbs. Leave out filler ("robust", \
+"leverage", "it is worth noting", "underscores", "navigating"), slogans and \
+rhetorical questions.
 
 Within that structure, five disciplines separate real analysis from a \
 fact sheet - apply every one the source material supports:
@@ -383,6 +401,7 @@ _SECTION_SCHEMA = {
     "properties": {
         "heading": {"type": "string"},
         "paragraphs": {"type": "array", "items": _PARAGRAPH_SCHEMA},
+        "takeaway": _PARAGRAPH_SCHEMA,
         "has_chart": {"type": "boolean"},
         "chart": _CHART_SCHEMA,
     },
@@ -391,7 +410,14 @@ _SECTION_SCHEMA = {
     # the strict-mode grammar compiler has no optional-property
     # combinatorics to enumerate (that is what produced the live
     # "400 Schema is too complex"). Nesting is fine; only optionality was.
-    "required": ["heading", "paragraphs", "has_chart", "chart"],
+    "required": ["heading", "paragraphs", "takeaway", "has_chart", "chart"],
+    "additionalProperties": False,
+}
+
+_WATCH_SCHEMA = {
+    "type": "object",
+    "properties": {"item": {"type": "string"}, "why": {"type": "string"}},
+    "required": ["item", "why"],
     "additionalProperties": False,
 }
 
@@ -414,7 +440,8 @@ _TOOL = {
     "description": (
         "Submit the finished report: a KPI strip, an executive summary with "
         "one boxed cross-section insight, 3-5 sections (each with an "
-        "optional chart), any disclosure gaps, and an outlook."
+        "optional chart), any disclosure gaps, an outlook, what to watch and "
+        "questions for management."
     ),
     "strict": True,
     "input_schema": {
@@ -427,10 +454,12 @@ _TOOL = {
             "disclosure_gaps": {"type": "array", "items": _PARAGRAPH_SCHEMA},
             "outlook": {"type": "array", "items": _PARAGRAPH_SCHEMA},
             "outlook_interpretation": _PARAGRAPH_SCHEMA,
+            "what_to_watch": {"type": "array", "items": _WATCH_SCHEMA},
+            "questions": {"type": "array", "items": _PARAGRAPH_SCHEMA},
         },
         "required": [
             "kpis", "executive_summary", "executive_insight", "sections",
-            "disclosure_gaps", "outlook", "outlook_interpretation",
+            "disclosure_gaps", "outlook", "outlook_interpretation", "what_to_watch", "questions",
         ],
         "additionalProperties": False,
     },
@@ -1089,6 +1118,25 @@ def _clean_paragraphs(items, segments):
     return out
 
 
+def _clean_watch(items, segments):
+    """What-to-watch rows whose two texts both pass ``_validate_paragraph``. Advisory, like the
+    gaps: a bad row is dropped and never costs the report (or another paid call)."""
+    out = []
+    for row in items if isinstance(items, list) else []:
+        if not isinstance(row, dict):
+            continue
+        item, why = (row[k].strip() if isinstance(row.get(k), str) else "" for k in ("item", "why"))
+        if item and why and not _validate_paragraph(item, segments) and not _validate_paragraph(why, segments):
+            out.append({"item": item, "why": why})
+    return out[:5]
+
+
+def _advisory(items, segments, most=5):
+    """``_clean_paragraphs`` over whatever the model sent, at most ``most`` of them."""
+    return _clean_paragraphs([p for p in items if isinstance(p, dict) and isinstance(p.get("text"), str)], segments)[:most] \
+        if isinstance(items, list) else []
+
+
 def _resolve_kpis(raw_kpis, segments):
     """Up to 5 KPI-strip entries. Each keeps only if ``value_fact`` points
     at a numeric verified segment; ``delta_fact`` is kept when it points at
@@ -1108,7 +1156,10 @@ def _resolve_kpis(raw_kpis, segments):
             di = -1
         if not (0 <= di < len(segments)) or segments[di].get("type") != "computed":
             di = -1
-        out.append({"label": str(k.get("label") or ""), "value_fact": vi, "delta_fact": di})
+        label = str(k.get("label") or "")
+        if unsourced_number(label, segments):
+            label = label_of(segments[vi])
+        out.append({"label": label, "value_fact": vi, "delta_fact": di})
         if len(out) == 5:
             break
     return out
@@ -1158,7 +1209,12 @@ def _assemble_report_unchecked(report, segments, title):
     for section in raw_sections:
         heading = (section.get("heading") or "").strip()
         paragraphs = section.get("paragraphs") or []
+        # No gate reads a heading or a chart title. One that states a number no fact supports is replaced.
+        if _PLACEHOLDER_RE.search(heading) or unsourced_number(heading, segments):
+            heading = f"Finding {len(sections) + 1}"
         chart = _validate_chart(section.get("chart"), segments) if section.get("has_chart") else None
+        if chart and (_PLACEHOLDER_RE.search(chart.get("title") or "") or unsourced_number(chart.get("title"), segments)):
+            chart["title"] = heading
         sections.append(
             {
                 "heading": heading,
@@ -1166,11 +1222,14 @@ def _assemble_report_unchecked(report, segments, title):
                 "chart": chart,
             }
         )
+        takeaway = _advisory([section.get("takeaway")], segments)
+        if takeaway:
+            sections[-1]["takeaway"] = takeaway[0]["text"]
 
     insight = (report.get("executive_insight") or {}).get("text", "").strip()
     interp = (report.get("outlook_interpretation") or {}).get("text", "").strip()
 
-    return {
+    assembled = {
         "title": title,
         "kpis": _resolve_kpis(report.get("kpis"), segments),
         "executive_summary": [{"text": p["text"]} for p in executive_summary],
@@ -1179,7 +1238,12 @@ def _assemble_report_unchecked(report, segments, title):
         "disclosure_gaps": _clean_paragraphs(report.get("disclosure_gaps"), segments),
         "outlook": [{"text": p["text"]} for p in outlook] or None,
         "outlook_interpretation": interp or None,
-    }, None
+    }
+    for key, kept in (("what_to_watch", _clean_watch(report.get("what_to_watch"), segments)),
+                      ("questions", _advisory(report.get("questions"), segments))):
+        if kept:
+            assembled[key] = kept
+    return assembled, None
 
 
 def _repair_paragraph(client, manifest, text, reason):
@@ -1333,7 +1397,8 @@ def write_narrative(segments, title, client=None):
                 "same sentence, or claims less. Return kpis, executive_summary "
                 "(3-5 sentences, verified facts only), executive_insight, 3-5 "
                 "sections each with a heading "
-                "and a paragraph, disclosure_gaps, outlook, outlook_interpretation."
+                "and a paragraph, disclosure_gaps, outlook, outlook_interpretation, "
+                "what_to_watch, questions."
             ),
             segments,
             title,
@@ -1382,12 +1447,19 @@ def _report_text_locations(report):
         paragraphs = report["sections"][si].get("paragraphs") or []
         for pi in range(len(paragraphs)):
             locations.append(_field_leaf(paragraphs, pi, "text"))
+        if report["sections"][si].get("takeaway"):
+            locations.append(_field_leaf(report["sections"], si, "takeaway"))
     for i in range(len(report.get("disclosure_gaps") or [])):
         locations.append(_field_leaf(report["disclosure_gaps"], i, "text"))
     for i in range(len(report.get("outlook") or [])):
         locations.append(_field_leaf(report["outlook"], i, "text"))
     if report.get("outlook_interpretation"):
         locations.append(_top_level_leaf(report, "outlook_interpretation"))
+    for i in range(len(report.get("what_to_watch") or [])):
+        locations.append(_field_leaf(report["what_to_watch"], i, "item"))
+        locations.append(_field_leaf(report["what_to_watch"], i, "why"))
+    for i in range(len(report.get("questions") or [])):
+        locations.append(_field_leaf(report["questions"], i, "text"))
     return locations
 
 

@@ -144,6 +144,7 @@ def _report_text(report):
         parts.append(section.get("heading", ""))
         for p in section.get("paragraphs") or []:
             parts.append(p.get("text", ""))
+        parts.append(section.get("takeaway") or "")
     for gap in report.get("disclosure_gaps") or []:
         parts.append(gap.get("text", ""))
     for p in report.get("outlook") or []:
@@ -151,6 +152,10 @@ def _report_text(report):
     interp = report.get("outlook_interpretation")
     if interp:
         parts.append(interp)
+    for row in report.get("what_to_watch") or []:
+        parts += [row.get("item", ""), row.get("why", "")]
+    for q in report.get("questions") or []:
+        parts.append(q.get("text", ""))
     return "\n\n".join(p for p in parts if p and p.strip())
 
 

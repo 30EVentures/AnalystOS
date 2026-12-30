@@ -258,7 +258,7 @@ class SignWordTest(unittest.TestCase):
         self.assertEqual(deck.exact_value({"value": 1, "unit": "points"}), "1 pt")
         self.assertEqual(deck.exact_value({"value": 1.04, "unit": "points"}), "1.04 pts")
         from analystos.l4 import workbook
-        self.assertEqual(workbook.NUMBER_FORMATS["points"], '[=1]0" pt";0.0##" pts"')
+        self.assertEqual(workbook._number_format({"value": 1, "unit": "points"}), '[=1]#,##0" pt";[=-1]-#,##0" pt";#,##0" pts"')
 
     def test_a_ratio_followed_by_times_is_refused(self):
         figs = {"F1": {"value": 4, "unit": "ratio"}, "F2": {"value": 4, "unit": "count"}}

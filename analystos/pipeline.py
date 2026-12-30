@@ -57,6 +57,7 @@ See ``specs/slice-27/spec.md``.
 import json
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from analystos.l0.store import store
@@ -64,6 +65,7 @@ from analystos.l1.detect import extract_any
 from analystos.l1.boilerplate import strip_forward_looking_boilerplate
 from analystos.l1.document_text import extract_document_text
 from analystos.l1.image_facts import tag_image_sourced_segments
+from analystos.l4.house import long_date
 from analystos.l4.seal import CALLER_CLI, build_bundle, load_signing_key
 from analystos.models import model_name
 from analystos.l4.deterministic_report import build_deterministic_report
@@ -185,6 +187,7 @@ def build_report(
     extract_options = extract_options or {}
     source_path = Path(source_path)
     title = title or f"Review of {source_path.name}"
+    issued = long_date(datetime.now(timezone.utc).isoformat())
     source_hash = store(source_path, evidence_dir)                          # L0
 
     if asks is None and template is None:
@@ -245,10 +248,10 @@ def build_report(
                         file=sys.stderr,
                     )
                 raise ValueError(f"Gate 2 (language quality) did not pass after repair ({len(issues)} issue(s))")
-            html = render_rich_report(report, segments, source_hash, "actual")  # L4 (rich HTML)
+            html = render_rich_report(report, segments, source_hash, "actual", issued=issued)  # L4 (rich HTML)
             _fill_trace(trace, "written", source_hash, segments, report, document_text, analysis_stats)
             if want_pdf:
-                return html, render_rich_pdf(report, segments, source_hash, "actual")
+                return html, render_rich_pdf(report, segments, source_hash, "actual", issued=issued)
             return html
         except ValueError as exc:
             reason = str(exc)
@@ -262,11 +265,11 @@ def build_report(
             # resort below.
             deterministic = build_deterministic_report(segments, title)
             if deterministic is not None:
-                html = render_rich_report(deterministic, segments, source_hash, "actual")
+                html = render_rich_report(deterministic, segments, source_hash, "actual", issued=issued)
                 _fill_trace(trace, "deterministic", source_hash, segments, deterministic, document_text,
                             analysis_stats, reason)
                 if want_pdf:
-                    return html, render_rich_pdf(deterministic, segments, source_hash, "actual")
+                    return html, render_rich_pdf(deterministic, segments, source_hash, "actual", issued=issued)
                 return html
             print(
                 "[analystos.pipeline] deterministic floor also had too few "

@@ -3805,3 +3805,43 @@ the first outside witness of Flashy Network's transparency log (F-REC-10, room i
   `/witness/flashy-log/cosignature.json` (the fence allows exactly that path), but
   committing one is a publication decision for the owner, as is deploying the key and
   telling Flashy it exists. Nothing was sent to Flashy.
+
+## 2026-12-30 — Slice 157: the files read as issued documents
+
+The owner asked for output an institution can use. Choices:
+
+- **One house style** (`analystos/l4/house.py`) for the memo, workbook and deck, and its
+  palette for the PDF and web report. No new dependency: the memo's charts are drawn with
+  Pillow, already pinned.
+- **A bar has one colour.** A lighter one means "rests on an assumption" (or is guidance,
+  projected or read from an image in the PDF). Colour used to vary by position and meant nothing.
+- **Amounts print at the source's precision.** $1.95B printed as "$2.0B" in the PDF. The fix is
+  in `display_value` and the charts; `format_number`'s own default is unchanged.
+- **A loss is drawn below the line.** The PDF drew negative bars upwards and the SVG gave them
+  a negative height; both now draw from one geometry (`charts.columns`).
+- **The workbook's formulas carry stored values**, so a preview or a script that does not
+  recalculate shows numbers, and a Checks sheet compares each live result with the issued one.
+- **Text is sized to its box**, down to nine points. At the longest text allowed, the deck's
+  overview shortens a hypothesis with an ellipsis; its finding slide always has it in full.
+- **The writing rules gained depth and plain style.** Their effect on a live answer is not
+  measured: that needs a paid run, which needs the owner's yes.
+- **A fresh-context review found twelve defects; all are fixed, each with a test.** The ones
+  worth remembering: dollar precision has to ignore float noise (2.01 x 1e6); a source quote
+  may contain a line break; a note can be longer than a page; halves round up everywhere,
+  because Excel does; a long work product continues on another slide instead of overflowing;
+  Checks covers every figure, not only calculated ones.
+- **Known limit:** the PDF's bundled fonts have no East Asian letters or emoji, as before this
+  slice. The memo, deck and workbook use the reader's own fonts and are not affected.
+- **The report has the deck's parts** (owner's review: the PDF was thinner than the deck). What
+  can be derived from verified facts is (`analystos/l4/report_data.py`), so it is there even when
+  the written report is rejected and the fallback is used. What needs judgment (implications, what to
+  watch, questions) is written by the model, checked like any paragraph, and dropped alone when it
+  fails: an advisory line should never cost the report or another paid call. The writer's output
+  limit is 12,288 tokens, from 8,192, to hold them. No live run has measured the result.
+- **A calculation's inputs take the unit they were quoted in.** Anything of 1,000 or more was
+  printed as dollars, so 1,200 employees read "$1,200" in a note.
+- **A second fresh-context review found ten defects in the added parts; all are fixed, each with a
+  test.** Two change the analysis itself: a percent change from a negative base is no longer a
+  verified fact (a loss turning to a profit read as a fall), and a heading, chart title or tile
+  label that states an unverified number is replaced. A unit is now read from the source next to
+  the number, never guessed from its size.

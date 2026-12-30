@@ -16,23 +16,21 @@ whole chart) is ``analystos.l4.rich_export``'s job, not this module's.
 
 import html
 
-from analystos.l4.export import format_number, round_half_up
+from analystos.l4 import house
+from analystos.l4.export import format_shown, round_half_up
 
-_WIDTH = 560
-_HEIGHT = 320
-# One semantic system, shared with rich_export's _STYLE (Slice 36): teal is
-# a verified/current figure, slate a computed one, sand a prior-period
-# comparison, brick a decline. The old rotating 6-colour palette carried no
-# meaning across charts; this does.
-_VERIFIED = "#1F4B47"   # teal - current / verified
-_COMPUTED = "#2E4570"   # slate - independently computed
-_PRIOR = "#C9C4B4"      # sand - prior period, for a side-by-side comparison
-_NEG = "#8C3F32"        # brick - a decrease / adverse move
-_ADD = "#5C8A72"        # muted green - an additive bridge component
-_PALETTE = (_VERIFIED, _PRIOR, _COMPUTED, _ADD, _NEG)
-_AXIS_COLOR = "#DBD7CC"
-_TEXT_COLOR = "#14171C"
-_LABEL_COLOR = "#4A4E57"
+_WIDTH = 640
+_HEIGHT = 280
+# One colour carries every reported figure (Slice 157); a lighter one marks a figure that is
+# guidance, projected or read from an image. Only a bridge uses a second hue, for a decrease.
+_BAR = "#" + house.ACCENT
+_LIGHT = "#" + house.ASSUMED
+_ADD = "#6C8AA8"
+_NEG = "#9B4A3F"
+_PALETTE = (_BAR, "#6C8AA8", _LIGHT, "#8C95A1", _NEG)  # the donut's slices, the one chart that needs several
+_AXIS_COLOR = "#" + house.FAINT
+_TEXT_COLOR = "#" + house.INK
+_LABEL_COLOR = "#" + house.MUTED
 
 
 def _esc(text):
@@ -40,7 +38,7 @@ def _esc(text):
 
 
 def _value_label(value, value_format, currency_unit):
-    return _esc(format_number(value, value_format, currency_unit))
+    return _esc(format_shown(value, value_format, currency_unit))
 
 
 def _svg_open(title):
@@ -50,155 +48,151 @@ def _svg_open(title):
     )
 
 
-def bar_chart_svg(title, categories, values, value_format="number", currency_unit="actual"):
+def columns(kind, values, value_format, currency_unit="actual", light=()):
+    """The bars of a "bar" or "waterfall" chart as ``(from, to, colour, text)`` in the data's
+    own units, plus the ``(low, high)`` range to draw. One definition for the SVG and the
+    PDF, so a negative value goes below the line in both (Slice 157: the PDF used to draw a
+    loss as a gain, and the SVG gave it a negative height)."""
+    bars, running = [], 0.0
+    last = len(values) - 1
+    for i, value in enumerate(values):
+        text = format_shown(value, value_format, currency_unit)
+        if kind == "waterfall" and 0 < i < last:
+            bars.append((running, running + value, _ADD if value >= 0 else _NEG, ("+" if value >= 0 else "") + text))
+            running += value
+        else:
+            bars.append((0.0, value, _LIGHT if i < len(light) and light[i] else _BAR, text))
+            running = value
+    ends = [edge for start, end, _, _ in bars for edge in (start, end)]
+    low, high = min(0.0, *ends), max(0.0, *ends)
+    return bars, (low, high if high > low else low + 1)
+
+
+def line_range(values):
+    """``(low, high, zero_based)`` for a line chart: from zero unless every value sits in the
+    top half of that range, where the movement would be invisible; the caller then says so."""
+    low, high = min(values), max(values)
+    if low >= 0 and low < high * 0.5:
+        return 0.0, high, True
+    pad = (high - low) * 0.35 or abs(high) * 0.1 or 1
+    return low - pad, high, False
+
+
+def _labels_svg(label, x, y, width, size=12):
+    face = house.font(100)
+    lines = house.clip_lines(house.wrap(str(label), face, width / size * 100), 3)
+    return "".join(f'<text x="{x:.1f}" y="{y + i * size * 1.2:.1f}" text-anchor="middle" font-size="{size}" '
+                   f'fill="{_LABEL_COLOR}">{_esc(line)}</text>' for i, line in enumerate(lines))
+
+
+def needs_rows(kind, labels, width, size):
+    """True when a label would not fit under its column in three lines, so bars run across."""
+    slot = (width / len(labels) - 6) / size * 100
+    return kind == "bar" and any(len(house.wrap(str(label), house.font(100), slot)) > 3 for label in labels)
+
+
+def _rows_svg(title, categories, values, value_format, currency_unit, light):
+    """The bar chart turned on its side, one row per label, for labels too long for columns."""
+    bars, (low, high) = columns("bar", values, value_format, currency_unit, light)
+    label_w, room = 230, 80
+    face = house.font(100)
+    wrapped = [house.clip_lines(house.wrap(str(c), face, (label_w - 12) / 12 * 100), 3) for c in categories]
+    rows = [max(30, 15 * len(lines) + 10) for lines in wrapped]
+    left = label_w + (room if low < 0 else 0)
+    plot = _WIDTH - left - room
+
+    def x_of(value):
+        return left + (value - low) / (high - low) * plot
+    parts, y = [], 6
+    for (start, end, color, text), lines, row in zip(bars, wrapped, rows):
+        middle = y + row / 2
+        x0, x1 = x_of(min(start, end)), x_of(max(start, end))
+        parts.append(f'<rect x="{x0:.1f}" y="{middle - 9:.1f}" width="{max(x1 - x0, 1):.1f}" height="18" fill="{color}"/>'
+                     f'<text x="{x0 - 6 if end < 0 else x1 + 6:.1f}" y="{middle + 4.5:.1f}" text-anchor="{"end" if end < 0 else "start"}" '
+                     f'font-size="13" font-weight="600" fill="{_TEXT_COLOR}">{_esc(text)}</text>')
+        for i, line in enumerate(lines):
+            parts.append(f'<text x="{label_w - 10}" y="{middle + 4 + (i - (len(lines) - 1) / 2) * 14.5:.1f}" text-anchor="end" '
+                         f'font-size="12" fill="{_LABEL_COLOR}">{_esc(line)}</text>')
+        y += row
+    zero = x_of(0)
+    return (_svg_open(title).replace(f"{_WIDTH} {_HEIGHT}", f"{_WIDTH} {y + 6}") + "".join(parts)
+            + f'<line x1="{zero:.1f}" y1="6" x2="{zero:.1f}" y2="{y}" stroke="{_AXIS_COLOR}" stroke-width="1"/></svg>')
+
+
+def _columns_svg(kind, title, categories, values, value_format, currency_unit, light):
+    if needs_rows(kind, categories, _WIDTH - 20, 12):
+        return _rows_svg(title, categories, values, value_format, currency_unit, light)
+    pad_x, pad_top, pad_bottom = 10, 26, 52
+    bars, (low, high) = columns(kind, values, value_format, currency_unit, light)
+    if low < 0:
+        pad_bottom += 16  # room for a value written under its bar
+    plot_h = _HEIGHT - pad_top - pad_bottom
+
+    def y_of(value):
+        return pad_top + (high - value) / (high - low) * plot_h
+    slot = (_WIDTH - 2 * pad_x) / len(values)
+    bar_w = min(slot * 0.55, 96)
+    parts = []
+    for i, ((start, end, color, text), label) in enumerate(zip(bars, categories)):
+        middle = pad_x + (i + 0.5) * slot
+        top, bottom = y_of(max(start, end)), y_of(min(start, end))
+        below = kind == "bar" and end < 0
+        parts.append(
+            f'<rect x="{middle - bar_w / 2:.1f}" y="{top:.1f}" width="{bar_w:.1f}" '
+            f'height="{max(bottom - top, 1):.1f}" fill="{color}"/>'
+            f'<text x="{middle:.1f}" y="{bottom + 16 if below else top - 7:.1f}" text-anchor="middle" '
+            f'font-size="13" font-weight="600" fill="{_TEXT_COLOR}">{_esc(text)}</text>'
+            + _labels_svg(label, middle, _HEIGHT - pad_bottom + (34 if low < 0 else 20), slot - 6))
+        if kind == "waterfall" and i < len(bars) - 1:
+            level = y_of(end)
+            parts.append(f'<line x1="{middle + bar_w / 2:.1f}" y1="{level:.1f}" x2="{middle + slot - bar_w / 2:.1f}" '
+                         f'y2="{level:.1f}" stroke="{_AXIS_COLOR}" stroke-dasharray="3,3"/>')
+    zero = y_of(0)
+    return (_svg_open(title) + "".join(parts)
+            + f'<line x1="{pad_x}" y1="{zero:.1f}" x2="{_WIDTH - pad_x}" y2="{zero:.1f}" stroke="{_AXIS_COLOR}" stroke-width="1"/>'
+            + "</svg>")
+
+
+def bar_chart_svg(title, categories, values, value_format="number", currency_unit="actual", light=()):
     """A vertical bar chart comparing ``values`` across ``categories`` -
     the shape for a segment/peer/region comparison. Returns an ``<svg>``
-    string sized to fill its container; embed directly in HTML.
+    string sized to fill its container; embed directly in HTML. The title is
+    the drawing's accessible name; the page prints it as the caption.
     """
-    n = len(categories)
-    pad_left, pad_right, pad_top, pad_bottom = 50, 30, 50, 60
-    plot_w = _WIDTH - pad_left - pad_right
-    plot_h = _HEIGHT - pad_top - pad_bottom
-    max_val = max(values) if values else 0
-    max_val = max_val or 1  # avoid divide-by-zero for an all-zero series
-
-    slot = plot_w / n
-    bar_w = slot * 0.55
-
-    bars = []
-    for i, (cat, val) in enumerate(zip(categories, values)):
-        bar_h = (val / max_val) * plot_h if max_val else 0
-        x = pad_left + i * slot + (slot - bar_w) / 2
-        y = pad_top + plot_h - bar_h
-        color = _PALETTE[i % len(_PALETTE)]
-        bars.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w:.1f}" height="{bar_h:.1f}" '
-            f'fill="{color}" rx="3"/>'
-            f'<text x="{x + bar_w / 2:.1f}" y="{y - 8:.1f}" text-anchor="middle" '
-            f'font-size="13" font-weight="600" fill="{_TEXT_COLOR}">'
-            f'{_value_label(val, value_format, currency_unit)}</text>'
-            f'<text x="{x + bar_w / 2:.1f}" y="{pad_top + plot_h + 22:.1f}" '
-            f'text-anchor="middle" font-size="12" fill="{_LABEL_COLOR}">{_esc(cat)}</text>'
-        )
-
-    baseline_y = pad_top + plot_h
-    return (
-        _svg_open(title)
-        + f'<text x="{pad_left}" y="24" font-size="15" font-weight="600" '
-        + f'fill="{_TEXT_COLOR}">{_esc(title)}</text>'
-        + f'<line x1="{pad_left}" y1="{baseline_y}" x2="{_WIDTH - pad_right}" '
-        + f'y2="{baseline_y}" stroke="{_AXIS_COLOR}" stroke-width="1"/>'
-        + "".join(bars)
-        + "</svg>"
-    )
+    return _columns_svg("bar", title, categories, values, value_format, currency_unit, light)
 
 
-def line_chart_svg(title, x_labels, values, value_format="usd", currency_unit="actual"):
-    """A line chart tracing ``values`` across ``x_labels`` (periods) - the
-    shape for a trend over time.
-    """
-    n = len(x_labels)
-    pad_left, pad_right, pad_top, pad_bottom = 50, 30, 50, 45
-    plot_w = _WIDTH - pad_left - pad_right
-    plot_h = _HEIGHT - pad_top - pad_bottom
-    max_val = max(values) if values else 0
-    min_val = min(values) if values else 0
-    span = (max_val - min_val) or 1
-
-    step = plot_w / (n - 1) if n > 1 else 0
-    points = []
-    for i, val in enumerate(values):
-        x = pad_left + i * step
-        y = pad_top + plot_h - ((val - min_val) / span) * plot_h
-        points.append((x, y))
-
-    polyline = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
-    dots = []
-    for (x, y), val, label in zip(points, values, x_labels):
-        dots.append(
-            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{_PALETTE[0]}"/>'
-            f'<text x="{x:.1f}" y="{y - 12:.1f}" text-anchor="middle" font-size="13" '
-            f'font-weight="600" fill="{_TEXT_COLOR}">'
-            f'{_value_label(val, value_format, currency_unit)}</text>'
-            f'<text x="{x:.1f}" y="{pad_top + plot_h + 22:.1f}" text-anchor="middle" '
-            f'font-size="12" fill="{_LABEL_COLOR}">{_esc(label)}</text>'
-        )
-
-    baseline_y = pad_top + plot_h
-    return (
-        _svg_open(title)
-        + f'<text x="{pad_left}" y="24" font-size="15" font-weight="600" '
-        + f'fill="{_TEXT_COLOR}">{_esc(title)}</text>'
-        + f'<line x1="{pad_left}" y1="{baseline_y}" x2="{_WIDTH - pad_right}" '
-        + f'y2="{baseline_y}" stroke="{_AXIS_COLOR}" stroke-width="1"/>'
-        + f'<polyline points="{polyline}" fill="none" stroke="{_PALETTE[0]}" stroke-width="2.5"/>'
-        + "".join(dots)
-        + "</svg>"
-    )
-
-
-def waterfall_chart_svg(title, labels, values, value_format="usd", currency_unit="actual"):
+def waterfall_chart_svg(title, labels, values, value_format="usd", currency_unit="actual", light=()):
     """A bridge / waterfall: ``values[0]`` is a start level, ``values[1:-1]``
     are signed components that add up to the move, ``values[-1]`` is the end
     level. Callers (``rich_export._resolve_chart``) must have already
     confirmed ``values[0] + sum(values[1:-1]) ≈ values[-1]`` - this only
-    draws it. Start and end are full bars from the baseline; each component
-    floats from the running total, green up / brick down.
+    draws it.
     """
-    n = len(values)
-    pad_left, pad_right, pad_top, pad_bottom = 50, 30, 50, 60
-    plot_w = _WIDTH - pad_left - pad_right
+    return _columns_svg("waterfall", title, labels, values, value_format, currency_unit, light)
+
+
+def line_chart_svg(title, x_labels, values, value_format="usd", currency_unit="actual", light=()):
+    """A line chart tracing ``values`` across ``x_labels`` (periods) - the
+    shape for a trend over time. See ``line_range`` for the scale.
+    """
+    pad_x, pad_top, pad_bottom = 44, 28, 44
     plot_h = _HEIGHT - pad_top - pad_bottom
-    baseline_y = pad_top + plot_h
-    top = max([values[0], values[-1]] + [
-        values[0] + sum(values[1:i + 1]) for i in range(1, n - 1)
-    ]) or 1
-
-    slot = plot_w / n
-    bar_w = slot * 0.5
-    parts = []
-    running = 0.0
-    for i, (label, val) in enumerate(zip(labels, values)):
-        x = pad_left + i * slot + (slot - bar_w) / 2
-        if i == 0 or i == n - 1:
-            level = val
-            y0, y1 = baseline_y, baseline_y - (level / top) * plot_h
-            color = _VERIFIED
-            running = level
-        else:
-            start_level, end_level = running, running + val
-            running = end_level
-            y0 = baseline_y - (start_level / top) * plot_h
-            y1 = baseline_y - (end_level / top) * plot_h
-            color = _ADD if val >= 0 else _NEG
-        y_top, y_bot = min(y0, y1), max(y0, y1)
-        shown = val if (0 < i < n - 1) else val
-        sign = "+" if (0 < i < n - 1 and val >= 0) else ""
-        parts.append(
-            f'<rect x="{x:.1f}" y="{y_top:.1f}" width="{bar_w:.1f}" '
-            f'height="{max(y_bot - y_top, 1):.1f}" fill="{color}" rx="2"/>'
-            f'<text x="{x + bar_w / 2:.1f}" y="{y_top - 7:.1f}" text-anchor="middle" '
-            f'font-size="12" font-weight="600" fill="{_TEXT_COLOR}">'
-            f'{sign}{_value_label(abs(shown) if sign else shown, value_format, currency_unit)}</text>'
-            f'<text x="{x + bar_w / 2:.1f}" y="{baseline_y + 20:.1f}" text-anchor="middle" '
-            f'font-size="11" fill="{_LABEL_COLOR}">{_esc(label)}</text>'
-        )
-        if 0 < i < n - 1:
-            parts.append(
-                f'<line x1="{x - (slot - bar_w) / 2:.1f}" y1="{y1:.1f}" '
-                f'x2="{x + bar_w + (slot - bar_w) / 2:.1f}" y2="{y1:.1f}" '
-                f'stroke="{_AXIS_COLOR}" stroke-dasharray="3,3"/>'
-            )
-
-    return (
-        _svg_open(title)
-        + f'<text x="{pad_left}" y="24" font-size="15" font-weight="600" '
-        + f'fill="{_TEXT_COLOR}">{_esc(title)}</text>'
-        + f'<line x1="{pad_left}" y1="{baseline_y}" x2="{_WIDTH - pad_right}" '
-        + f'y2="{baseline_y}" stroke="{_TEXT_COLOR}" stroke-width="1"/>'
-        + "".join(parts)
-        + "</svg>"
-    )
+    low, high, _ = line_range(values)
+    step = (_WIDTH - 2 * pad_x) / max(len(values) - 1, 1)
+    points = [(pad_x + i * step, pad_top + (high - v) / ((high - low) or 1) * plot_h) for i, v in enumerate(values)]
+    dots = []
+    for i, ((x, y), value, label) in enumerate(zip(points, values, x_labels)):
+        fill = _LIGHT if i < len(light) and light[i] else _BAR
+        dots.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{fill}"/>'
+                    f'<text x="{x:.1f}" y="{y - 11:.1f}" text-anchor="middle" font-size="13" font-weight="600" '
+                    f'fill="{_TEXT_COLOR}">{_value_label(value, value_format, currency_unit)}</text>'
+                    + _labels_svg(label, x, pad_top + plot_h + 20, step - 6))
+    base = pad_top + plot_h
+    return (_svg_open(title)
+            + f'<line x1="{pad_x - 34}" y1="{base}" x2="{_WIDTH - pad_x + 34}" y2="{base}" stroke="{_AXIS_COLOR}" stroke-width="1"/>'
+            + '<polyline points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+            + f'" fill="none" stroke="{_BAR}" stroke-width="2.25"/>' + "".join(dots) + "</svg>")
 
 
 def donut_chart_svg(title, categories, values, value_format="usd", currency_unit="actual"):

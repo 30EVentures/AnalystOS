@@ -1467,11 +1467,11 @@ def _report_text_locations(report):
     return locations
 
 
-def _loses_something(before, after):
+def _loses_something(before, after, segments=()):
     """Why replacing the report's texts ``before`` with ``after`` (same order, one changed)
     would lose content, or ``None``. A deletion ("" in ``after``) must be of a true repeat:
-    every fact it cites and every gap it states is still in the report, and some other sentence
-    has most of its words. A rewrite only has to keep the gap, in its own words or elsewhere."""
+    every fact it cites and every gap it states is still in the report, and what it says is
+    said by another sentence. A rewrite only has to keep the gap, in its own words or elsewhere."""
     old, new = next((b, a) for b, a in zip(before, after) if b != a)
     if not new:
         kept = {m for text in after for m in _PLACEHOLDER_RE.findall(text)}
@@ -1479,7 +1479,7 @@ def _loses_something(before, after):
         if lost:
             return f"the only citation of fact {', '.join(sorted(lost))}"
     for gap in gap_sentences(old):
-        if not covered(gap, after) and not (new and same_gap(gap, new)):
+        if not covered(gap, after) and not (new and same_gap(gap, new, segments)):
             return f"the only mention of a gap: {gap!r}"
     if not new and not repeats(old, after):
         return "not a repeat of any other line"
@@ -1552,7 +1552,7 @@ def repair_language_issues(report, issues, segments, client=None):
             set_text(text)
             if any(was and not has for was, has in zip(had, _required_parts(report))):
                 return "the only text of a required part of the report"
-            return _loses_something(before, [g() for g, _ in locations])
+            return _loses_something(before, [g() for g, _ in locations], segments)
 
         # Whether the line may go is known before asking, so the model is offered only what
         # will be accepted: an empty answer that is then refused would fix nothing.

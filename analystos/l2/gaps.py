@@ -1,6 +1,6 @@
 """L2 - which sentences say that the source leaves something out, and whether another
-sentence says the same. Used to keep a gap from being lost (Slice 158): when a repair wants
-to delete a line, and when the backup report collects the gaps a run already found.
+sentence says the same (Slice 158). Used when a repair wants to delete a line, and when the
+backup report collects the gaps a run already found.
 
 Plain word matching, not understanding. It is built to err one way: ``covered`` says yes only
 when the other sentence names every distinctive word of the gap *in its own statement of
@@ -28,20 +28,25 @@ _WEAK_RE = re.compile(r"\b(?:unknown|unclear|not\s+(?:known|clear))\b", re.IGNOR
 _DOCUMENT = r"\b(?:documents?|sources?|filings?|text|brochures?|the\s+(?:report|label|page|table|statement|release|material))\b"
 _NO_THING = r"\bno\b(?![^.;,]*\b(?:was|were|is|are|has|had|have|will)\b)"
 _WITHHELD = r"(?:disclosed|stated|specified|quantified|published|mentioned|broken\s+out)"
+_A_DATUM = r"(?:figures?|values?|numbers?|data|information|breakdown|equivalent|counterpart|details?)"
 _REPORTED_RES = [re.compile(p, re.IGNORECASE) for p in (
     rf"\b(?:not|never|n['’]t)\s+(?:\w+\s+){{0,2}}?{_WITHHELD}\b",
     rf"\bno\b[^.;,]{{1,80}}?\b(?:is|are|was|were|has\s+been|have\s+been)\s+(?:\w+\s+)?{_WITHHELD}\b",
     r"\b(?:do|does|did)(?:\s+not|n['’]t)\s+(?:\w+\s+)?(?:disclose|state|specify|quantify|mention)\b",
-    rf"\b(?:states?|discloses?|specif(?:y|ies)|lists?)\s+{_NO_THING}",
+    rf"\b(?:discloses?|specif(?:y|ies))\s+{_NO_THING}",
     r"\b(?:undisclosed|unstated|unspecified)\b",
-    rf"{_DOCUMENT}[^.;]*?\b(?:do|does|did)(?:\s+not|n['’]t)\s+(?:\w+\s+)?{_SAID}\b",
-    rf"{_DOCUMENT}[^.;]*?\b(?:gives?|provides?|contains?|includes?|has|offers?|shows?)\s+{_NO_THING}",
+    rf"{_DOCUMENT}[^.;]*?\b(?:do|does|did)(?:\s+not|n['’]t)\s+(?:\w+\s+)?(?:give|provide|say|break)\b",
+    rf"{_DOCUMENT}[^.;]*?\b(?:gives?|states?|provides?)\s+{_NO_THING}",
+    # "shows no debt" is a finding, "shows no figure for debt" is a gap
+    rf"{_DOCUMENT}[^.;]*?\b(?:contains?|includes?|has|offers?|shows?|lists?)\s+no\s+(?:[\w-]+\s+){{0,3}}?{_A_DATUM}\s+(?:for|on|about|of)\b",
     rf"{_DOCUMENT}[^.;]*?\b(?:omits?|lacks?|leaves?\s+out)\b",
-    r"\bno\s+(?:[\w-]+\s+)?(?:figures?|values?|breakdown|equivalent|counterpart)\b",
+    rf"\bno\s+(?:[\w-]+\s+){{0,2}}?{_A_DATUM}\b[^.;,]*?\b(?:is|are|was|were)\s+(?:given|provided|available|shown|listed|supplied|included)\b",
 )]
 _CANNOT_COMPARE_RE = re.compile(
     r"\b(?:cannot|can\s+not|can['’]t|neither)\b.*\b(?:compar\w+|rank\w*|calculated|determined|judged|assessed)\b", re.IGNORECASE)
 _PART_RE = re.compile(r"\b(?:breakdown|details?|equivalent|counterpart|mention|split|drivers?)\b", re.IGNORECASE)
+_CANNOT_RE = re.compile(r"\b(?:cannot|can\s+not|can['’]t|neither)\b", re.IGNORECASE)
+_NEGATIVE_RE = re.compile(r"\b(?:not|no|never|none|neither|nor|without|cannot)\b|n['’]t\b", re.IGNORECASE)
 _CONTRAST_RE = re.compile(r"\b(?:unlike|as\s+(?:it|there|they)\s+(?:is|are)|compared|than)\b", re.IGNORECASE)
 _ELLIPSIS_RE = re.compile(_ELLIPSIS, re.IGNORECASE)
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
@@ -109,52 +114,39 @@ def reported_gaps(text):
 
 
 def repeats(text, texts):
-    """True if each sentence of ``text`` is matched by one sentence in ``texts`` that has most of
-    its distinctive words (a figure's ``{{N}}`` counts as one); half, if the sentence is a gap
-    that ``texts`` already states."""
-    others = [_tokens(s) for t in texts for s in sentences(t)]
+    """True if one sentence in ``texts`` has every distinctive word of each sentence of ``text``
+    (a figure's ``{{N}}`` counts as one), and is negative if it is. For a gap that ``texts``
+    already states, only what it says beyond the gap and its "so it cannot be ranked" counts."""
+    others = [(_tokens(s), bool(_NEGATIVE_RE.search(s))) for t in texts for s in sentences(t)]
     for sentence in sentences(text):
-        words = _tokens(sentence)
-        share = 0.5 if states_gap(sentence) and covered(sentence, texts) else 0.6
-        if words and not any(len(words & other) >= share * len(words) for other in others):
+        if states_gap(sentence) and covered(sentence, texts):
+            absent = _absent_clauses(sentence)
+            rest = [c for c in _CLAUSE_RE.split(sentence) if c not in absent and not _CANNOT_RE.search(c)]
+            if all(any(_tokens(c) <= words for words, _ in others) for c in rest):
+                continue
+            return False
+        words, negative = _tokens(sentence), bool(_NEGATIVE_RE.search(sentence))
+        if words and not any(words <= other and negative == n for other, n in others):
             return False
     return True
 
 
-def same_gap(old, new):
-    """True if a rewrite ``new`` can still be about the gap ``old``: it states one, about the same
-    named items, with most of its words."""
-    new_words = {w for words, _ in _absences(new) for w in words} | _tokens(new)
-    return states_gap(new) and all(
-        len(words & new_words) >= 0.6 * len(words) and _names(words) <= new_words for words, _ in _absences(old))
+def _names(sentence):
+    """The words of ``sentence`` that look like names: capitalised after the first word, or a
+    lone capital ("Site B"). Lower-cased, except a lone capital."""
+    return {w if len(w) == 1 else w.lower() for i, w in enumerate(re.findall(r"[A-Za-z0-9]+", sentence))
+            if w[0].isupper() and (i or len(w) == 1) and w.lower() not in _COMMON}
 
 
-def _names(words):
-    return {w for w in words if len(w) == 1 and w.isupper()}
-
-
-def clean_gaps(report, issues, earlier=()):
-    """The gaps of ``report`` that a proofreader has read and not objected to, as items for the
-    backup report (Slice 158). One it rejected, now or in an earlier round (``earlier``), is
-    dropped; if the body states the same gap in a sentence it accepted, that one is used."""
-    def flagged(text):
-        places = [" ".join((i.get("location") or "").split()) for i in issues if isinstance(i, dict)]
-        text = " ".join(text.split())
-        return any(p and (p in text or text in p) for p in places)
-
-    body = [p.get("text") or "" for p in report.get("executive_summary") or []]
-    body += [p.get("text") or "" for s in report.get("sections") or [] for p in s.get("paragraphs") or []]
-    fine = [s for text in body for s in sentences(text) if not flagged(s) and states_gap(s, weak=False)]
-    out = [g for g in earlier if not flagged(g["text"])]
-    for gap in report.get("disclosure_gaps") or []:
-        text = (gap.get("text") or "").strip()
-        if not gap_sentences(text):
-            continue
-        if flagged(text):
-            text = next((s for s in fine if all(covered(g, [s]) for g in gap_sentences(text))), "")
-        if text and all(text != g["text"] for g in out):
-            out.append({"text": text})
-    return out
+def same_gap(old, new, segments=()):
+    """True if a rewrite ``new`` is still about the gap ``old``: it states one, about the same
+    named items, with most of its words, and no verified figure is what it calls missing."""
+    if not states_gap(new) or contradicted(new, segments):
+        return False
+    old_words, new_words = _tokens(old), _tokens(new)
+    if not _names(old) <= new_words or not _names(new) <= old_words:
+        return False
+    return all(len(words & new_words) >= 0.6 * len(words) for words, _ in _absences(old))
 
 
 def covered(gap, texts):

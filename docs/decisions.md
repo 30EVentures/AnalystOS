@@ -3812,26 +3812,30 @@ A partner's two-label test failed end to end although every fact was verified an
 draft was right. Four faults, all after verification, none specific to that document.
 
 - **The proofreader is shown the page's headings.** It read the gap list as a stray
-  repetition because the heading the reader sees was left out of its text. The headings
-  live in one file now (`analystos/l4/headings.py`), used by the HTML, the PDF and the
+  repetition because the heading the reader sees was left out of its text. The headings live
+  in one file now (`analystos/l4/headings.py`), used by the HTML, the PDF and the
   proofreader. It is also told that the gap list restates gaps on purpose.
 - **A repair may delete a line, but only a proven repeat.** An empty repair used to be
   ignored, so the same line was rejected until the whole report was dropped. It is now
-  refused if it would empty a required part, remove the only statement of a gap or the
-  only citation of a fact, or if no other sentence has most of its words. The gap test is word matching (`analystos/l2/gaps.py`) and errs
-  one way: when it cannot show the gap is stated elsewhere, the line stays, at worst
-  costing a fallback to the backup report. Whether a line may go is worked out before
-  asking, so the repairer is offered a deletion only where one would be accepted and is
-  told to reword otherwise; offering it always meant an empty answer that fixed nothing.
-- **The backup report carries the gaps already found**, from the analysis's prose and then from the rejected draft. The draft's gap list is model-written text in a report that was
-  otherwise built by code, so an entry is used only if Gate 2 read it and did not object to it.
-  Prose is held to a stricter pattern than the one that protects a line from deletion: "No
-  data breach was reported" is something the source says, not something it leaves out. The fixed finance checklist runs only when a verified figure is
-  a financial-statement one (by name, not by a dollar sign), and it now reads the
-  document's own text, so it cannot call a metric undisclosed that the document states.
+  refused if it would empty a required part, remove the only statement of a gap or the only
+  citation of a fact, or if it says anything no other sentence does. The gap test is word
+  matching (`analystos/l2/gaps.py`) and errs one way: when it cannot show the gap is stated
+  elsewhere, the line stays, at worst costing a fallback to the backup report. Whether a
+  line may go is worked out before asking, so the repairer is offered a deletion only where
+  one would be accepted and is told to reword otherwise; offering it always meant an empty
+  answer that fixed nothing.
+- **The backup report carries the gaps already found**, from the analysis's prose and then
+  from the rejected draft. The draft's gap list is model-written text in a report that was
+  otherwise built by code, so an entry is used only if Gate 2 read it and never objected to
+  it; a complaint that cannot be placed in the text rules them all out. Prose is held to a
+  stricter pattern than the one that protects a line from deletion: "No data breach was
+  reported" is something the source says, not something it leaves out. The fixed finance
+  checklist runs only when a verified figure is a financial-statement one (by name, not by a
+  dollar sign), and it now reads the document's own text, so it cannot call a metric
+  undisclosed that the document states.
 - **Units are read from the citation when shown, not stored** (`analystos/l4/units.py`).
-  Storing them would have changed the sealed fact record and its verifiers for something
-  the citation already proves. Shown verbatim, and only when the word is on a fixed list of
+  Storing them would have changed the sealed fact record and its verifiers for something the
+  citation already proves. Shown verbatim, and only when the word is on a fixed list of
   units, because the word after a number is usually not one ("1,240 at year end"). An
   unlisted unit is left off rather than guessed. So is one that is in any doubt: before a
   second number, a name, a line break or the rest of a rate, or in a bracket that is not on
@@ -3848,10 +3852,10 @@ draft was right. Four faults, all after verification, none specific to that docu
   check had passed. The footnote shows a space there; the stored citation is unchanged.
 - **One item does not "decline" into another.** The backup report read every percentage as a
   change over time ("Label B weight was 180 g, which declined (10.0%)"). Between two items
-  with no period or word of time, a positive one is told as "more than" and a negative one is
-  left out, in the sentence and in the headline figures.
+  with no period or word of time, a positive one is told as "more than" and a negative one
+  as "less than" without the percentage.
 - **Known and left alone** (they change the verifier, so they need their own decision):
-  "200g" with no space is read as 20; "200 mm" and "5 m" are read as millions; a
-  difference between two different units (kg minus hours) is accepted, and shown with no
-  unit.
-- **Not proven: the live model.** The runs were replays with stand-in models and no API call.
+  "200g" with no space is read as 20; "200 mm" and "5 m" are read as millions; a difference
+  between two different units (kg minus hours) is accepted, and shown with no unit.
+- **Not proven: the live model.** The runs were replays with stand-in models and no API
+  call.

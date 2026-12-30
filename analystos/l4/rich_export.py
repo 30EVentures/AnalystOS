@@ -535,7 +535,7 @@ def chart_format(chart, segments):
     """The format for a chart's printed values, with the points' unit when they share one."""
     points = [segment for _label, segment in chart_points(chart, segments)]
     if points and unit_key(points[0]) and len({unit_key(p) for p in points}) == 1:
-        return shown_format(points[0])
+        return max(map(shown_format, points), key=len)  # "years" fits one year and two
     return chart.get("format", "number")
 
 

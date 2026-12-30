@@ -17,7 +17,7 @@ import math
 import re
 
 # One canonical name per unit, then its spellings. Left out on purpose: "in" (a word), "m" and
-# "mm" (the number parser reads them as million), a bare "degrees" (of which scale?), and
+# "mm" (the number parser reads them as million), "min" (also "minimum"), a bare "degrees" (of which scale?), and
 # basis/percentage points, which the reports already word for themselves.
 _UNITS = """
 gram: g gram grams gm gms gramme grammes
@@ -30,7 +30,7 @@ pound: lb lbs
 ounce: oz ounce ounces
 second: s sec secs second seconds
 millisecond: ms millisecond milliseconds
-minute: min mins minute minutes
+minute: mins minute minutes
 hour: h hr hrs hour hours
 day: day days
 week: week weeks
@@ -120,16 +120,21 @@ _WORD = r"[A-Za-zµμ°²³][A-Za-zµμ°²³0-9-]*"
 _NUMBER_RE = re.compile(
     r"(?<![\w.,])(?:[-−(]\s?)?(\d[\d,]*(?:\.\d+)?|\.\d+)(?:[ \t\xa0]*(thousand|million|billion)\b)?", re.IGNORECASE)
 _GAP = r"[ \t\xa0]?"
-_AFTER_RE = re.compile(rf"({_GAP})({_WORD})(?:({_GAP}/{_GAP}|[ \xa0]per[ \xa0])({_WORD}))?(?![\w²³°])")
+_AFTER_RE = re.compile(rf"({_GAP})({_WORD})(?:({_GAP}/{_GAP}|(?: of(?: [a-z]+){{1,2}})?[ \xa0]per[ \xa0])({_WORD}))?(?![\w²³°])")
 # What may not come next: more of a rate, a second number ("5 min 30 s", "8 g per 100 g"), or,
 # after a one-letter unit, a name ("200 W Main Street").
 _MORE_RATE_RE = re.compile(r"\s*[/*×·^]|\s+(?:per|a|an|each|every|daily|weekly|monthly|yearly|annually|hourly)\b", re.IGNORECASE)
 _NEXT_NUMBER_RE = re.compile(r"[ \t\xa0]+\d")
+_LATER_RATE_RE = re.compile(  # "3 hours of work a day", "1,240 kg CO2e/employee"
+    r"[^.,;:\n\r]*?(?:/|\b(?:per|each|every)\b|\b(?:a|an) (?:second|minute|hour|day|week|month|year)\b|\bto the\b)", re.IGNORECASE)
+_NEXT_PART_RE = re.compile(rf"\s*(?:,|\band\b)\s*\d[\d.,]*{_GAP}({_WORD})", re.IGNORECASE)  # "1 year and 6 months"
+_NEXT_WORD_RE = re.compile(r"[ \t\xa0]+([A-Za-zµμ°]+)")
+_YEAR_LABEL_RE = re.compile(r"[:=|\t]\s*$")
 _NEXT_NAME_RE = re.compile(r"[ \t\xa0]+[A-Z]")
 _ENDS_RE = re.compile(r"\s*(?:$|[\n\r.,;:)\]|])")
 # "Weight (g): 200": the bracket belongs to the label right before this number.
 _BRACKET_RE = re.compile(rf"\w[ \t\xa0]+[(\[](?:in )?({_WORD}(?:/{_WORD})?)[)\]][ \t\xa0:=|]*$")
-_NOT_IN_BRACKETS = {"s", "h", "L", "l", "W", "J", "V", "N", "min"}
+_NOT_IN_BRACKETS = {"s", "h", "L", "l", "W", "J", "V", "N"}
 _SCALE = {"thousand": 1e3, "million": 1e6, "billion": 1e9}
 
 
@@ -138,7 +143,7 @@ def _one(word):
 
 
 def _split(text):
-    return re.split(r"\s?/\s?|\s+per\s+", (text or "").strip())
+    return re.split(r"\s?/\s?|(?:\s+of(?:\s+[a-z]+){1,2})?\s+per\s+", (text or "").strip())
 
 
 def canonical(text):
@@ -151,7 +156,7 @@ def canonical(text):
     return top if len(parts) == 1 else f"{top}/{_one(parts[1]) or parts[1].lower()}"
 
 
-def _unit_after(citation, end, number):
+def _unit_after(citation, start, end, number):
     """The unit printed right after the number that ends at ``end``, or "" when there is none
     or when anything about it is in doubt: a bare number is the safe answer."""
     m = _AFTER_RE.match(citation, end)
@@ -160,8 +165,13 @@ def _unit_after(citation, end, number):
     space, word, _per, below = m.groups()
     rest = citation[m.end():]
     ends = bool(_ENDS_RE.match(rest))
-    if _MORE_RATE_RE.match(rest) or _NEXT_NUMBER_RE.match(rest):
+    if _MORE_RATE_RE.match(rest) or _NEXT_NUMBER_RE.match(rest) or _LATER_RATE_RE.match(rest):
         return ""
+    part, following = _NEXT_PART_RE.match(rest), _NEXT_WORD_RE.match(rest)
+    if part and _one(part.group(1)) not in ("", _one(word)):
+        return ""  # half of a longer quantity
+    if following and (following.group(1) == "m" or following.group(1) in _CANONICAL):
+        return ""  # a product of units: "50 ft lbs", "9.8 N m"
     if below and not _one(below) and not ends:
         return ""  # "hours per working day" cut short
     if len(word) == 1 and (not space or _NEXT_NAME_RE.match(rest)):
@@ -170,7 +180,8 @@ def _unit_after(citation, end, number):
         return ""  # "Employees 1,240 Hours worked 5,000": the next label
     if word.lower() in _SINGULAR and number > 1:
         return ""
-    if _one(word) in _TIME and 1900 <= number < 2100 and number == int(number):
+    if (_one(word) in _TIME and 1900 <= number < 2100 and re.search(r"\d{4}\s*$", citation[start:end])
+            and not _YEAR_LABEL_RE.search(citation[:start])):
         return ""  # a calendar year
     return m.group(0).strip()
 
@@ -185,10 +196,10 @@ def unit_in(citation, value):
         number = float(m.group(1).replace(",", "")) * _SCALE.get((m.group(2) or "").lower(), 1)
         if not math.isclose(number, abs(value), rel_tol=1e-9, abs_tol=0.0):
             continue
-        unit = _unit_after(citation, m.end(), number)
+        unit = _unit_after(citation, m.start(), m.end(), number)
         if not unit:
             label = _BRACKET_RE.search(citation[:m.start()])
-            if label and label.group(1) not in _NOT_IN_BRACKETS and not re.match(rf"{_GAP}[(\[]", citation[m.end():]):
+            if label and label.group(1) not in _NOT_IN_BRACKETS and not re.match(r"[ \t\xa0]*[(\[A-Za-z]", citation[m.end():]):
                 unit = label.group(1) if canonical(label.group(1)) else ""
         found.setdefault(canonical(unit), unit)
     return next(iter(found.values())) if len(found) == 1 else ""
@@ -238,6 +249,8 @@ def starts_with_unit(text, segment):
     top, _, below = canonical(shown_unit(segment)).partition("/")
     if not top:
         return False
+    if " of " in shown_unit(segment) and re.match(r"\s+of\b", text):
+        return True
     named, rate = _NAMED_AGAIN_RE.match(text), _BELOW_AGAIN_RE.match(text)
     if named and _one(re.split("-", named.group(1))[0]) == top:
         return True

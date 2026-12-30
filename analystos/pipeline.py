@@ -69,9 +69,8 @@ from analystos.models import model_name
 from analystos.l4.deterministic_report import build_deterministic_report
 from analystos.l2.analyze import analyze_document
 from analystos.l2.answer import answer_growth, answer_lookup, answer_ratio
-from analystos.l2.gaps import clean_gaps
 from analystos.l2.narrate import repair_language_issues, write_narrative
-from analystos.l2.proofread import proofread_report
+from analystos.l2.proofread import clean_gaps, proofread_report
 from analystos.l4.export import (
     render_html,
     render_narrated_section,
@@ -226,7 +225,8 @@ def build_report(
             passed, issues = proofread_report(report, client=llm_client)
             # If the draft is lost, what it found missing is not - but only gap sentences that
             # Gate 2 has read and not objected to may be reused.
-            known_gaps = clean_gaps(report, issues)
+            rejected = []
+            known_gaps = clean_gaps(report, passed, issues, rejected)
             for _ in range(_MAX_GATE2_REPAIR_ROUNDS):
                 if passed:
                     break
@@ -242,7 +242,7 @@ def build_report(
                     )
                 report = repair_language_issues(report, issues, segments, client=llm_client)
                 passed, issues = proofread_report(report, client=llm_client)
-                known_gaps = clean_gaps(report, issues, known_gaps)
+                known_gaps = clean_gaps(report, passed, issues, rejected, known_gaps)
             if not passed:
                 for issue in issues:
                     print(

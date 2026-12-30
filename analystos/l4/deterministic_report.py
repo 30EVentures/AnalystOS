@@ -412,7 +412,9 @@ def _operand_quotes(segments, computed):
 
 _OVER_TIME_RE = re.compile(
     r"\b(?:prior|previous\w*|last|earlier|former|current|now|today|new|old|original|initial|opening|closing|starting|ending|"
-    r"before|after|baseline|year|quarter|month|week|day|ago|to[- ]date|ytd|target|goal|budget\w*|forecast|actual)\b", re.IGNORECASE)
+    r"before|after|baseline|years?|quarters?|months?|weeks?|days?|half|h[12]|fy\w*|period|comparative|comparable|ago|"
+    r"jan(?:uary)?|feb(?:ruary)?|march|april|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|"
+    r"to[- ]date|ytd|target|goal|budget\w*|forecast|actual)\b", re.IGNORECASE)
 
 
 def _two_items(segments, computed):
@@ -438,8 +440,11 @@ def _undated_comparisons(segments):
     change of 20" says nothing there, so the sentence says which is less, from the two
     verified values themselves (Slice 158). A difference of percentages is left out: "10% less
     than" would mean something else than ten points. A growth_percent between two items is told
-    as "more than" when it is positive; a negative one is not told at all (sentence ``None``),
-    because nothing "declined" and its value is printed with a sign."""
+    as "more than" when it is positive. A negative one only says which is less, and nothing
+    (sentence ``None``) if a difference already did: nothing "declined"."""
+    differences = [
+        set(pair) for s in segments if s.get("type") == "computed" and s.get("operation") == "difference"
+        for pair in [_two_items(segments, s)] if pair]
     out = {}
     for j, seg in enumerate(segments):
         operation = seg.get("operation")
@@ -450,8 +455,12 @@ def _undated_comparisons(segments):
             continue
         if operation == "growth_percent":
             less, more = sorted(pair, key=lambda i: segments[i]["value"])
-            told = f"{segments[more]['label'].strip()} was {{{{{more}}}}}, {{{{{j}}}}} more than {segments[less]['label'].strip()} ({{{{{less}}}}})."
-            out.setdefault(more, []).append((told if seg["value"] > 0 else None, j))
+            low, high = segments[less]["label"].strip(), segments[more]["label"].strip()
+            if seg["value"] > 0:
+                out.setdefault(more, []).append((f"{high} was {{{{{more}}}}}, {{{{{j}}}}} more than {low} ({{{{{less}}}}}).", j))
+            else:
+                known = set(pair) in differences or seg["value"] == 0
+                out.setdefault(less, []).append((None if known else f"{low} was {{{{{less}}}}}, less than {high} ({{{{{more}}}}}).", j))
             continue
         if seg.get("format") == "percent" or any(segments[i].get("format") != seg.get("format") for i in pair):
             continue
@@ -658,7 +667,7 @@ def build_deterministic_report(segments, title, known_gaps=None, document_text="
     a chart, or even one benchmarking pair); see specs/slice-52/spec.md's
     "How often does tier 3 actually fire."
 
-    ``known_gaps`` is what is usable of the rejected draft's gap list (``gaps.clean_gaps``);
+    ``known_gaps`` is what is usable of the rejected draft's gap list (``proofread.clean_gaps``);
     ``document_text`` stops the checklist calling a metric undisclosed when the source names
     it (Slice 158).
     """

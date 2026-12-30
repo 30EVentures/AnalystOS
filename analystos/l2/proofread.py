@@ -18,9 +18,11 @@ separate, fully deterministic check in ``analystos.l2.narrate`` - this
 gate judges only what a blind read of the prose itself can judge.
 """
 
+import re
 import sys
 
 from analystos.l2.analyze import _create_message, _resolve_client
+from analystos.l2.gaps import covered, gap_sentences, sentences, states_gap
 from analystos.l4.headings import GAPS_HEADING, OUTLOOK_HEADING
 from analystos.models import model_name
 
@@ -234,3 +236,49 @@ def proofread_report(report, client=None):
     else:
         print("[analystos.l2.proofread] Gate 2 passed", file=sys.stderr)
     return ok, issues
+
+
+def _plain(text):
+    return " ".join(re.findall(r"[a-z0-9{}]+", (text or "").lower()))
+
+
+def clean_gaps(report, passed, issues, rejected, earlier=()):
+    """The gaps of ``report`` that this gate has read and not objected to, as items for the
+    backup report, which nothing proofreads again (Slice 158).
+
+    ``rejected`` holds every place objected to so far, and whether it was in the gap list, and
+    is added to here: once rejected, a
+    text stays rejected. ``earlier`` is the result of the round before. A rejected gap that the
+    body also states, in a sentence nobody objected to, is replaced by that sentence. When a
+    complaint cannot be placed in the report, no draft text is known to be fine, so none is used.
+    """
+    listed = [_plain(g.get("text")) for g in report.get("disclosure_gaps") or []]
+    whole, unplaced = _plain(_report_text(report)), not passed and not issues
+    for issue in issues:
+        parts = [_plain(p) for p in re.split(r"\.\.\.|…", str(issue.get("location") or ""))]
+        parts = [p for p in parts if p]
+        if not parts or not all(p in whole for p in parts):
+            unplaced = True
+        rejected.extend((p, any(p in g for g in listed)) for p in parts)
+    if unplaced:
+        return []
+
+    def fine(text, in_body=False):
+        """No complaint is about ``text``. For a sentence of the body, a longer
+        complaint counts unless it was about an entry of the gap list."""
+        text = _plain(text)
+        return bool(text) and not any(p in text or (text in p and not (in_body and in_list)) for p, in_list in rejected)
+
+    body = list(report.get("executive_summary") or [])
+    body += [p for s in report.get("sections") or [] for p in s.get("paragraphs") or []]
+    said = [s for p in body for s in sentences(p.get("text")) if fine(s, True) and states_gap(s, weak=False)]
+    out = [g for g in earlier if fine(g["text"], g.get("in_body"))]
+    for gap in report.get("disclosure_gaps") or []:
+        text = (gap.get("text") or "").strip()
+        parts = gap_sentences(text)
+        moved = bool(parts) and not fine(text)
+        if moved:
+            text = next((s for s in said if all(covered(g, [s]) for g in parts)), "")
+        if parts and text and all(text != g["text"] for g in out):
+            out.append({"text": text, "in_body": moved})
+    return out

@@ -184,9 +184,9 @@ class RepairMayDeleteOnlyARepeatTest(unittest.TestCase):
         self.assertTrue(out["sections"][0]["paragraphs"][0]["text"].startswith("The gap of"))
 
     def test_an_optional_block_that_repeats_can_go(self):
-        rep = report(executive_insight="{{1}} against {{0}} is a real gap.", outlook=[{"text": "{{1}} against {{0}}."}],
+        rep = report(executive_insight="{{1}} against {{0}} is the gap.", outlook=[{"text": "{{1}} against {{0}}."}],
                      outlook_interpretation="Pump South moves {{1}}.")
-        for location, key in (("is a real gap", "executive_insight"), ("{{1}} against {{0}}.", "outlook"),
+        for location, key in (("is the gap", "executive_insight"), ("{{1}} against {{0}}.", "outlook"),
                               ("Pump South moves {{1}}.", "outlook_interpretation")):
             rep, _ = repair(rep, location, "")
             self.assertIsNone(rep[key])
@@ -210,6 +210,22 @@ class RepairMayDeleteOnlyARepeatTest(unittest.TestCase):
                 rep["sections"][0]["paragraphs"].append({"text": new})
                 before = copy.deepcopy(rep)
                 self.assertEqual(repair(rep, new, "")[0], before)
+
+    def test_a_near_match_that_says_something_else_is_not_a_repeat(self):
+        for new, near in (("Pump South may leak at high pressure.", "Pump North does not leak at high pressure."),
+                          ("Pump South may leak at high pressure.", "Pump South does not leak at high pressure."),
+                          ("Pump South moves {{1}} but fails.", "Pump South moves {{1}}.")):
+            with self.subTest(new=new, near=near):
+                rep = report()
+                rep["sections"][0]["paragraphs"] += [{"text": new}, {"text": near}]
+                before = copy.deepcopy(rep)
+                self.assertEqual(repair(rep, new, "")[0], before)
+
+    def test_a_rewrite_cannot_move_the_gap_to_another_item(self):
+        rep = report()
+        rep["sections"][0]["paragraphs"].pop()
+        before = copy.deepcopy(rep)
+        self.assertEqual(repair(rep, rep["disclosure_gaps"][0]["text"], "No noise level is given for Pump North.")[0], before)
 
     def test_a_gap_mentioned_only_as_the_contrast_is_not_covered(self):
         rep = report()
@@ -266,14 +282,17 @@ class BackupReportGapsTest(unittest.TestCase):
         for fact in ("No data breach was reported.", "The contract does not include delivery.",
                      "The company reported no losses.", "Neither supplier missed a deadline.",
                      "The plant is not covered by the new rule.", "The report states that no dividend was paid.",
-                     "The company gives no refunds."):
+                     "The company gives no refunds.", "The statement shows no long-term debt.",
+                     "The filing contains no material weaknesses.", "The report shows no change in headcount.",
+                     "The label lists no allergens.", "The pump had no breakdown in service.",
+                     "The source does not include one-off costs in adjusted profit."):
             with self.subTest(fact=fact):
                 self.assertEqual(self.gaps(PUMPS[:4] + [prose(fact)]), [])
 
     def test_common_ways_to_state_a_gap_are_recognised(self):
         for gap in ("Pump South's noise level is not stated.", "The source does not give a price for either pump.",
                     "Pump South lists no noise level, so the pumps cannot be compared on it.",
-                    "No breakdown of flow rate is provided.", "The document contains no price."):
+                    "No breakdown of flow rate is provided.", "The document contains no data on price.", "The document gives no price."):
             with self.subTest(gap=gap):
                 self.assertEqual(self.gaps(PUMPS[:4] + [prose(gap)]), [gap])
 
@@ -307,7 +326,9 @@ class UnitsComeFromTheQuoteTest(unittest.TestCase):
             ("Flow rate: 40 L/min", 40, "40 L/min"), ("Length: 12.5cm", 12.5, "12.5 cm"),
             ("Output 3.2 million tonnes in 2025", 3_200_000, "3,200,000 tonnes"),
             ("Weight (g) 200", 200, "200 g"), ("Weight (kg): 5", 5, "5 kg"), ("Battery life: 8 Hours", 8, "8 Hours"),
-            ("40 hours per week", 40, "40 hours per week"), ("Dose 0.0000001 g", 0.0000001, "0.0000001 g"),
+            ("40 hours per week", 40, "40 hours per week"), ("Plant B: 2,000 hours", 2000, "2,000 hours"),
+            ("Plant B: 2000 hours", 2000, "2,000 hours"), ("from 5 kg and 10 kg", 5, "5 kg"),
+            ("It burns 140 litres of diesel per crossing", 140, "140 litres of diesel per crossing"), ("Dose 0.0000001 g", 0.0000001, "0.0000001 g"),
             ("Dose 1.1234567 g", 1.1234567, "1.1234567 g"), ("Stored at -20 °C", -20, "-20 °C"), ("Runway of 18 months", 18, "18 months"),
             ("8 hours, 200 g", 200, "200 g"),
         ):
@@ -329,7 +350,12 @@ class UnitsComeFromTheQuoteTest(unittest.TestCase):
                                 # a rate that cannot be shown whole
                                 ("Fuel use A: 5.8 L/100 km", 5.8), ("8 g per 100 g", 8), ("8 hours a day", 8),
                                 ("8 hours each week", 8), ("8 hours daily", 8), ("8 hours per working day", 8),
-                                ("8 hours 30 minutes", 8), ("Rise of 5 degrees Celsius", 5)):
+                                ("8 hours 30 minutes", 8), ("Rise of 5 degrees Celsius", 5),
+                                # half of a longer quantity
+                                ("Term A: 1 year and 6 months", 1), ("2 hours, 30 minutes", 2), ("5 lb, 8 oz", 5),
+                                ("5 kW h", 5), ("50 ft lbs", 50), ("9.8 N m", 9.8), ("5 kg m-2", 5),
+                                ("3 hours of hard manual work per week", 3), ("1,240 kg CO2e/employee", 1240),
+                                ("3 hours of work a day", 3), ("Order quantity: 200 min.", 200), ("Weight (kg): 200 units", 200)):
             with self.subTest(citation=citation):
                 self.assertNotRegex(self.shown(citation, value), "[A-Za-z]")
 
@@ -370,6 +396,11 @@ class UnitsComeFromTheQuoteTest(unittest.TestCase):
         self.assertNotIn("8 mW", html)
         self.assertNotIn("less than", html)
 
+    def test_a_chart_uses_the_spelling_that_fits_every_bar(self):
+        segments = [quote("Term A", 1, "Term A: 1 year"), quote("Term B", 2, "Term B: 2 years")]
+        html = plain(render_rich_report(build_deterministic_report(segments, "T"), segments, "h"))
+        self.assertNotRegex(html, r"2 year\b")
+
     def test_the_plain_fallback_does_not_double_the_unit(self):
         segments = [quote("a", 200, "Weight: 200 g", sentence="A weighs {value} grams."),
                     quote("b", 180, "Weight: 180 g", sentence="B weighs {value} in total.")]
@@ -404,11 +435,19 @@ class UndatedComparisonTest(unittest.TestCase):
         self.assertEqual({k["delta_fact"] for k in rep["kpis"]}, {-1})
 
     def test_one_thing_over_time_still_grows(self):
-        for before, now in (("Prior-year revenue", "Revenue"), ("Users before launch", "Users after launch")):
+        for before, now in (("Prior-year revenue", "Revenue"), ("Users before launch", "Users after launch"),
+                            ("November sales", "December sales"), ("H1 revenue", "H2 revenue"),
+                            ("First-half revenue", "Second-half revenue"), ("Comparative revenue", "Revenue"),
+                            ("Comparative nine months", "Nine months")):
             pairs = [(f"{before}: 10", 10), (f"{now}: 12", 12)]
             segments = [quote(before, 10, pairs[0][0]), quote(now, 12, pairs[1][0]),
                         computed("Growth", "growth_percent", 20, pairs, "percent")]
             self.assertIn("which grew {{2}}", build_deterministic_report(segments, "T")["executive_summary"][0]["text"])
+
+    def test_a_negative_percentage_alone_still_says_which_is_less(self):
+        segments = PUMPS[:2] + [computed("Gap", "growth_percent", -20, FLOW, "percent")]
+        self.assertEqual(build_deterministic_report(segments, "T")["executive_summary"][0]["text"],
+                         "Pump South flow rate was {{1}}, less than Pump North flow rate ({{0}}).")
 
     def test_a_chart_with_a_computed_bar_does_not_call_it_a_quote(self):
         html = render_rich_report(build_deterministic_report(PUMPS, "T"), PUMPS, "h")
@@ -471,7 +510,8 @@ def draft(rep):
 
 class WholePipelineTest(unittest.TestCase):
     LINES = ["Pump North", "Flow rate: 40 L/min", "Noise: 61 dB", "Pump South", "Flow rate: 32 L/min"]
-    FAIL = {"passed": False, "issues": [{"location": "nowhere in the report", "problem": "always unhappy"}]}
+    FAIL = {"passed": False, "issues": [{"location": "Pump North runs at {{0}}", "problem": "always unhappy"}]}
+    SAME = {"text": "Pump North runs at {{0}} and makes {{3}}."}
 
     def run_it(self, replies, lines=None):
         with tempfile.TemporaryDirectory() as tmp:
@@ -507,7 +547,7 @@ class WholePipelineTest(unittest.TestCase):
 
     def test_the_backup_report_keeps_the_gap_and_the_units(self):
         html, pdf_text, trace = self.run_it(
-            [{"segments": [raw(s) for s in PUMPS]}, draft(report()), self.FAIL, self.FAIL, self.FAIL])
+            [{"segments": [raw(s) for s in PUMPS]}, draft(report()), self.FAIL, self.SAME, self.FAIL, self.SAME, self.FAIL])
         self.assertEqual(trace["tier"], "deterministic")
         self.check(html, pdf_text)
         self.assertRegex(html, r"32 L/min\s*, 8 L/min\s+less than Pump North flow rate \(40 L/min")
@@ -516,7 +556,7 @@ class WholePipelineTest(unittest.TestCase):
 
     def test_the_backup_uses_a_gap_only_the_draft_found(self):
         html, _, _ = self.run_it(
-            [{"segments": [raw(s) for s in PUMPS[:4]]}, draft(report()), self.FAIL, self.FAIL, self.FAIL])
+            [{"segments": [raw(s) for s in PUMPS[:4]]}, draft(report()), self.FAIL, self.SAME, self.FAIL, self.SAME, self.FAIL])
         self.assertIn("No noise level is given for Pump South", html)
 
 
@@ -531,11 +571,37 @@ class WholePipelineTest(unittest.TestCase):
         self.assertNotIn("TODO", html + pdf_text)
         self.check(html, pdf_text)
 
+    def test_a_rejected_gap_is_recognised_however_it_is_quoted(self):
+        bad = "No warranty are disclosed disclosed for either pump [TODO]."
+        rep = report()
+        rep["disclosure_gaps"].append({"text": bad})
+        said = [[{"location": loc, "problem": "broken"}] for loc in (
+            bad[:30] + "...", f'"{bad}"', bad.upper(), "", "a place that is not in the report")] + [[]]
+        for issues in said:
+            with self.subTest(issues=issues):
+                fail = {"passed": False, "issues": issues}
+                html, pdf_text, trace = self.run_it(
+                    [{"segments": [raw(s) for s in PUMPS]}, draft(rep)] + [fail, {"text": bad}, fail, {"text": bad}, fail]
+                    if issues and issues[0]["location"] and "place" not in issues[0]["location"] else
+                    [{"segments": [raw(s) for s in PUMPS]}, draft(rep), fail, fail, fail])
+                self.assertEqual(trace["tier"], "deterministic")
+                self.assertNotIn("TODO", html + pdf_text)
+                self.assertRegex(html, "(?i)no noise level")
+
+    def test_a_gap_rejected_once_stays_rejected(self):
+        bad = "No warranty are disclosed disclosed for either pump [TODO]."
+        rep = report()
+        rep["disclosure_gaps"].append({"text": bad})
+        first = {"passed": False, "issues": [{"location": bad, "problem": "broken"}]}
+        html, _, _ = self.run_it([{"segments": [raw(s) for s in PUMPS]}, draft(rep), first, {"text": bad},
+                                  self.FAIL, self.SAME, self.FAIL])
+        self.assertNotIn("TODO", html)
+
     def test_a_gap_rejected_as_a_repeat_still_reaches_the_backup(self):
         rep = report()
         fail = {"passed": False, "issues": [{"location": rep["disclosure_gaps"][0]["text"], "problem": "repeat"}]}
         html, _, trace = self.run_it([
-            {"segments": [raw(s) for s in PUMPS[:4]]}, draft(rep), fail, {"text": ""}, self.FAIL, self.FAIL])
+            {"segments": [raw(s) for s in PUMPS[:4]]}, draft(rep), fail, {"text": ""}, self.FAIL, self.SAME, self.FAIL])
         self.assertEqual(trace["tier"], "deterministic")
         self.assertIn("No noise level is given for Pump South.", html)
 

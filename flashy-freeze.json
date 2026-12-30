@@ -241,6 +241,13 @@
     "file changed: docs/mesh-identity.md",
     "file changed: site/docs/mesh-identity.md"
    ]
+  },
+  {
+   "date": "2026-12-30",
+   "reason": "Slice 157 follow-up (owner-approved 2026-12-30): the seal verifier applies a document's declared scale (\"in millions\") to amounts only; percentages, per-share figures and counts keep their printed size, matching the analyzer. No other fenced file changes; docs/seal.md rule 10 is unchanged and still true.",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py"
+   ]
   }
  ],
  "files": {
@@ -271,7 +278,7 @@
   "analystos/api_v1/audit.py": "2fdccaca6360d550a727bd59bc92e7f24eada853abaaf30acc0a5a665fc9ac75",
   "analystos/l4/seal.py": "2f3a9b951a1d006f0aefbc5ad75f8b6322ac69a787e2016f97881184014b3250",
   "analystos/l4/seal_schema.py": "a817693c37951186f39298d948ce777eb00a6b2df6cfc2918d840e1894c393b1",
-  "analystos/l4/seal_verify.py": "4f3baff004de0d124d6d19877c9f7e89512dd633eeecb71d0ed2f5918396ce82",
+  "analystos/l4/seal_verify.py": "2cfee72ae8f8945b1efcd829fcdd7c09b43c4f49aadb31764e1543233b32dd0d",
   "analystos/l4/acceptance.py": "44d047c9dcdf4b1166b66a81ec83997e1ea35e7501dd837dc0685facb22b8cd3",
   "tools/build_flashyos_handshake.py": "f7a3867c99dad7da050643824cfe089a9d3c3ef0c296700a09ad0e4b8cf9d8a1",
   "tools/build_conformance_corpus.py": "eebf6659b48b666a8bc5bf1e34ccb8a711ac5cc447f6e753ed5968e046f578f0",
@@ -405,6 +412,10 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "aa662c09e309fb86698ca548a521336a66fbf282597e69012a284db267126412",
+    "24a9a601fad61fe4ec7aa9cf11d5373dd2e37ae19c40bdef5c7193a9848201b0",
+    "129c8fcc89e0bd1e17b82391d9773fe208e191e7f82d1b17cf7903cac3135650",
+    "b3b1254c54207acbc3f0cd8102f4ce9fd0b7e9557ec1413f05c3fd100959f964",
     "e850913d0307136220eebe40e37585cb131b890f5bce993409a8ffd3dc1cd23d",
     "c3c57a69809b891d0249bba76fd49ad3fe3d2a2f392692ac702878cbbd04bff9",
     "a2195dbac999e2743ccc2a1b446c3fd45cc7aa26877e01b4e9c495e6ae8b3ebb",
@@ -481,6 +492,10 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "3f15ade541ec5d4f92c96e135014200ac95a23bda17a29595378c7ff9aabdef2",
+    "20af634a6742f3744a7410ef8cd048d72716f5feadb7505f52a467640071509b",
+    "bdd630312020b376ff9a94e2087ecc132e02987697f44dc15ae958f98db2d258",
+    "07c20befe2fd36f6c8cf4f430b46b4758d3c754ab24ab11a28c6cd41b82d0f2c",
     "0efda834bfee27cc4646a183824bfa59ebc2e1bdfeeded92e04faef511909972",
     "35a60eb4886ca999a365c66b5294555c093e0d9d5eee5a2c9454bb4b9ab54366",
     "31777740ac7289dfc2b382afecbba129336d43855ac40d988fa4df8ac694c1d2",

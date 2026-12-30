@@ -42,6 +42,7 @@ from reportlab.graphics.shapes import Circle, Drawing, Line, Rect, String
 from analystos.l4 import house
 from analystos.l4.basis import basis_text
 from analystos.l4.charts import columns, line_range, needs_rows
+from analystos.l4.headings import GAPS_HEADING, OUTLOOK_HEADING, QUESTIONS_HEADING, WATCH_HEADING
 from analystos.l4.report_data import all_figures, changes, cited_figures, figure_row, method, prepared, timeline
 from analystos.l4.export import _BOLD_RE, display_value, format_shown
 from analystos.l4.rich_export import (
@@ -54,6 +55,7 @@ from analystos.l4.rich_export import (
     _as_text,
     _detect_chart_type,
     _resolve_chart,
+    chart_format,
     chart_light,
     chart_note,
     delta_text,
@@ -373,7 +375,7 @@ def _chart_flowable(chart, segments, currency_unit):
     if chart_type == "waterfall":
         if len(values) < 3 or abs(values[0] + sum(values[1:-1]) - values[-1]) > 0.01 * max(abs(values[-1]), 1.0):
             return None
-    drawing = renderer(labels, values, chart.get("format", "number"), currency_unit, chart_light(chart, segments))
+    drawing = renderer(labels, values, chart_format(chart, segments), currency_unit, chart_light(chart, segments))
     if drawing.height > 7 * inch:
         return None  # taller than a page once captioned: the section's table shows its figures instead
     return drawing, chart_note(chart, segments, chart_type, values)
@@ -568,14 +570,14 @@ def render_rich_pdf(report, segments, source_hash, currency_unit="actual", issue
         block = paras(outlook_paragraphs or [])
         if interp:
             block.append(Paragraph("<b>Interpretation.</b> " + markup(interp), _STYLES["outlook_interp"]))
-        story += opened("Outlook: interpretation, not verified fact", [_boxed_block(block, _INTERP_BG), Spacer(1, 10)])
+        story += opened(OUTLOOK_HEADING, [_boxed_block(block, _INTERP_BG), Spacer(1, 10)])
 
     watch = report.get("what_to_watch") or []
     if watch:
-        story += opened("What to watch", [_table([[markup(w["item"]), markup(w["why"])] for w in watch], ["Sign", "What it would show"], (1, 1.3))])
+        story += opened(WATCH_HEADING, [_table([[markup(w["item"]), markup(w["why"])] for w in watch], ["Sign", "What it would show"], (1, 1.3))])
 
-    for title_, items in (("Questions for management", report.get("questions") or []),
-                          ("What the source does not disclose", report.get("disclosure_gaps") or [])):
+    for title_, items in ((QUESTIONS_HEADING, report.get("questions") or []),
+                          (GAPS_HEADING, report.get("disclosure_gaps") or [])):
         if items:
             story += opened(title_, [Paragraph(markup(q["text"]), _STYLES["bullet"], bulletText="•") for q in items] + [Spacer(1, 6)])
 

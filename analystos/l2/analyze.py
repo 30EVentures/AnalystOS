@@ -291,6 +291,15 @@ ignore them:
   or any non-empty part that isn't, drops the whole event; a milestone \
   whose date or detail isn't a real substring is dropped on its own.
 
+When the document sets items, sites, products, people or periods side by \
+side, or the title asks for a comparison, check each measure for every one of \
+them. If a measure is given for one and not for another, or the title asks \
+about something the document does not state, say so in a "prose" segment that \
+names the measure and the item it is missing for ("The document gives no \
+<measure> for <item>, so the two cannot be compared on it."). Never rank items \
+on a measure that only one of them states, and never carry one item's figure \
+over to another.
+
 When the document describes a dated event, capture it as an "event" \
 segment (not a plain "quote"), so the report can narrate it as a \
 timeline. If you cannot find a real number to support a claim, leave the \

@@ -3852,3 +3852,70 @@ The outlook comment had to cite two figures, the writer was not told, and a fail
 more calls and the full report. It is now left out alone, like the takeaways and questions, and the
 prompt states the rule. The safety property is unchanged: a comment that fails is never printed.
 `executive_insight` keeps its gate, because the report's central judgment is worth a repair.
+
+## 2026-12-30 — Slice 158: the final report keeps what is missing, and its units
+
+A partner's two-label test failed end to end although every fact was verified and the first
+draft was right. Four faults, all after verification, none specific to that document.
+
+- **The proofreader is shown the page's headings.** It read the gap list as a stray
+  repetition because the heading the reader sees was left out of its text. The headings live
+  in one file now (`analystos/l4/headings.py`), used by the HTML, the PDF and the
+  proofreader. It is also told that the gap list restates gaps on purpose.
+- **A repair may delete a line, but only a proven repeat.** An empty repair used to be
+  ignored, so the same line was rejected until the whole report was dropped. It is now
+  refused if it would empty a required part, remove the only statement of a gap or the only
+  citation of a fact, or if it says anything no other sentence does. The gap test is word
+  matching (`analystos/l2/gaps.py`) and errs one way: when it cannot show the gap is stated
+  elsewhere, the line stays, at worst costing a fallback to the backup report. Whether a
+  line may go is worked out before asking, so the repairer is offered a deletion only where
+  one would be accepted and is told to reword otherwise; offering it always meant an empty
+  answer that fixed nothing.
+- **The repairer sees the rest of the report.** Two of three fresh runs lost a good draft
+  because it reworded one line without seeing the others, and its new wording repeated the
+  line above. It now gets the surrounding text, marked as data, and is told that one
+  repeated sentence may be cut from a paragraph that has to stay. Each repair request is
+  longer by about one report; no check changed.
+- **The backup report carries the gaps already found**, from the analysis's prose and then
+  from the rejected draft. The draft's gap list is model-written text in a report that was
+  otherwise built by code, so an entry is used only if Gate 2 read it and never objected to
+  it; a complaint that cannot be placed in the text rules them all out. Prose is held to a
+  stricter pattern than the one that protects a line from deletion: "No data breach was
+  reported" is something the source says, not something it leaves out. The fixed finance
+  checklist runs only when a verified figure is a financial-statement one (by name, not by a
+  dollar sign), and it now reads the document's own text, so it cannot call a metric
+  undisclosed that the document states.
+- **Units are read from the citation when shown, not stored** (`analystos/l4/units.py`).
+  Storing them would have changed the sealed fact record and its verifiers for something the
+  citation already proves. Shown verbatim, and only when the word is on a fixed list of
+  units, because the word after a number is usually not one ("1,240 at year end"). An
+  unlisted unit is left off rather than guessed. So is one that is in any doubt: before a
+  second number, a name, a line break or the rest of a rate, or in a bracket that is not on
+  this number's own label. Symbols keep their case (5 mW is not 5 MW). A bare number is a
+  blemish; a wrong unit under a "verified" mark is a false statement. An independent review
+  of the first version found several of those, which is why the rule is this strict.
+- **"Less than", checked.** The rule that a "difference" has no trustworthy sign stands. The
+  exception is a sentence that cites both operands: which one is less is then a checked
+  fact, so the writer may say it. A reversed one is refused in the usual phrasings, with or
+  without the difference cited; it is pattern matching, so an unusual phrasing can still get
+  through. Losses and other negative values are not ranked, nor is "faster"/"slower".
+- **One item does not "decline" into another.** The backup report read every percentage as a
+  change over time ("Label B weight was 180 g, which declined (10.0%)"). Between two items
+  a positive one is told as "more than" and a negative one
+  as "less than" without the percentage. The table "What changed" (Slice 157) leaves such a pair out for the same reason, and its headline tile says "difference", not "change".
+  Two items need positive evidence: labels that differ by a name, and no sign of a date or a
+  stage. The first version asked the reverse and took real changes ("4Q24" to "4Q25") out of
+  ordinary finance reports; a second independent review caught it. In doubt it is a change.
+- **That review found seven more defects, all fixed with a test that failed first:** the next
+  label read as a unit ("48 Miles: 12,400"), "3 bar areas" as pressure, a gap that a verified
+  figure disproves, a finding listed as a gap ("discloses no material weaknesses"), a finance
+  chart lost because one quote left out the unit, an opposite claim deleted as a repeat, and
+  reversed comparisons in other phrasings. A recheck found that some of those fixes went too far
+  (a table row lost its unit, true finance sentences were refused, a gap that says more than a
+  figure was dropped); each is narrowed, again with a test first. A capital on a label's first
+  word is no longer taken for a name.
+- **Known and left alone** (they change the verifier, so they need their own decision):
+  "200g" with no space is read as 20; "200 mm" and "5 m" are read as millions; a difference
+  between two different units (kg minus hours) is accepted, and shown with no unit.
+- **Not proven: the live model.** The runs were replays with stand-in models and no API
+  call.

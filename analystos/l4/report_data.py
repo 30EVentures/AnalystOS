@@ -10,6 +10,8 @@ import re
 
 from analystos.l4.basis import basis_text
 from analystos.l4.export import display_value, format_shown
+from analystos.l4.two_items import two_items
+from analystos.l4.units import operand_units
 
 _PLACEHOLDER_RE = re.compile(r"\{\{(\d+)\}\}")
 
@@ -116,7 +118,11 @@ def prepared(segments):
                     shared = s.get("format")
                 units = [u or shared for u in units]
             units = [u or "number" for u in units]
+            measured = operand_units(s)
+            units = [f"number {m}" if u == "number" and m else u for u, m in zip(units, measured)]
             s["operand_formats"], s["total_format"] = units[:len(operands)], units[-1]
+            if operation == "growth_percent" and two_items(segments, s):
+                s["between_items"] = True
         out.append(s)
     return out
 
@@ -137,6 +143,8 @@ def changes(segments, currency_unit="actual"):
     is left out: its sign says which number was listed first, not which came later."""
     out = []
     for i, segment in enumerate(segments):
+        if segment.get("between_items"):
+            continue  # two sites or two products: nothing moved "from" one "to" the other
         if segment.get("operation") != "growth_percent" or len(segment.get("operands") or []) != 2 or not is_figure(segment):
             continue
         ends = growth_ends(segment)

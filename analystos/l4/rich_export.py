@@ -56,6 +56,8 @@ from analystos.l4.export import (
     format_number,
     format_shown,
 )
+from analystos.l4.headings import GAPS_HEADING, OUTLOOK_HEADING, QUESTIONS_HEADING, WATCH_HEADING
+from analystos.l4.units import shown_format, unit_key
 
 _PLACEHOLDER_RE = re.compile(r"\{\{(\d+)\}\}")
 # Plain-text sentinels emitted by _substitute (before html.escape) and
@@ -322,7 +324,7 @@ def _arithmetic(segment, currency_unit):
     """
     op = segment.get("operation")
     ops = segment.get("operands") or []
-    fmt = segment.get("format") or "number"
+    fmt = shown_format(segment) or "number"
     result_val = segment.get("value", 0)
     total = segment.get("total")
     specs = segment.get("operand_formats") or [None] * len(ops)
@@ -388,7 +390,8 @@ def delta_text(segment, currency_unit):
         return NOT_MEANINGFUL
     if segment.get("operation") == "growth_percent":
         value = segment.get("value") or 0
-        return f"{'+' if value > 0 else ''}{shown} change"
+        word = "difference" if segment.get("between_items") else "change"
+        return f"{'+' if value > 0 else ''}{shown} {word}"
     if segment.get("operation") == "percent_of_total":
         return f"{shown} of total"
     return shown
@@ -546,6 +549,14 @@ def chart_points(chart, segments):
         yield (point.get("label") or display_value(segment)), segment
 
 
+def chart_format(chart, segments):
+    """The format for a chart's printed values, with the points' unit when they share one."""
+    points = [segment for _label, segment in chart_points(chart, segments)]
+    if points and unit_key(points[0]) and len({unit_key(p) for p in points}) == 1:
+        return max(map(shown_format, points), key=len)  # "years" fits one year and two
+    return chart.get("format", "number")
+
+
 def chart_basis_note(chart, segments):
     """"Basis: Adj. NI: non-GAAP; FY27 guide: guidance" - only points that
     have a basis; "" when none do."""
@@ -579,7 +590,7 @@ def _chart_html(chart, segments, currency_unit, number=1):
             values[0] + sum(values[1:-1]) - values[-1]
         ) > 0.01 * max(abs(values[-1]), 1.0):
             return ""
-    svg = renderer(chart.get("title", ""), labels, values, chart.get("format", "number"), currency_unit,
+    svg = renderer(chart.get("title", ""), labels, values, chart_format(chart, segments), currency_unit,
                    light=chart_light(chart, segments))
     note = chart_note(chart, segments, chart_type, values)
     note_html = f'<p class="note">{html.escape(note)}</p>' if note else ""
@@ -703,21 +714,21 @@ def render_rich_report(report, segments, source_hash, currency_unit="actual", is
                 f'{inline(interp)}</p>'
             )
         outlook_html = (
-            '<div class="outlook"><h2>Outlook: interpretation, not verified fact</h2>'
+            f'<div class="outlook"><h2>{OUTLOOK_HEADING}</h2>'
             f"{body}</div>"
         )
 
     watch = report.get("what_to_watch") or []
-    watch_html = ("<section><h2>What to watch</h2>" + _table_html(
+    watch_html = (f"<section><h2>{WATCH_HEADING}</h2>" + _table_html(
         ["Sign", "What it would show"], [[inline(w["item"]), inline(w["why"])] for w in watch]) + "</section>") if watch else ""
     questions = report.get("questions") or []
-    questions_html = ('<section><h2>Questions for management</h2><ul class="gaps">' + "".join(
+    questions_html = (f'<section><h2>{QUESTIONS_HEADING}</h2><ul class="gaps">' + "".join(
         f'<li>{inline(q["text"])}</li>' for q in questions) + "</ul></section>") if questions else ""
 
     gaps = report.get("disclosure_gaps") or []
     gaps_html = ""
     if gaps:
-        gaps_html = '<section><h2>What the source does not disclose</h2><ul class="gaps">' + "".join(
+        gaps_html = f'<section><h2>{GAPS_HEADING}</h2><ul class="gaps">' + "".join(
             f'<li>{inline(g["text"])}</li>'
             for g in gaps
         ) + "</ul></section>"

@@ -38,7 +38,10 @@ offending sentence is dropped (logged) rather than shown.
 import re
 import sys
 
-from analystos.l2.narrate import _consecutive_count_problem, _direction_problem
+from analystos.l2.gaps import contradicted, covered, gap_sentences, reported_gaps
+from analystos.l2.narrate import _comparison_problem, _consecutive_count_problem, _direction_problem
+from analystos.l4.two_items import period_token, two_items
+from analystos.l4.units import unit_key
 
 _MAX_KPIS = 5
 _MAX_BENCHMARK_SENTENCES = 6
@@ -53,40 +56,27 @@ _MAX_BAR_FALLBACK_POINTS = 6
 # deterministic replacement, a keyword check, not an open-ended judgment
 # about what's missing).
 _DISCLOSURE_GAP_CHECKLIST = (
-    ("earnings per share", "Earnings per share"),
-    ("cash flow from operations", "Cash flow from operations"),
-    ("free cash flow", "Free cash flow"),
-    ("effective tax rate", "Effective tax rate"),
-    ("gross margin", "Gross margin"),
+    (r"earnings per share|\beps\b", "Earnings per share"),
+    (r"cash flows? from operati|operating cash flow|operating activities", "Cash flow from operations"),
+    (r"free cash flow", "Free cash flow"),
+    (r"effective tax rate", "Effective tax rate"),
+    (r"gross margin", "Gross margin"),
 )
+# The checklist only makes sense for a document that reports a company's results. Shown by the
+# name of a verified figure, not by a dollar sign: a price list has those too (Slice 158).
+_FINANCIAL_RE = re.compile(
+    r"\b(?:revenues?|(?:net|total) sales|net (?:income|profit|loss|earnings)|profit (?:before|after) tax|"
+    r"(?:operating|pre-?tax|gross) (?:income|profit|loss|margin)|operating (?:expenses|costs)|"
+    r"(?<!staff )(?<!employee )(?<!labor )(?<!labour )(?<!inventory )(?<!stock )turnover|"
+    r"ebitda?|(?<!hourly )(?<!weekly )(?<!average )earnings|eps|cash flows?|net interest income|total assets|shareholders['’]? equity)\b", re.IGNORECASE)
 
-_PERIOD_TOKEN_RE = re.compile(
-    # The combined "Q3 FY2026" form MUST come before the bare quarter and
-    # bare FY alternatives - found live 2026-09-12: a real document
-    # labelled quarters "Q2 FY2027" (quarter + "FY" + year, a common
-    # real-world fiscal-quarter convention this hadn't accounted for).
-    # With the bare alternatives tried first, this token search only
-    # ever matched the trailing "FY2027" part, silently losing the
-    # quarter number - which broke metric grouping (every quarter of
-    # "Revenue" looked like a different, undeduplicated metric),
-    # chronological ordering (_period_sort_key had no quarter to sort
-    # by), and time-series/trend detection (no group of 3+ ever formed)
-    # all at once.
-    r"(Q[1-4]\s*'?\s*FY\s*'?\s*\d{2,4}"
-    r"|Q[1-4]\s*'?\s*\d{2,4}"
-    r"|FY\s*'?\s*\d{2,4}"
-    r"|(?:H[12]|1H|2H)\s*'?\s*\d{2,4}"
-    r"|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s*'?\s*\d{2,4}"
-    r"|\b\d{4}\b)",
-    re.IGNORECASE,
-)
 # Optional "FY" between the quarter and the year - "Q3 2026" and
 # "Q3 FY2026" both parse to the same (year, quarter) sort key.
 _QUARTER_RE = re.compile(r"^Q([1-4])\s*'?\s*(?:FY\s*'?\s*)?(\d{2,4})$", re.IGNORECASE)
 _FY_RE = re.compile(r"^FY\s*'?\s*(\d{2,4})$", re.IGNORECASE)
 _YEAR_RE = re.compile(r"^(\d{4})$")
 # Half-years ("H1 2025", "2H 2025") and months ("Mar 2025", "September '25") are period tokens
-# too (see _PERIOD_TOKEN_RE); without a sort key they all tied at (0, 0) and kept document order.
+# too (see two_items._PERIOD_TOKEN_RE); without a sort key they all tied at (0, 0) and kept document order.
 _HALF_RE = re.compile(r"^(?:H([12])|([12])H)\s*'?\s*(\d{2,4})$", re.IGNORECASE)
 # A month token needs a real month name (not a word that merely starts with one: "margin", "Market")
 # and a four-digit year or an apostrophe'd two-digit one. A bare two-digit number after a month is
@@ -128,16 +118,6 @@ def _period_sort_key(token):
     return (0, 0)
 
 
-def _period_token(*texts):
-    for text in texts:
-        if not text:
-            continue
-        m = _PERIOD_TOKEN_RE.search(text)
-        if m:
-            return m.group(1).strip()
-    return None
-
-
 def _citation_text(segment):
     citation = segment.get("citation")
     if isinstance(citation, list):
@@ -149,7 +129,7 @@ def _current_quote_index(segments, computed_segment):
     """Which of a computed segment's own cited quotes is the *current*
     (most recent) value, as opposed to a comparison baseline -
     determined from each candidate quote's own period token
-    (``_period_token``/``_period_sort_key``), never from citation
+    (``period_token``/``_period_sort_key``), never from citation
     *position*. Found live 2026-09-12 against a real document: a naive
     "operand order tells you which is current" rule (growth_percent
     last, difference/remainder first) is not actually trustworthy -
@@ -177,7 +157,7 @@ def _current_quote_index(segments, computed_segment):
     if not candidates:
         return None
     tokened = [
-        (idx, _period_token(segments[idx].get("label"), _citation_text(segments[idx])))
+        (idx, period_token(segments[idx].get("label"), _citation_text(segments[idx])))
         for idx in candidates
     ]
     with_tokens = [(idx, token) for idx, token in tokened if token]
@@ -190,7 +170,7 @@ def _metric_key(segment):
     """A period-stripped, normalized label - so "Q3 2026 Revenue" and "Q2
     2026 Revenue" group under the same key ("revenue")."""
     label = (segment.get("label") or "").strip()
-    token = _period_token(label)
+    token = period_token(label)
     if token:
         label = label.replace(token, "")
     return re.sub(r"\s+", " ", label).strip(" :-,").lower()
@@ -227,7 +207,7 @@ def _select_kpis(segments):
             continue
         key = _metric_key(seg) or f"__unkeyed_{i}"
         order.setdefault(key, i)
-        token = _period_token(seg.get("label"), _citation_text(seg))
+        token = period_token(seg.get("label"), _citation_text(seg))
         sort_key = _period_sort_key(token) if token else (0, 0)
         current = best_by_key.get(key)
         if current is None or sort_key > current[0]:
@@ -237,11 +217,12 @@ def _select_kpis(segments):
     # by recency across *different* metrics
     chosen = sorted(best_by_key.items(), key=lambda item: order[item[0]])
 
+    between_items = {j for found in _undated_comparisons(segments).values() for _text, j in found}
     kpis = []
     for _key, (_sort_key, _first_seen, i) in chosen:
         delta_fact = -1
         for j, other in enumerate(segments):
-            if other.get("type") != "computed" or other.get("operation") != "growth_percent":
+            if other.get("type") != "computed" or other.get("operation") != "growth_percent" or j in between_items:
                 continue
             if _current_quote_index(segments, other) == i:
                 delta_fact = j
@@ -311,7 +292,7 @@ def _select_time_series(segments):
             continue
         if seg.get("value") is None:
             continue
-        token = _period_token(seg.get("label"), _citation_text(seg))
+        token = period_token(seg.get("label"), _citation_text(seg))
         if not token:
             continue
         key = _metric_key(seg)
@@ -330,12 +311,13 @@ def _select_time_series(segments):
 
 
 def _select_bar_fallback(segments):
-    """A plain comparison of same-format numeric facts - never mixing,
-    say, a dollar figure with a percentage on one bar chart, which would
-    be visually meaningless. The largest same-format group, capped."""
+    """A plain comparison of same-format, same-unit numeric facts - never
+    mixing, say, a dollar figure with a percentage, or grams with hours, on
+    one bar chart, which would be visually meaningless. The largest such
+    group, capped."""
     by_format = {}
     for i in _numeric_segments(segments):
-        by_format.setdefault(segments[i].get("format"), []).append(i)
+        by_format.setdefault((segments[i].get("format"), unit_key(segments[i])), []).append(i)
     candidates = [indices for indices in by_format.values() if len(indices) >= 2]
     if not candidates:
         return None
@@ -381,6 +363,48 @@ def _select_chart(segments):
     }
 
 
+def _undated_comparisons(segments):
+    """``{subject index: [(sentence, computed index), ...]}`` for each verified difference
+    between two figures with no period on either: two things, not one thing over time. "A
+    change of 20" says nothing there, so the sentence says which is less, from the two
+    verified values themselves (Slice 158). A difference of percentages is left out: "10% less
+    than" would mean something else than ten points. A growth_percent between two items is told
+    as "more than" when it is positive. A negative one only says which is less, and nothing
+    (sentence ``None``) if a difference already did: nothing "declined"."""
+    differences = [
+        set(pair) for s in segments if s.get("type") == "computed" and s.get("operation") == "difference"
+        for pair in [two_items(segments, s)] if pair]
+    out = {}
+    for j, seg in enumerate(segments):
+        operation = seg.get("operation")
+        if seg.get("type") != "computed" or operation not in ("difference", "growth_percent"):
+            continue
+        pair = two_items(segments, seg)
+        if pair is None:
+            continue
+        if operation == "growth_percent":
+            less, more = sorted(pair, key=lambda i: segments[i]["value"])
+            low, high = segments[less]["label"].strip(), segments[more]["label"].strip()
+            if seg["value"] > 0:
+                out.setdefault(more, []).append((f"{high} was {{{{{more}}}}}, {{{{{j}}}}} more than {low} ({{{{{less}}}}}).", j))
+            else:
+                known = set(pair) in differences or seg["value"] == 0
+                out.setdefault(less, []).append((None if known else f"{low} was {{{{{less}}}}}, less than {high} ({{{{{more}}}}}).", j))
+            continue
+        if seg.get("format") == "percent" or any(segments[i].get("format") != seg.get("format") for i in pair):
+            continue
+        less, more = sorted(pair, key=lambda i: segments[i]["value"])
+        subject, other = segments[less]["label"].strip(), segments[more]["label"].strip()
+        if segments[less]["value"] == segments[more]["value"]:
+            text = f"{subject} was {{{{{less}}}}}, the same as {other} ({{{{{more}}}}})."
+        elif seg["value"] > 0:
+            text = f"{subject} was {{{{{less}}}}}, {{{{{j}}}}} less than {other} ({{{{{more}}}}})."
+        else:
+            text = f"{subject} was {{{{{less}}}}}, less than {other} ({{{{{more}}}}}), a difference of {{{{{j}}}}}."
+        out.setdefault(less, []).append((text, j))
+    return out
+
+
 def _benchmark_sentences(segments):
     """"{label} was {{i}}, which grew/declined {{comparison}}[, and
     {{comparison2}}]." - stacks up to 2 comparisons per quote, matching
@@ -393,6 +417,8 @@ def _benchmark_sentences(segments):
     exists to catch.
     """
     sentences = []
+    undated = _undated_comparisons(segments)
+    told = {j for found in undated.values() for _text, j in found}
     for i, seg in enumerate(segments):
         if seg.get("type") != "quote" or seg.get("horizon") != "reported":
             continue
@@ -400,6 +426,11 @@ def _benchmark_sentences(segments):
             continue
         if _citation_text(seg) is None:
             continue
+        for text, _j in undated.get(i, ()):
+            if text and _comparison_problem(text, segments) is None and len(sentences) < _MAX_BENCHMARK_SENTENCES:
+                sentences.append({"text": text})
+        if len(sentences) == _MAX_BENCHMARK_SENTENCES:
+            break
         # only a computed fact's own *current* value gets attached here -
         # never its comparison baseline (see _current_quote_index) - which
         # is what stopped "Q2 revenue was $455.0M, which grew 9.5%" (the
@@ -407,7 +438,7 @@ def _benchmark_sentences(segments):
         # is also cited by that computed fact).
         comparisons = [
             j for j, other in enumerate(segments)
-            if other.get("type") == "computed"
+            if other.get("type") == "computed" and j not in told
             and other.get("operation") in ("growth_percent", "difference", "remainder")
             and _current_quote_index(segments, other) == i
         ]
@@ -458,7 +489,7 @@ def _trend_sentences(segments):
     consistent_down = all(d < 0 for d in diffs)
 
     label = (segments[indices[-1]].get("label") or "The metric").strip()
-    token = _period_token(label)
+    token = period_token(label)
     if token:
         label = label.replace(token, "").strip(" :-,") or "The metric"
     first_index, last_index = indices[0], indices[-1]
@@ -515,41 +546,59 @@ def _relationship_sentences(segments):
     return [{"text": text}]
 
 
-def _disclosure_gap_sentences(segments):
-    """A fixed checklist of commonly-expected metrics, keyword-matched
-    against every segment's label/text/citation - anything not mentioned
-    anywhere becomes one plain "X is not disclosed" sentence, capped at
-    _MAX_DISCLOSURE_GAPS. See the module docstring's "Correction" note -
-    this is new logic, not a reuse of the model-written version."""
-    haystack_parts = []
-    for seg in segments:
-        for key in ("label", "text"):
-            value = seg.get(key)
-            if value:
-                haystack_parts.append(value.lower())
-        citation = seg.get("citation")
-        if isinstance(citation, list):
-            haystack_parts.extend(c.lower() for c in citation if c)
-        elif citation:
-            haystack_parts.append(citation.lower())
-    haystack = "\n".join(haystack_parts)
+def _found_gaps(segments, known_gaps):
+    """The gaps this run already found, each once: the sentences of the analysis's prose that
+    say the source leaves something out, then the draft's gaps that the proofreader read and
+    did not reject (``known_gaps``). A gap that a verified figure contradicts is left out."""
+    candidates = [g for seg in segments if seg.get("type") == "prose" for g in reported_gaps(seg["text"])]
+    candidates += [(g.get("text") or "").strip() for g in known_gaps or []]
+    found = []
+    for gap in candidates:
+        if gap and gap not in found and not contradicted(gap, segments):
+            if not (gap_sentences(gap) and all(covered(g, found) for g in gap_sentences(gap))):
+                found.append(gap)
+    return found
 
-    sentences = []
-    for keyword, display_name in _DISCLOSURE_GAP_CHECKLIST:
-        if keyword not in haystack:
-            sentences.append({"text": f"{display_name} is not disclosed in this document."})
-        if len(sentences) == _MAX_DISCLOSURE_GAPS:
-            break
+
+def _disclosure_gap_sentences(segments, known_gaps=None, document_text=""):
+    """What the source leaves out: first every gap the run already found (``_found_gaps``),
+    then, for a document that reports financial results, the fixed checklist of commonly
+    expected metrics - each one not mentioned in any segment or in the document's own text
+    becomes one plain "X is not disclosed" sentence, up to _MAX_DISCLOSURE_GAPS in all. A
+    found gap is never cut to make room.
+
+    Before Slice 158 the checklist was the whole answer, for any document: a comparison of
+    two products was told it lacked earnings per share, and the real gap was dropped."""
+    found = _found_gaps(segments, known_gaps)
+    named, haystack_parts = [], [document_text or "", *found]
+    for seg in segments:
+        citation = seg.get("citation")
+        texts = [seg.get("label"), seg.get("text"), *(citation if isinstance(citation, list) else [citation])]
+        haystack_parts.extend(t for t in texts if t)
+        if seg.get("value") is not None:
+            named.extend(t for t in texts if t)
+    sentences = [{"text": g} for g in found]
+    if _FINANCIAL_RE.search("\n".join(named)):
+        haystack = re.sub(r"\s+", " ", " ".join(haystack_parts))
+        for pattern, display_name in _DISCLOSURE_GAP_CHECKLIST:
+            if len(sentences) >= _MAX_DISCLOSURE_GAPS:
+                break
+            if not re.search(pattern, haystack, re.IGNORECASE):
+                sentences.append({"text": f"{display_name} is not disclosed in this document."})
     return sentences
 
 
-def build_deterministic_report(segments, title):
+def build_deterministic_report(segments, title, known_gaps=None, document_text=""):
     """The deterministic tier's entry point. Returns a report dict in the
     exact shape ``render_rich_report``/``render_rich_pdf`` already
     render, or ``None`` if fewer than 2 numeric facts exist anywhere in
     ``segments`` - the genuine tier-3 trigger (too few facts for a KPI,
     a chart, or even one benchmarking pair); see specs/slice-52/spec.md's
     "How often does tier 3 actually fire."
+
+    ``known_gaps`` is what is usable of the rejected draft's gap list (``proofread.clean_gaps``);
+    ``document_text`` stops the checklist calling a metric undisclosed when the source names
+    it (Slice 158).
     """
     numeric = _numeric_segments(segments)
     if len(numeric) < 2:
@@ -585,7 +634,7 @@ def build_deterministic_report(segments, title):
             "paragraphs": section_paragraphs,
             "chart": chart,
         }],
-        "disclosure_gaps": _disclosure_gap_sentences(segments),
+        "disclosure_gaps": _disclosure_gap_sentences(segments, known_gaps, document_text),
         "outlook": None,
         "outlook_interpretation": None,
     }

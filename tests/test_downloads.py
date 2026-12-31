@@ -42,7 +42,7 @@ class HostedPageDownloadsTest(unittest.TestCase):
 
     def test_a_narrated_run_returns_a_real_pdf_and_a_verifying_seal(self):
         with patch("analystos.l2.analyze.anthropic.Anthropic", return_value=narrated_client()):
-            body = self.post({"file": (io.BytesIO(b"period,revenue\nFY2024,4200000\n"), "data.csv")}).get_json()
+            body = self.post({"file": (io.BytesIO(b"period,revenue (USD)\nFY2024,4200000\n"), "data.csv")}).get_json()
         self.assertIn("Revenue was $4.2M.", body["section"])  # unchanged fields
         self.assertIn("<!doctype html>", body["html"].lower())
         self.assertTrue(base64.b64decode(body["pdf_base64"]).startswith(b"%PDF"))
@@ -56,13 +56,13 @@ class HostedPageDownloadsTest(unittest.TestCase):
         priv, pub = generate_key()
         with patch.dict(os.environ, {"ANALYSTOS_SEAL_KEY": priv}), \
                 patch("analystos.l2.analyze.anthropic.Anthropic", return_value=narrated_client()):
-            body = self.post({"file": (io.BytesIO(b"period,revenue\nFY2024,4200000\n"), "data.csv")}).get_json()
+            body = self.post({"file": (io.BytesIO(b"period,revenue (USD)\nFY2024,4200000\n"), "data.csv")}).get_json()
         self.assertTrue(verify_bundle(body["seal"], public_key=pub)["authentic"])
 
     def test_a_malformed_seal_key_does_not_lose_the_report(self):
         with patch.dict(os.environ, {"ANALYSTOS_SEAL_KEY": "garbage"}), \
                 patch("analystos.l2.analyze.anthropic.Anthropic", return_value=narrated_client()):
-            resp = self.post({"file": (io.BytesIO(b"period,revenue\nFY2024,4200000\n"), "data.csv")})
+            resp = self.post({"file": (io.BytesIO(b"period,revenue (USD)\nFY2024,4200000\n"), "data.csv")})
         body = resp.get_json()
         self.assertEqual(resp.status_code, 200)
         self.assertNotIn("seal", body)
@@ -79,7 +79,7 @@ class HostedPageDownloadsTest(unittest.TestCase):
     def test_nothing_is_written_to_the_server(self):
         before = set(Path(tempfile.gettempdir()).glob("analystos-*"))
         with patch("analystos.l2.analyze.anthropic.Anthropic", return_value=narrated_client()):
-            self.post({"file": (io.BytesIO(b"period,revenue\nFY2024,4200000\n"), "data.csv")})
+            self.post({"file": (io.BytesIO(b"period,revenue (USD)\nFY2024,4200000\n"), "data.csv")})
         self.assertEqual(set(Path(tempfile.gettempdir()).glob("analystos-*")) - before, set())
 
 

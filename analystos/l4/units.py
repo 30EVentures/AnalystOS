@@ -113,6 +113,10 @@ for _line in _UNITS.strip().splitlines():
 _WORDS = {spelling: name for spelling, name in _CANONICAL.items() if len(spelling) > 3 and spelling.islower()}
 # "30 year", "2025 second": before a noun, or as an ordinal, the singular is rarely the unit of
 # the number, so it needs a value of one.
+# Rates have no plural or article to be careful of; ``measure`` finds them.
+_RATES = {"bps": "basis-point", "bp": "basis-point", "basis points": "basis-point", "basis point": "basis-point",
+          "percentage points": "percentage-point", "percentage point": "percentage-point", "x": "multiple", "times": "multiple",
+          "points": "point", "cents": "cent", "pence": "penny"}
 _SINGULAR = {w for w in _CANONICAL if w.islower() and w.isalpha() and (len(w) > 3 or w == "day")
              and (w + "s" in _CANONICAL or w + "es" in _CANONICAL)} | {"foot"}
 _TIME = {"second", "millisecond", "minute", "hour", "day", "week", "month", "year"}
@@ -155,6 +159,8 @@ def _split(text):
 def canonical(text):
     """A comparable name for a unit's text ("hrs" and "hours" match), or "" if it is not one.
     A rate needs a recognised unit on top only: "8 g/serving", "40 L/min"."""
+    if (text or "").strip().lower() in _RATES:
+        return _RATES[text.strip().lower()]
     parts = _split(text)
     top = _one(parts[0])
     if not top or len(parts) > 2:
@@ -231,6 +237,9 @@ def operand_units(segment):
 
 def shown_unit(segment):
     """The unit to show after a verified segment's value, or ""."""
+    if segment.get("shown_as"):  # settled against the whole document (``analystos.l4.measure``)
+        kind, _, unit = segment["shown_as"].partition(" ")
+        return unit if kind == "number" else ""
     if segment.get("format") != "number" or segment.get("value") is None:
         return ""
     if segment.get("type") == "quote":
@@ -244,12 +253,31 @@ def shown_unit(segment):
 
 def shown_format(segment):
     """``segment``'s format for ``format_number``, with its unit: "number g"."""
+    if segment.get("shown_as"):
+        return segment["shown_as"]
     unit = shown_unit(segment)
     return f"number {unit}" if unit else segment.get("format")
 
 
 def unit_key(segment):
-    return canonical(shown_unit(segment))
+    """What two figures must share to stand on one axis, beyond their format; "" if nothing."""
+    if str(segment.get("shown_as") or "").startswith("money"):
+        return segment["shown_as"]
+    return canonical(shown_unit(segment)) or shown_unit(segment)
+
+
+_RATE_AGAIN_RE = re.compile(r"[\s(\-\u2013]*(basis[\s-]points?|bps?|percentage[\s-]points?|points?|pts|pp|times|x|cents?|pence)\b", re.IGNORECASE)
+
+
+def repeats_rate(text, segment):
+    """True if ``text``, what follows a figure, names its rate again: "points" after "1.8 percentage points"."""
+    named = _RATE_AGAIN_RE.match(text)
+    if canonical(shown_unit(segment)) not in set(_RATES.values()) or not named:
+        return False
+    word = re.sub(r"[\s-]+", " ", named.group(1).lower())
+    said = {"pts": "point", "pp": "percentage-point", "cent": "cent", "point": "point"}.get(word) or canonical(word)
+    own = canonical(shown_unit(segment))
+    return said == own or (said == "point" and own in ("percentage-point", "basis-point"))
 
 
 _NAMED_AGAIN_RE = re.compile(rf"[\s(\[\-–]*({_WORD})")

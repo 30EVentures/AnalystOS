@@ -171,3 +171,4 @@ spec folder must appear below, and every slice without one must be marked.
 | 157 | institutional output | [spec](slice-157/spec.md) |
 | 158 | the final report keeps what is missing, and its units | [spec](slice-158/spec.md) |
 | 159 | a number with its unit attached is read whole | [spec](slice-159/spec.md) |
+| 160 | every number and unit is read, and shown, as the document prints it | [spec](slice-160/spec.md) |

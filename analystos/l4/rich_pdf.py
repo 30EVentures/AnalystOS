@@ -44,7 +44,7 @@ from analystos.l4.basis import basis_text
 from analystos.l4.charts import columns, line_range, needs_rows
 from analystos.l4.headings import GAPS_HEADING, OUTLOOK_HEADING, QUESTIONS_HEADING, WATCH_HEADING
 from analystos.l4.report_data import all_figures, changes, cited_figures, figure_row, method, prepared, timeline
-from analystos.l4.export import _BOLD_RE, display_value, format_shown
+from analystos.l4.export import _BOLD_RE, display_value, format_shown, value_in
 from analystos.l4.rich_export import (
     NOTE_RE,
     NOT_MEANINGFUL,
@@ -172,7 +172,7 @@ def _substitute_pdf(text, segments, source_hash, currency_unit, footnote_number,
             footnote_number[index] = len(footnotes) + 1
             footnotes.append(note_text(segment, currency_unit))
         n = footnote_number[index]
-        rendered = plain(segment["what"] if segment.get("type") == "event" else display_value(segment, currency_unit))
+        rendered = plain(segment["what"] if segment.get("type") == "event" else value_in(match.string[match.end():], segment, currency_unit))
         horizon = segment.get("horizon", "reported")
         h_tag = f" [{horizon.upper()}]" if horizon in _FORWARD_HORIZONS else ""
         g_tag = " [NON-GAAP]" if segment.get("gaap_status") == "non_gaap" else ""

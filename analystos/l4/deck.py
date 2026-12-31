@@ -36,7 +36,8 @@ from pptx.util import Emu, Inches, Pt
 from analystos.catalog import load_catalog
 from analystos.l3.engagement import validate_engagement
 from analystos.l4 import house
-from analystos.l4.export import round_half_up
+from analystos.l4.export import printed_decimals, round_half_up
+from analystos.l4.units import canonical, unit_in
 from analystos.packs import work as work_products
 from analystos.packs.consulting import check_deck_spec, client_text_of
 
@@ -93,13 +94,40 @@ def _nonzero(text, value):
     return text if value > 0 or text.startswith("-") else "-" + text
 
 
-def format_value(figure):
+_QUOTED_UNIT_RE = re.compile(r"[\d.](?:\s?(?:thousand|million|billion|trillion|bn|mn|mm|[kKmMbB])\b)?\s?(bps?|basis points?|times)\b(?!\s+(?:a|per|each|every)\b)", re.IGNORECASE)
+
+
+def quoted_unit(figure, figures=None):
+    """The unit a client's own words print beside a plain figure ("25 bps", "180 g"), or "". A sum,
+    difference or average of ``figures`` that all have one unit has it too."""
+    if figures and figure.get("basis") == "computed" and figure.get("unit") in ("count", "other") \
+            and figure.get("operation") in ("sum", "difference", "remainder", "average"):
+        units = [quoted_unit(figures[i], figures) if i in figures else "" for i in figure.get("inputs") or []]
+        if units and all(units) and len({canonical(u) for u in units}) == 1:
+            return max(units, key=len)
+    if figure.get("unit") not in ("count", "other") or figure.get("basis") != "client":
+        return ""
+    quote = str(figure.get("quote") or "")
+    found = _QUOTED_UNIT_RE.search(quote)
+    return found.group(1) if found else unit_in(quote, figure["value"])
+
+
+def format_value(figure, figures=None):
     """The one way a figure's value is written anywhere in a deck: sentences, tiles,
     chart labels and the sources slides all use it."""
-    return _nonzero(_format_value(figure), figure["value"])
+    unit = quoted_unit(figure, figures)
+    # Basis points cannot be written after a tag, so the value carries them. Any other printed
+    # unit is named by the sentence ("[F4] days") and added only where a figure stands alone.
+    return _nonzero(_format_value(figure), figure["value"]) + (f" {unit}" if canonical(unit) == "basis-point" else "")
 
 
-def exact_value(figure):
+def standing_value(figure, figures=None):
+    """``format_value`` for a figure with no sentence around it: a tile, a table cell, a chart label."""
+    shown, unit = format_value(figure, figures), quoted_unit(figure, figures)
+    return shown if not unit or shown.endswith(unit) else f"{shown} {unit}"
+
+
+def exact_value(figure, figures=None):
     """The value as stored, to four decimal places, so a reader can redo every calculation
     on the sources slides by hand; written with the same unit marks as ``format_value``."""
     value, unit = figure["value"], figure["unit"]
@@ -113,12 +141,13 @@ def exact_value(figure):
         return f"{sign}${text}"
     if unit == "ratio":
         return f"{sign}{text}x"
-    return f"{sign}{text}" + (" months" if unit == "months" else "")
+    printed = quoted_unit(figure, figures)
+    return f"{sign}{text}" + (" months" if unit == "months" else f" {printed}" if printed else "")
 
 
-def value_cell(figure):
+def value_cell(figure, figures=None):
     """The sources-slide value: as shown in the deck, plus the exact value when they differ."""
-    shown, exact = format_value(figure), exact_value(figure)
+    shown, exact = standing_value(figure, figures), exact_value(figure, figures)
     def number(text):
         return float(re.sub(r"[^0-9.]", "", text) or "nan")
     if number(exact) == number(shown):  # "$2.50" and "$2.5" are the same value
@@ -129,6 +158,14 @@ def value_cell(figure):
 def _format_value(figure):
     value, unit = figure["value"], figure["unit"]
     small = abs(value) < 1 and value != 0
+    if figure.get("basis") == "client" and not float(value).is_integer() and unit != "ratio":
+        # The client's own figure keeps the decimals they gave: 5.125% is not "5.1%", nor 12.5 "13".
+        places = printed_decimals(value)
+        text = round_half_up(abs(value), max(2, places) if unit == "usd" else places)
+        sign = "-" if value < 0 else ""
+        if unit == "usd":
+            return f"{sign}${text}"
+        return f"{sign}{text}" + {"percent": "%", "points": " pts", "months": " months"}.get(unit, "")
     if unit in ("percent", "points"):
         text = _trim(round_half_up(value, 2)) if small else _trim(round_half_up(value, 1))
         return f"{text}%" if unit == "percent" else f"{text} {'pt' if text.lstrip('-') == '1' else 'pts'}"
@@ -175,7 +212,7 @@ def _rich(paragraph, text, size, color=INK, bold=False, font=None):
         before = text[pos:m.start()]
         if before:
             _run(paragraph, before, size, color, bold, font)
-        _run(paragraph, format_value(figures[m.group(1)]), size, color, bold, font)
+        _run(paragraph, format_value(figures[m.group(1)], figures), size, color, bold, font)
         ref = _run(paragraph, f"\u00a0{m.group(1)}", max(size - 2, 9), FAINT if color != WHITE else RULE)
         ref._r.get_or_add_rPr().set("baseline", "30000")
         pos = m.end()
@@ -187,7 +224,7 @@ def _rich(paragraph, text, size, color=INK, bold=False, font=None):
 def _printed(text):
     """``text`` as it will be drawn, for measuring."""
     figures = _FIGURES.get()
-    return _TAG_RE.sub(lambda m: f"{format_value(figures[m.group(1)])} {m.group(1)}" if m.group(1) in figures
+    return _TAG_RE.sub(lambda m: f"{format_value(figures[m.group(1)], figures)} {m.group(1)}" if m.group(1) in figures
                        else m.group(0), text)
 
 
@@ -321,7 +358,7 @@ def _stat_tiles(slide, spec, figure_ids, left, top, width, height, limit=3, stac
         note = house.assumption_note(fig, figures)
         _line(slide, x, y, tile_w, ASSUMED if note else ACCENT, 1.5)
         _, frame = _textbox(slide, x, y + Inches(0.06), tile_w, tile_h - Inches(0.12))
-        _run(frame.paragraphs[0], format_value(fig), 30 if tile_h >= Inches(1.4) else 24, MUTED if note else ACCENT, bold=True)
+        _run(frame.paragraphs[0], standing_value(fig, figures), 30 if tile_h >= Inches(1.4) else 24, MUTED if note else ACCENT, bold=True)
         p = frame.add_paragraph()
         _run(p, fig["label"], 12 if len(fig["label"]) <= 60 else 10, INK)
         p = frame.add_paragraph()
@@ -477,7 +514,7 @@ def _chart(slide, spec, chart, left, top, width, height):
         label = point.data_label
         label.position = XL_LABEL_POSITION.OUTSIDE_END
         label.text_frame.text = ""
-        _run(label.text_frame.paragraphs[0], format_value(fig), 14, INK, bold=True)
+        _run(label.text_frame.paragraphs[0], standing_value(fig, figures), 14, INK, bold=True)
     return graphic
 
 
@@ -842,7 +879,7 @@ def _source_text(figure):
     if figure["basis"] == "computed":
         return f"Calculated: {formula(figure['operation'], figure['inputs'])}"
     figures = _FIGURES.get()
-    rationale = _TAG_RE.sub(lambda m: f"{format_value(figures[m.group(1)])} ({m.group(1)})"
+    rationale = _TAG_RE.sub(lambda m: f"{format_value(figures[m.group(1)], figures)} ({m.group(1)})"
                             if m.group(1) in figures else m.group(0), figure["rationale"])
     return f"Assumption: {rationale}"
 
@@ -854,7 +891,7 @@ def _sources_slides(prs, spec, s, number, total):
     for k, chunk in enumerate(chunks):
         title = s["title"] if len(chunks) == 1 else f"{s['title']} ({k + 1} of {len(chunks)})"
         slide = _frame(prs, spec, title, [], number + k, total)
-        rows = [[f["id"], f["label"], value_cell(f), house.BASIS[f["basis"]], _source_text(f)] for f in chunk]
+        rows = [[f["id"], f["label"], value_cell(f, {x["id"]: x for x in figures}), house.BASIS[f["basis"]], _source_text(f)] for f in chunk]
         _table(slide, rows, [0.6, 3.2, 1.6, 1.2, 5.6], BODY_TOP + Inches(0.05), ["Ref", "Figure", "Value", "Basis", "Where it comes from"], 13, right=(2,))
         slides.append(slide)
     return slides

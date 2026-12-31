@@ -439,8 +439,15 @@ def quote_number_is_whole(quote, client_text):
         lead = before.rstrip()[-1:]
         if lead and unicodedata.category(lead) == "Sc" and ct.kind != "usd":
             continue  # "€12.2 million": the currency is not part of the number read
+        if ct.kind != "usd" and (_FOREIGN_BEFORE_RE.search(before) or _FOREIGN_AFTER_RE.match(after)):
+            continue  # "NOK 200 million", "200 million euros": the same, written in letters
         return True
     return False
+
+
+_CODE = "EUR|GBP|CAD|AUD|CHF|JPY|INR|SEK|NOK|DKK|CNY|RMB|HKD|SGD|NZD|BRL|MXN|ZAR|KRW|PLN|AED|SAR"
+_FOREIGN_BEFORE_RE = re.compile(rf"\b(?:{_CODE})\s*[(\-\u2212]?\s*$")
+_FOREIGN_AFTER_RE = re.compile(rf"\s*(?:(?:{_CODE})\b|(?i:euros?|pounds? sterling|sterling|yen|rupees?|kroner|kronor|francs?)\b)")
 
 
 def _strip_tags(text):

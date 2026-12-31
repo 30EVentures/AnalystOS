@@ -703,7 +703,7 @@ def _consecutive_count_problem(text, segments):
 
 
 _REDUNDANT_UNIT_RE = re.compile(
-    r"\{\{(\d+)\}\}\s*(million|billion|thousand|percent)\b", re.IGNORECASE
+    r"\{\{(\d+)\}\}\s*(million|billion|trillion|thousand|percent|dollars?|euros?|bn|mn)\b", re.IGNORECASE
 )
 
 
@@ -727,6 +727,9 @@ def _redundant_unit_problem(text, segments=()):
     value doesn't carry on its own; see the "Directional words" rule in
     _SYSTEM_PROMPT.)
     """
+    match = re.search(r"[$\u20ac\u00a3\u00a5]\s*\{\{(\d+)\}\}|\{\{(\d+)\}\}\s*%", text)
+    if match:
+        return f"fact {match.group(1) or match.group(2)} has a currency or percent sign beside it - its rendered value already includes its own unit"
     match = _REDUNDANT_UNIT_RE.search(text)
     if match:
         return (

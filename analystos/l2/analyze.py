@@ -78,7 +78,8 @@ from threading import Lock
 import anthropic
 
 from analystos.l2.prompt_safety import sanitize_title
-from analystos.l4.seal_verify import document_classes, parse_numbers as _parse_numbers, supported_values  # noqa: F401
+from analystos.l4 import measure
+from analystos.l4.seal_verify import detect_scale as _detect_scale, document_classes, parse_numbers as _parse_numbers, supported_values  # noqa: F401
 from analystos.models import model_name
 
 # A dense filing (four tables, dozens of figures) makes the model want to
@@ -502,28 +503,7 @@ def _really_in_document(exact_text, match_document):
     return bool(stripped) and stripped != key and _found_as_whole(stripped, match_document)
 
 
-_SCALE_DECLARATION_RE = re.compile(
-    r"\bin\s+(thousands|millions|billions)\b"
-    r"|\b(thousands|millions|billions)\s+of\s+(?:u\.?\s?s\.?\s+)?dollars\b",
-    re.IGNORECASE,
-)
-_DECLARED_SCALE = {"thousands": 1_000, "millions": 1_000_000, "billions": 1_000_000_000}
-_SCALE_NAME = {1_000: "thousands", 1_000_000: "millions", 1_000_000_000: "billions"}
-
-
-def _detect_scale(document_text):
-    """Financial tables state their unit once ("In millions of U.S.
-    dollars") and then print "1,842.0" to mean 1,842,000,000. Return that
-    multiplier - 1 when the document declares none (a plain memo, or prose
-    that spells every figure out). When several are declared, the largest
-    wins: the primary statements carry the biggest unit, an exception like
-    "share data in thousands" is the minority.
-    """
-    found = {
-        _DECLARED_SCALE[(m.group(1) or m.group(2)).lower()]
-        for m in _SCALE_DECLARATION_RE.finditer(document_text)
-    }
-    return max(found) if found else 1
+_SCALE_NAME = {1_000: "thousands", 100_000: "lakhs", 1_000_000: "millions", 10_000_000: "crores", 1_000_000_000: "billions", 10 ** 12: "trillions"}
 
 
 def _value_matches_text(value, exact_text, doc_scale=1, classes=None):
@@ -641,12 +621,19 @@ def _gaap_status(seg):
     return g if g in _GAAP_STATUSES else "n/a"
 
 
-def _number_format(seg):
-    """The schema also allows "text", which no formatter can print a number as."""
-    return "number" if seg.get("format") == "text" else seg.get("format", "number")
+def _own_words(sentence, label, citations):
+    """The model's sentence for a figure, without a unit it wrote beside it. One that states another
+    number the citations do not print is replaced: nothing else checks this text."""
+    sentence = measure.clean_template(sentence)
+    printed = {d.replace(",", "") for c in citations for d in re.findall(r"\d[\d,]*(?:\.\d+)?", c)}
+    stated = re.findall(r"\d[\d,]*(?:\.\d+)?", _CALENDAR_RE.sub("", sentence))
+    if all(n.rstrip(",").replace(",", "") in printed for n in stated):
+        return sentence
+    label = str(label or "").strip()
+    return f"{label if label and not _DIGIT_RE.search(_CALENDAR_RE.sub('', label)) else 'The document gives'}: {{value}}."
 
 
-def _verify_quote(seg, match_document, doc_scale, classes=None):
+def _verify_quote(seg, match_document, doc_scale, classes=None, source=None):
     exact_text = seg.get("exact_text", "")
     if not _really_in_document(exact_text, match_document):
         return None, f"quote exact_text not found in document: {exact_text!r}"
@@ -665,16 +652,19 @@ def _verify_quote(seg, match_document, doc_scale, classes=None):
     sentence = seg.get("sentence", "")
     if len(_PLACEHOLDER_RE.findall(sentence)) != 1:
         return None, f"quote sentence needs exactly one {{value}} placeholder: {sentence!r}"
+    unit = measure.printed_unit(exact_text, canonical, seg.get("format"), source or measure.Source(exact_text))
     return {
         "type": "quote", "horizon": _horizon(seg), "gaap_status": _gaap_status(seg),
         "display": seg.get("display", "inline"),
-        "label": seg.get("label"), "sentence": sentence,
-        "value": canonical, "format": _number_format(seg),
+        "label": seg.get("label"), "sentence": _own_words(sentence, seg.get("label"), [exact_text]),
+        "value": canonical, "format": measure.stored_format(unit),
         "citation": exact_text,
+        # The unit the document prints, for every renderer (Slice 160); never the model's.
+        "shown_as": measure.shown_as(unit),
     }, None
 
 
-def _verify_computed(seg, match_document, doc_scale, classes=None):
+def _verify_computed(seg, match_document, doc_scale, classes=None, source=None):
     operation = seg.get("operation")
     operands = seg.get("operands") or []
     sentence = seg.get("sentence", "")
@@ -740,13 +730,22 @@ def _verify_computed(seg, match_document, doc_scale, classes=None):
     citations = [op.get("exact_text", "") for op in operands]
     if operation == "percent_of_total":
         citations.append(seg["total_exact_text"])
+    all_values = values + ([total_canonical] if total_canonical is not None else [])
+    claimed_unit = seg.get("format") if operation in ("sum", "difference", "remainder", "average") else None
+    units = [measure.printed_unit(c, v, claimed_unit, source or measure.Source("\n".join(citations)))
+             for c, v in zip(citations, all_values)]
+    unit = measure.result_unit(operation, units)
+    if unit is None:
+        return None, f"{operation} of figures in different units: {units!r}"
     return {
         "type": "computed", "horizon": _horizon(seg), "gaap_status": _gaap_status(seg),
         "operation": operation,
         "display": seg.get("display", "inline"),
-        "label": seg.get("label"), "sentence": sentence,
-        "value": recomputed, "format": _number_format(seg),
+        "label": seg.get("label"), "sentence": _own_words(sentence, seg.get("label"), citations),
+        "value": recomputed, "format": measure.stored_format(unit),
         "citation": citations,
+        "shown_as": measure.shown_as(unit),
+        "inputs_shown_as": [measure.shown_as(u) for u in units],
         # the arithmetic itself, so L4 can show "$142.0M - $88.0M - $34.0M
         # = $20.0M" rather than just a citation number - canonical (scaled)
         # operand values, in the order they were given.
@@ -807,7 +806,7 @@ def _verify_event(seg, match_document):
     }, None
 
 
-def _verify_segment(seg, match_document, doc_scale, classes=None):
+def _verify_segment(seg, match_document, doc_scale, classes=None, source=None):
     """Return ``(verified_segment, None)`` or ``(None, reason)`` - the reason
     is logged server-side when nothing survives, so a total verification
     failure is diagnosable instead of just "it failed" (the same gap
@@ -820,8 +819,8 @@ def _verify_segment(seg, match_document, doc_scale, classes=None):
     if not isinstance(seg, dict):
         return None, f"segment is not an object: {type(seg).__name__}"
     kind = seg.get("type")
-    verifiers = {"quote": lambda: _verify_quote(seg, match_document, doc_scale, classes),
-                 "computed": lambda: _verify_computed(seg, match_document, doc_scale, classes),
+    verifiers = {"quote": lambda: _verify_quote(seg, match_document, doc_scale, classes, source),
+                 "computed": lambda: _verify_computed(seg, match_document, doc_scale, classes, source),
                  "event": lambda: _verify_event(seg, match_document),
                  "prose": lambda: _verify_prose(seg)}
     verify = verifiers.get(kind) if isinstance(kind, str) else None
@@ -1018,6 +1017,7 @@ def analyze_document(document_text, title, client=None, stats=None):
     match_document = _match_key(document_text)
     doc_scale = _detect_scale(document_text)
     classes = document_classes(document_text)
+    source = measure.Source(document_text)
 
     scale_note = ""
     if doc_scale != 1:
@@ -1069,7 +1069,7 @@ def analyze_document(document_text, title, client=None, stats=None):
     verified = []
     reasons = []
     for seg in raw_segments:
-        result, reason = _verify_segment(seg, match_document, doc_scale, classes)
+        result, reason = _verify_segment(seg, match_document, doc_scale, classes, source)
         if result is not None:
             verified.append(result)
         elif reason:

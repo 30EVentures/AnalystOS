@@ -3972,3 +3972,24 @@ verified as 20 and refused as 200. Slice 158 recorded this and left it for the o
   "Rs.50L", "₹40-50L" and a currency in the row's label. A footnote "x" ("1,842x", "$1,842x") is read as a multiple.
   "450EUR Millionen" is read as 450. "500 m²" is read as million. A difference between two different units is
   accepted.
+
+## 2026-12-31 — Slice 160: every number and unit is read, and shown, as the document prints it
+
+The owner asked whether numbers and units were read correctly every time, and approved changing the sealed
+checker and its page to fix it, provided every number and unit in a report's output is right.
+
+- **They were not.** Of about 3,100 written forms, 826 were read at a wrong size on `main`: no trillions, no "mn" or
+  "bln", and headings such as "($ millions)", "£m" or "EUR million" were ignored, so amounts stayed a thousand to a billion times too small.
+- **The shown unit was worse, because nothing checked it.** The model chose `usd`, `percent` or `number`, and "£5bn" was
+  printed as "$5.0B" and "25 bps" as "25.0%", both marked verified. `analystos/l4/measure.py` now takes the unit from the
+  document. The model's choice stands only where the row, column or heading supports it.
+- **No currency is better than a wrong one.** Money in a document that names no currency, or several with nothing
+  to say which, is shown without a sign ("4.2M"). A bare spreadsheet therefore loses its "$".
+- **Refuse rather than guess.** European and Swiss number styles, "5T" with no currency, and the low end of
+  "from $900 to $1.2 million" are left out.
+- **Units must match to be combined.** "$50 million minus €20 million" is dropped. Two percentages differ by percentage points.
+- **The seal keeps `format` within its closed list** and carries the printed unit in `shown_as`, an extra field, so the
+  record's shape is unchanged. The seal rules do not check `shown_as`.
+- **Earlier seals that now fail:** those that sealed a figure at a size this slice corrects.
+- **Known gaps.** Two tables in different scales in one document still have their bare amounts left out. "$" is shown
+  as printed, whichever dollar is meant. "5 m" is still million, never metres.

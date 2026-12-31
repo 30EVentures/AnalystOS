@@ -34,7 +34,8 @@ class WholeNumberTest(unittest.TestCase):
     KNOWN = [("200g", 200, 20), ("1.5kg", 1.5, 1), ("128GB", 128, 12), ("5000mAh", 5000, 500), ("8h", 8, None), ("12.5x", 12.5, 12),
              ("25bps", 25, 2), ("12pp", 12, 1), ("0.8g", 0.8, 0), ("3.5GHz", 3.5, 3), ("1,240kg", 1240, 124), ("90mins", 90, 9),
              ("240V", 240, 24), ("1.8L", 1.8, 1)]
-    UNKNOWN = ["50mn", "$50mln", "5tn", "25trn", "2024E", "FY2026E", "1,842a", "1,240employees", "100cr", "10th", "50bln", "12mio", "90min", "45min the second half", "450EUR million", "450EUR millions", "450USD thousands", "450EUR Mio", "45USD billions"]
+    # "50mn", "$50mln", "5tn" and the like are read as sizes since Slice 160.
+    UNKNOWN = ["2024E", "FY2026E", "1,842a", "1,240employees", "100cr", "10th", "90min", "45min the second half", "450EUR million", "450EUR millions", "450USD thousands", "450EUR Mio", "45USD billions"]
 
     def test_a_known_attached_unit_leaves_the_number_whole(self):
         for text, true, wrong in self.KNOWN:
@@ -57,8 +58,8 @@ class WholeNumberTest(unittest.TestCase):
     def test_what_was_read_right_is_read_the_same(self):
         for text, numbers in [
             ("200 g", [200]), ("$1.2 million and (3,400)", [1.2e6, -3400]), ("$5m", [5e6]), ("$200mm", [2e8]), ("USD50m", [5e7]),
-            ("7k", [7000]), ("(2.5) M", [-2.5]), ("4K", [4000]), ("12.5%", [12.5]), ("5 MB", [5]), ("5MB", [5]), ("10-K", [10]),
-            ("3Q24", [24]), ("Revenue was 1,842.", [1842]), ("1.2.3", [1.2, 0.3]), ("", []), ("9 b", [9e9]),
+            ("7k", [7000]), ("(2.5) M", [-2.5e6]), ("4K", [4000]), ("12.5%", [12.5]), ("5 MB", [5]), ("5MB", [5]), ("10-K", [10]),
+            ("3Q24", [24]), ("Revenue was 1,842.", [1842]), ("1.2.3", []), ("", []), ("9 b", [9e9]),
         ]:
             with self.subTest(text=text):
                 self.assertEqual(parse_numbers(text), numbers)

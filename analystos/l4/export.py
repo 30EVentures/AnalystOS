@@ -64,7 +64,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer
 
-from analystos.l4.units import shown_format, starts_with_unit
+from analystos.l4.units import repeats_rate, shown_format, starts_with_unit
 
 _MARKER_RE = re.compile(r"\[(\d+)\]")
 _FOOTNOTE_RE = re.compile(r"^\[(\d+)\]\s*(.*)$")
@@ -113,11 +113,11 @@ def round_half_up(value, decimals=1):
         return format(exact.quantize(quantum, rounding=ROUND_HALF_UP), f",.{decimals}f")
 
 
-_COMPACT_UNITS = ((1_000, "K"), (1_000_000, "M"), (1_000_000_000, "B"))
+_COMPACT_UNITS = ((1_000, "K"), (1_000_000, "M"), (1_000_000_000, "B"), (10 ** 12, "T"))
 _DECIMAL_PRECISION = 400  # > the ~310 digits of the largest finite float plus any sane number of decimals
 
 
-def _compact_usd(raw_dollars, decimals=1):
+def _compact_usd(raw_dollars, decimals=1, sign="$"):
     """Render a raw dollar amount as $X.XK / $X.XM / $X.XB, else $X.XX.
 
     ``decimals`` defaults to 1 (unchanged historical behaviour) but a caller
@@ -127,7 +127,7 @@ def _compact_usd(raw_dollars, decimals=1):
     ._arithmetic``, Slice 38).
 
     A value that rounds up to 1,000 of its unit moves to the next unit
-    ($999,999 is "$1.0M", not "$1,000.0K"); the largest unit, B, has none above it.
+    ($999,999 is "$1.0M", not "$1,000.0K"); the largest unit, T, has none above it.
     """
     with localcontext() as context:
         context.prec = _DECIMAL_PRECISION
@@ -135,14 +135,14 @@ def _compact_usd(raw_dollars, decimals=1):
         exact = Decimal(repr(float(raw_dollars)))
         index = max((i for i, (size, _) in enumerate(_COMPACT_UNITS) if raw_dollars >= size), default=None)
         if index is None:
-            return f"${round_half_up(exact, 2)}"
+            return f"{sign}{round_half_up(exact, max(2, decimals))}"
         while True:
             size, suffix = _COMPACT_UNITS[index]
             scaled = round_half_up(exact / size, decimals)
             if Decimal(scaled.replace(",", "")) >= 1000 and index + 1 < len(_COMPACT_UNITS):
                 index += 1
                 continue
-            return f"${scaled}{suffix}"
+            return f"{sign}{scaled}{suffix}"
 
 
 def _measured(n):
@@ -185,12 +185,16 @@ def format_number(value, spec, currency_unit="actual", decimals=1):
     if spec.startswith("number "):
         # A measured quantity: every printed decimal matters (0.05 mg is not 0.1 mg), and a
         # minus sign, because parentheses for a negative are an accounting convention.
-        return f"{'-' if negative else ''}{_measured(n)} {spec.partition(' ')[2]}"
+        unit = spec.partition(" ")[2]
+        return f"{'-' if negative else ''}{_measured(n)}{'' if unit == 'x' else ' '}{unit}"
 
     if spec == "percent":
-        body = f"{round_half_up(n, 1)}%"
+        body = f"{round_half_up(n, decimals)}%"
     elif spec == "number":
-        body = f"{n:,.0f}" if n == int(n) else round_half_up(n, 1)
+        body = f"{n:,.0f}" if n == int(n) else round_half_up(n, decimals)
+    elif spec.startswith("money "):
+        sign = spec.partition(" ")[2]  # "\u20ac", "C$", "NOK", or "" when the document does not say
+        body = _compact_usd(n, decimals, sign + " " if sign.isalpha() else sign)
     elif spec == "usd":
         if currency_unit not in _CURRENCY_UNITS:
             raise ValueError(
@@ -316,8 +320,10 @@ def usd_decimals(value, currency_unit="actual"):
         amount = abs(float(value)) * _CURRENCY_UNITS.get(currency_unit, 1)
     except (TypeError, ValueError, OverflowError):
         return 1
-    if not math.isfinite(amount) or amount < 1_000:
+    if not math.isfinite(amount):
         return 1
+    if amount < 1_000:  # "$0.105" is not "$0.11"; a computed amount with no end keeps cents
+        return max(2, printed_decimals(amount, 4))
     size = max(size for size, _ in _COMPACT_UNITS if amount >= size)
     with localcontext() as context:
         context.prec = _DECIMAL_PRECISION
@@ -328,9 +334,22 @@ def usd_decimals(value, currency_unit="actual"):
     return 2 if size == 1_000_000_000 else 1
 
 
+def printed_decimals(value, most=4):
+    """The fewest decimals, at least one, that lose nothing: 5.125 keeps three. One for a value that needs
+    more than ``most``, which was computed (12.345678...) and not printed."""
+    try:
+        text = f"{Decimal(f'{abs(float(value)):.10g}'):f}"
+    except (TypeError, ValueError, OverflowError, ArithmeticError):
+        return 1
+    places = len(text.partition(".")[2].rstrip("0"))
+    return max(1, places) if places <= most else 1
+
+
 def format_shown(value, spec, currency_unit="actual"):
-    """``format_number`` at the precision a report prints: see ``usd_decimals``."""
-    return format_number(value, spec, currency_unit, usd_decimals(value, currency_unit) if spec == "usd" else 1)
+    """``format_number`` at the precision a report prints: see ``usd_decimals`` and ``printed_decimals``."""
+    if spec == "usd" or str(spec).startswith("money "):
+        return format_number(value, spec, currency_unit, usd_decimals(value, currency_unit if spec == "usd" else "actual"))
+    return format_number(value, spec, currency_unit, printed_decimals(value))
 
 
 def display_value(segment, currency_unit="actual"):
@@ -346,8 +365,24 @@ def display_value(segment, currency_unit="actual"):
     if segment["type"] == "event":
         return event_line(segment)
     if "value" in segment:
-        return format_shown(segment["value"], shown_format(segment), currency_unit)
+        spec = shown_format(segment)
+        if segment["type"] == "computed" and spec in ("percent", "number"):
+            return format_number(segment["value"], spec, currency_unit)  # worked out, not printed: one decimal
+        return format_shown(segment["value"], spec, currency_unit)
     return segment["text"]
+
+
+def bare_value(segment):
+    """The number alone, for a sentence that names its unit itself."""
+    n = abs(segment["value"])
+    return ("-" if segment["value"] < 0 else "") + (_measured(n) if math.isfinite(n) else str(n))
+
+
+def value_in(text, segment, currency_unit="actual"):
+    """A figure as it reads before ``text``: without its rate where ``text`` names it ("{{3}} points")."""
+    if "value" in segment and segment.get("value") is not None and repeats_rate(text, segment):
+        return bare_value(segment)
+    return display_value(segment, currency_unit)
 
 
 def render_narrated_section(title, source_hash, segments, currency_unit="actual"):
@@ -376,8 +411,9 @@ def render_narrated_section(title, source_hash, segments, currency_unit="actual"
         n += 1
         if "value" in segment:
             rendered = display_value(segment, currency_unit)
-            if starts_with_unit(segment["sentence"].partition("{value}")[2], segment):
-                rendered = format_number(segment["value"], segment.get("format"), currency_unit)
+            after = segment["sentence"].partition("{value}")[2]
+            if starts_with_unit(after, segment) or repeats_rate(after, segment):
+                rendered = bare_value(segment)
             text = segment["sentence"].replace("{value}", rendered)
         else:
             # a qualitative quote (its quoted text) or an event (its
@@ -430,7 +466,7 @@ def render_narrative_section(title, source_hash, segments, paragraphs, currency_
             footnotes.append(
                 narrated_footnote(footnote_number[index], source_hash, segments[index]["citation"])
             )
-        rendered = display_value(segments[index], currency_unit)
+        rendered = value_in(match.string[match.end():], segments[index], currency_unit)
         return f"{rendered} [{footnote_number[index]}]"
 
     body = [_NARRATIVE_PLACEHOLDER_RE.sub(_substitute, paragraph["text"]) for paragraph in paragraphs]

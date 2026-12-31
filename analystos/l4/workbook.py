@@ -86,19 +86,22 @@ def formula(operation, refs):
 
 
 def _plain(text, figures):
-    return _TAG_RE.sub(lambda m: f"{deck.format_value(figures[m.group(1)])} ({m.group(1)})", text or "")
+    return _TAG_RE.sub(lambda m: f"{deck.format_value(figures[m.group(1)], figures)} ({m.group(1)})", text or "")
 
 
-def _number_format(fig):
+def _number_format(fig, figures=None):
     """The Excel format that shows ``fig`` with the decimals ``deck.format_value`` prints, so a
     cell and the sentence beside it never disagree. The cell keeps the full value."""
-    shown = re.search(r"[0-9][0-9,]*(?:\.([0-9]+))?", deck.format_value(fig))
+    shown = re.search(r"[0-9][0-9,]*(?:\.([0-9]+))?", deck.format_value(fig, figures))
     decimals = len(shown.group(1) or "") if shown else 0
     digits = "#,##0" + ("." + "0" * decimals if decimals else "")
     if fig["unit"] == "usd":
         return f'"$"{digits};-"$"{digits}'
     if fig["unit"] == "points" and not decimals:
         return f'[=1]{digits}" pt";[=-1]-{digits}" pt";{digits}" pts"'
+    printed = deck.quoted_unit(fig, figures).replace('"', "")
+    if printed:
+        return f'{digits}" {printed}"'
     return digits + {"percent": '"%"', "points": '" pts"', "ratio": '"x"', "months": '" months"'}.get(fig["unit"], "")
 
 
@@ -144,7 +147,7 @@ class _Book:
     def link(self, ws, coordinate, fid):
         """A cell that shows a figure by pointing at its Inputs cell."""
         fig = self.figures[fid]
-        return self.formula(ws, coordinate, f"=Inputs!{VALUE_COL}{self.row_of[fid]}", fig["value"], _number_format(fig), LINK_FONT)
+        return self.formula(ws, coordinate, f"=Inputs!{VALUE_COL}{self.row_of[fid]}", fig["value"], _number_format(fig, self.figures), LINK_FONT)
 
 
 def _header(ws, row, titles, right=()):
@@ -290,17 +293,17 @@ def _inputs(book):
             where = f"Client's words: “{fig['quote']}”"
         else:
             where = f"Assumption: {_plain(fig['rationale'], figures)}"
-        for c, value in enumerate([fig["id"], fig["label"], None, deck.format_value(fig), BASIS[fig["basis"]], where], start=1):
+        for c, value in enumerate([fig["id"], fig["label"], None, deck.standing_value(fig, book.figures), BASIS[fig["basis"]], where], start=1):
             if value is not None:
                 ws.cell(row=r, column=c, value=value)
         ws.cell(row=r, column=4).alignment = RIGHT
         ws.cell(row=r, column=5).alignment = AFTER_NUMBER
         if fig["basis"] == "computed":
             book.formula(ws, f"C{r}", formula(fig["operation"], [f"{VALUE_COL}{book.row_of[x]}" for x in fig["inputs"]]),
-                         fig["value"], _number_format(fig))
+                         fig["value"], _number_format(fig, book.figures))
         else:
             cell = ws.cell(row=r, column=3, value=fig["value"])
-            cell.font, cell.alignment, cell.number_format = INPUT_FONT, RIGHT, _number_format(fig)
+            cell.font, cell.alignment, cell.number_format = INPUT_FONT, RIGHT, _number_format(fig, book.figures)
             if fig["basis"] == "assumption":
                 for c in range(1, 7):
                     ws.cell(row=r, column=c).fill = ASSUMED_FILL
@@ -381,8 +384,8 @@ def _checks(book):
         ws.cell(row=r, column=2, value=fig["label"])
         book.link(ws, f"C{r}", fig["id"])
         issued = ws.cell(row=r, column=4, value=fig["value"])
-        issued.font, issued.alignment, issued.number_format = INPUT_FONT, RIGHT, _number_format(fig)
-        book.formula(ws, f"E{r}", f"=C{r}-D{r}", 0, _number_format(fig))
+        issued.font, issued.alignment, issued.number_format = INPUT_FONT, RIGHT, _number_format(fig, book.figures)
+        book.formula(ws, f"E{r}", f"=C{r}-D{r}", 0, _number_format(fig, book.figures))
         book.formula(ws, f"F{r}", f'=IF(ABS(E{r})<={TOLERANCE}*MAX(1,ABS(D{r})),"Agrees","Changed")', "Agrees")
         ws[f"F{r}"].alignment = AFTER_NUMBER
     _widths(ws, (6, 52, 18, 18, 16, 14))
@@ -448,7 +451,7 @@ def _work_sheet(book, n, item):
             side, sign = EFFECT_SIGN[effect]
             parts[side].append(("+" if sign > 0 else "-") + f"B{start + i}")
             total[side] += sign * figures[fid]["value"]
-        money = _number_format(figures[lines[0][1]])
+        money = _number_format(figures[lines[0][1]], book.figures)
         for label, text, value, note in (("Side A adjusted", "=" + "".join(parts["a"]), total["a"], "live formula"),
                                          ("Side B adjusted", "=" + "".join(parts["b"]), total["b"], "live formula"),
                                          ("Difference", None, total["a"] - total["b"], "zero when reconciled")):

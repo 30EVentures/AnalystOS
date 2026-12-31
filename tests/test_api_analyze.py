@@ -135,7 +135,7 @@ class AnalyzeEndpointTest(unittest.TestCase):
         fake_client = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: fake_response))
 
         with patch("analystos.l2.analyze.anthropic.Anthropic", return_value=fake_client):
-            data = {"file": (_csv_bytes("period,revenue\nFY2024,4200000\n"), "data.csv")}
+            data = {"file": (_csv_bytes("period,revenue (USD)\nFY2024,4200000\n"), "data.csv")}
             resp = self._post(data)
 
         self.assertEqual(resp.status_code, 200)
@@ -153,7 +153,7 @@ class AnalyzeEndpointTest(unittest.TestCase):
         fake_client = SimpleNamespace(messages=SimpleNamespace(create=_raise))
 
         with patch("analystos.l2.analyze.anthropic.Anthropic", return_value=fake_client):
-            data = {"file": (_csv_bytes("period,revenue\nFY2024,4200000\n"), "data.csv")}
+            data = {"file": (_csv_bytes("period,revenue (USD)\nFY2024,4200000\n"), "data.csv")}
             resp = self._post(data)
 
         self.assertEqual(resp.status_code, 400)

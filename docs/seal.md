@@ -167,18 +167,19 @@ reads; unknown extra properties are allowed and ignored.
     separates a list does not count. If one occurrence fails this test, later
     occurrences are tried. **Values:** read every
     number a citation spells (optional `(` or `-` makes it negative; optional `$`;
-    digits with commas and a decimal point; an optional scale word `k thousand m mm
-    million b bn billion` multiplies it). A number is read whole or not at all: if
+    digits with commas and a decimal point; an optional size word multiplies it:
+    `k thousand`, `lakh`, `m mm mn mln mio million`, `crore`, `b bn bln mrd billion`,
+    `tn trn trillion`, each spelled-out one also in the plural). A number is read whole or not at all: if
     a letter of any alphabet touches its last digit, it is read only when the
     letters are a scale word, or a unit or currency code on the list below this
-    section (`200g`, `12.5x`, `25bps`). So `50mn` and `2024E` give no number, and
-    never `5` or `202`. The section below gives the exceptions: money, a declared
-    scale, and `mm`. The document's *declared scale* is the
-    largest of "in thousands/millions/billions" or "thousands/millions/billions of
-    [U.S.] dollars" found in the text, else 1. A quote's `value`, and each
+    section (`200g`, `12.5x`, `25bps`). So `2024E` gives no number, and
+    never `202`. The section below gives the exceptions: money, a declared
+    scale, and `mm`, and the next one how sizes are found. The document's *declared scale* is the
+    largest a heading in the text declares, else 1. A quote's `value`, and each
     calculation operand's value (`citation[i]` is operand `i`; a `percent_of_total`
-    total is the citation after the operands), must equal one of those numbers as
-    printed or times the declared scale. A `computed` fact then passes if its
+    total is the citation after the operands), must equal one of those numbers at the
+    size it has in the text: as printed for a percentage, a per-share figure or a count,
+    times the declared scale for an amount, times the size word the text prints after it. A `computed` fact then passes if its
     operation recomputes from its `operands`: `sum`; `difference` and `remainder` =
     first minus the rest; `average`; `ratio` = first / second; `growth_percent` =
     (second - first) / first x 100 (either operand order); `percent_of_total` =
@@ -216,6 +217,28 @@ pt pts pct percent usd eur gbp cad aud chf jpy 円 元 원`
   lower-case `mm`, with `| , x × / to and` or a `(W)` between them, and an optional
   full stop, in under 400 characters. A currency sign that is not before a number, or
   an `mm` that is not after one, anywhere else in the text cancels this.
+
+### How a size is found (rule 10, since Slice 160)
+
+- *A size word* may touch the number, follow a space, follow a hyphen if it is spelled out
+  (`$200-million`), or follow the closing bracket of a negative (`(200) million`). A capital `T`
+  is trillion right after an amount with a currency before it; after any other number, that number is not read.
+- *A range* shares its size: in `$200 to $250 million`, `1.2-1.4bn` and `between $5 and $6bn` both
+  numbers have it. If the first number is the larger, it is not read.
+- *A sign* is a hyphen or `−` before the number and its currency, unless a letter, digit, `%` or `)` comes before
+  it (`10-20` is a range). An en dash counts at the start of a cell or after a word.
+- *Not read,* because they can be misread: a comma that does not separate groups (`12,5`), a second
+  separator (`1.234,56`, `1.2.3`), an apostrophe group (`1'234`), and groups split by a no-break or thin space, or by a
+  space when a size word follows (`NOK 1 234 million`).
+- *A heading* declares a size as: `in [currency] thousands/millions/billions/trillions/crore/lakhs`; `in 000s`;
+  `in million euros`; `millions of [currency]`; a currency sign and a short size with no number (`£m`, `$'000`); or,
+  alone in brackets, a cell or a line, a currency and a size (`(NOK million)`) or a plural size (`(millions)`).
+- *A row* that declares its own size (`Revenue (£m) | 200`) uses that one.
+- *A citation that stops before the size word* has the text's size: `Revenue: 50` from `Revenue: 50 million`
+  is 50 million. Where the text prints the same digits both with and without a size word, either is supported.
+
+A record may also carry `shown_as` and `inputs_shown_as`: the unit the report printed. They are sealed with
+the record but no rule above checks them.
 
 ### Worked vector
 

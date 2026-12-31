@@ -58,9 +58,9 @@ def leftover_numbers(text, spec):
     if exhibits:
         text = re.sub(rf"\bExhibit (?:{exhibits})\b(?![.,]\d)", " ", text)
     figures = spec["content"]["figures"]
-    removable = []
+    removable, by_id = [], {f["id"]: f for f in figures}
     for f in figures:
-        removable += [deck.value_cell(f), deck.format_value(f), f["id"]]
+        removable += [deck.value_cell(f, by_id), deck.standing_value(f, by_id), deck.format_value(f, by_id), f["id"]]
         if f["basis"] == "client":
             removable.append(f["quote"])
         if f["basis"] == "computed":
@@ -151,7 +151,7 @@ class WorkbookTest(unittest.TestCase):
                 r = rows[fig["id"]]
                 cell = ws.cell(row=r, column=3).value
                 with self.subTest(example=name, figure=fig["id"]):
-                    self.assertEqual(ws.cell(row=r, column=4).value, deck.format_value(fig))
+                    self.assertEqual(ws.cell(row=r, column=4).value, deck.standing_value(fig, figures))
                     if fig["basis"] == "computed":
                         self.assertTrue(isinstance(cell, str) and cell.startswith("="), cell)
                         values[r] = evaluate(cell, values)

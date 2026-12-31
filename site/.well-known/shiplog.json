@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-31T01:44:14.428Z",
+  "generated": "2026-12-31T18:47:26.530Z",
   "entries": [
+    {
+      "id": "ship/analystos/78802aa92868",
+      "repo": "repo/analystos",
+      "at": "2026-12-31T13:47:17-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #142 from 30EVentures/slice-160-numbers-and-units",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-31",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Read and show every number and unit as the document prints it",
+      "refs": {
+        "commit": "78802aa92868818f9a8d182f6004fdd8aefa4dd1",
+        "pr": "https://github.com/30EVentures/analystos/pull/142"
+      },
+      "digest": "1c1a9c2310ce1eae4942d7ecab1cda9455fbe12ed508894ee2ef7bc61dd08390"
+    },
     {
       "id": "ship/analystos/9f8afda6d32f",
       "repo": "repo/analystos",

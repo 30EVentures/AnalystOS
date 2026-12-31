@@ -4036,3 +4036,20 @@ document, "Label B's battery life is 8 hours" verified from Label A's line. The 
   - A period (2022 for 2023); a segment's figure called the total; which of two measures a table splits by a line of its
     own ("Operating income:" over the segments); a part named with its region when only one of the two is wrong.
   - A claim with no number ("B lasts longer"). The memo, workbook and deck do not use this path.
+
+## Slice 162 - names that appear only in ordinary sentences (2026-12-31)
+
+Slice 161 knew a product by the heading, table or list that introduces it. "Granite has offered $31.50. Ostrava has
+offered $33.00." has none, so a claim that swapped them passed. The owner asked for that to be fixed.
+
+- **Two things must be plain before a claim is refused.** `analystos/l2/spoken.py` reads capitalised names (and hyphenated
+  ones such as "mid-market"), and keeps only names the document *compares*: it gives each a figure with the same verb,
+  the same preposition, or in contrast. And the sentence must say plainly whose the number is.
+- **A company and its unit, or a bidder and its target, are not compared.** The name in the document's title, and one
+  that another belongs to ("Acme's Cloud", "its Cloud"), is left out of the group. Swaps with it are missed on purpose:
+  "Acme earned $400 million from its Cloud unit" is true though Cloud is the name beside the number.
+- **A name in the number's own sentence with no number of its own is given the benefit of the doubt**: "Granite paid Ostrava
+  $5 million" supports a claim about either.
+- **Kept apart from the names Slice 161 finds.** Each group is judged on its own, so a stray capitalised word cannot change
+  how a table or a block is read.
+- **"It" and "Its" at the start of the next sentence** go on about the one name before. "The company" and "the group" do not.

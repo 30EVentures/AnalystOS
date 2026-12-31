@@ -266,7 +266,7 @@ def unit_key(segment):
     return canonical(shown_unit(segment)) or shown_unit(segment)
 
 
-_RATE_AGAIN_RE = re.compile(r"[\s(\-\u2013]*(basis[\s-]points?|bps?|percentage[\s-]points?|points?|pts|pp|times|x|cents?|pence)\b", re.IGNORECASE)
+_RATE_AGAIN_RE = re.compile(r"[\s*_(\-\u2013]*(basis[\s-]points?|bps?|percentage[\s-]points?|points?|pts|pp|times|x|cents?|pence)\b", re.IGNORECASE)
 
 
 def repeats_rate(text, segment):
@@ -296,3 +296,21 @@ def starts_with_unit(text, segment):
     if named and _one(re.split("-", named.group(1))[0]) == top:
         return True
     return bool(below and rate) and (_one(rate.group(1)) or rate.group(1).lower()) == below
+
+
+_QUOTED_UNIT_RE = re.compile(r"[\d.](?:\s?(?:thousand|million|billion|trillion|bn|mn|mm|[kKmMbB])\b)?\s?(bps?|basis points?|times|cents?|pence|kg|km|[MGk]Wh?|[GTM]B|tonnes?)(?![\w/\u00b2\u00b3])(?:(?<=cent)|(?<=cents)|(?<=pence)|(?!\s+(?:a|per|each|every)\b))", re.IGNORECASE)
+
+
+def quoted_unit(figure, figures=None):
+    """The unit a client's own words print beside a plain figure ("25 bps", "180 g"), or "". A sum,
+    difference or average of ``figures`` that all have one unit has it too."""
+    if figures and figure.get("basis") == "computed" and figure.get("unit") in ("count", "other") \
+            and figure.get("operation") in ("sum", "difference", "remainder", "average"):
+        units = [quoted_unit(figures[i], figures) if i in figures else "" for i in figure.get("inputs") or []]
+        if units and all(units) and len({canonical(u) for u in units}) == 1:
+            return max(units, key=len)
+    if figure.get("unit") not in ("count", "other") or figure.get("basis") != "client":
+        return ""
+    quote = str(figure.get("quote") or "")
+    found = _QUOTED_UNIT_RE.search(quote)
+    return found.group(1) if found else unit_in(quote, figure["value"])

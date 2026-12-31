@@ -323,14 +323,20 @@ def usd_decimals(value, currency_unit="actual"):
     if not math.isfinite(amount):
         return 1
     if amount < 1_000:  # "$0.105" is not "$0.11"; a computed amount with no end keeps cents
-        return max(2, printed_decimals(amount, 4))
+        return max(2, printed_decimals(amount, 8))
     size = max(size for size, _ in _COMPACT_UNITS if amount >= size)
     with localcontext() as context:
         context.prec = _DECIMAL_PRECISION
-        scaled = Decimal(f"{amount:.12g}") / size  # 2.01 * 1e6 is 2009999.9999999998: noise, not digits
-        for decimals in (1, 2, 3):
-            if scaled == scaled.quantize(Decimal(1).scaleb(-decimals)):
-                return decimals
+        # 2.01 * 1e6 is 2009999.9999999998: noise, not digits
+        digits = Decimal(f"{amount:.12g}").normalize()
+        places = -(digits / size).normalize().as_tuple().exponent
+    if places <= 3:
+        return max(1, places)
+    count = len(digits.as_tuple().digits)
+    if count <= 6 and size > 1_000:
+        return places  # "$1.23456T"
+    if count <= 10 and size == 1_000:
+        return None  # no short form holds it: "$1,250.75"
     return 2 if size == 1_000_000_000 else 1
 
 
@@ -342,14 +348,21 @@ def printed_decimals(value, most=4):
     except (TypeError, ValueError, OverflowError, ArithmeticError):
         return 1
     places = len(text.partition(".")[2].rstrip("0"))
-    return max(1, places) if places <= most else 1
+    return max(1, places) if places <= most and len(text.replace(".", "").strip("0")) < 10 else 1
 
 
 def format_shown(value, spec, currency_unit="actual"):
     """``format_number`` at the precision a report prints: see ``usd_decimals`` and ``printed_decimals``."""
     if spec == "usd" or str(spec).startswith("money "):
-        return format_number(value, spec, currency_unit, usd_decimals(value, currency_unit if spec == "usd" else "actual"))
-    return format_number(value, spec, currency_unit, printed_decimals(value))
+        decimals = usd_decimals(value, currency_unit if spec == "usd" else "actual")
+        if decimals is not None:
+            return format_number(value, spec, currency_unit, decimals)
+        amount = abs(float(value)) * (_CURRENCY_UNITS.get(currency_unit, 1) if spec == "usd" else 1)
+        sign = "$" if spec == "usd" else spec.partition(" ")[2]
+        places = printed_decimals(amount, 6) if amount != int(amount) else 0
+        text = f"{sign}{' ' if sign.isalpha() else ''}{round_half_up(amount, max(2, places) if places else 0)}"
+        return f"({text})" if value < 0 else text
+    return format_number(value, spec, currency_unit, printed_decimals(value, 10))
 
 
 def display_value(segment, currency_unit="actual"):

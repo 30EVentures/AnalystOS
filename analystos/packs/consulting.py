@@ -26,6 +26,8 @@ from analystos.l2.analyze import (
 )
 from analystos.l2.prompt_safety import neutralize
 from analystos.l3.engagement import validate_engagement
+from analystos.l4.seal_verify import CURRENCY_CODES
+from analystos.l4.units import canonical as unit_name, quoted_unit as unit_printed
 from analystos.packs import work as work_products
 from analystos.packs.numbers import SMALL_WORDS, find_numbers
 from analystos.models import model_name
@@ -439,15 +441,21 @@ def quote_number_is_whole(quote, client_text):
         lead = before.rstrip()[-1:]
         if lead and unicodedata.category(lead) == "Sc" and ct.kind != "usd":
             continue  # "€12.2 million": the currency is not part of the number read
-        if ct.kind != "usd" and (_FOREIGN_BEFORE_RE.search(before) or _FOREIGN_AFTER_RE.match(after)):
-            continue  # "NOK 200 million", "200 million euros": the same, written in letters
+        if (_FOREIGN_BEFORE_RE.search(before) or _FOREIGN_AFTER_RE.match(after)):
+            continue  # "NOK 200 million", "C$40 million", "200 million euros": the same, written in letters
+        if not re.search(r"[^\W\d_]", q[qt.end:]) and _UNIT_NEXT_RE.match(after):
+            continue  # "spread is 25" from "spread is 25 bps"
         return True
     return False
 
 
-_CODE = "EUR|GBP|CAD|AUD|CHF|JPY|INR|SEK|NOK|DKK|CNY|RMB|HKD|SGD|NZD|BRL|MXN|ZAR|KRW|PLN|AED|SAR"
-_FOREIGN_BEFORE_RE = re.compile(rf"\b(?:{_CODE})\s*[(\-\u2212]?\s*$")
-_FOREIGN_AFTER_RE = re.compile(rf"\s*(?:(?:{_CODE})\b|(?i:euros?|pounds? sterling|sterling|yen|rupees?|kroner|kronor|francs?)\b)")
+_CODE = "|".join(c for c in CURRENCY_CODES.split("|") if c != "USD")
+_FOREIGN_BEFORE_RE = re.compile(rf"(?:\b(?:{_CODE}|RM|R|kr|Rs|Rp)\s*|\b(?!US\b)(?:[A-Z]{{1,3}})(?=\$$))[(\-\u2212]?\s*\$?\s*$")
+_FOREIGN_AFTER_RE = re.compile(
+    rf"\s*(?:(?:{_CODE})\b|(?i:euros?|pounds? sterling|sterling|pounds(?! of\b)|yen|rupees?|kroner|kronor|francs?|kr)\b|(?!US )(?:[A-Z][a-z]+ ){{1,2}}dollars\b)")
+
+
+_UNIT_NEXT_RE = re.compile(r"\s?(?:(?:U\.?S\.? )?dollars?|USD|bps?|basis points?|times|kg|g|mg|lbs?|km|MWh?|GWh?|kWh?|GB|TB|MB|ms|seconds?|minutes?|hours?|days?|weeks?|months?|years?|tonnes?|litres?|miles?)\b")
 
 
 def _strip_tags(text):
@@ -515,6 +523,15 @@ def derived_units(op, units):
             return set()
         return {units[0]}
     return set()
+
+
+def _units_clash(op, printed):
+    """True if the units printed in the inputs' own quotes cannot go through ``op``: 180 g plus 6.5
+    seconds, or anything multiplied by basis points as if they were a plain number."""
+    known = {unit_name(u) for u in printed if u}
+    if op in ("sum", "average", "difference", "remainder", "growth_percent", "percent_of_total"):
+        return len(known) > 1
+    return op in ("product", "percent_of") and "basis-point" in known
 
 
 def _unit_from_quote(token):
@@ -593,6 +610,9 @@ def _figure_problems(figures, client_text):
             elif fig["unit"] not in _unit_from_quote(tokens[0]):
                 problems.append(f"{where}: the quote writes {tokens[0].text.strip()!r}, which is not unit {fig['unit']}")
                 ok = False
+            elif fig["unit"] == "months" and unit_name(unit_printed({**fig, "unit": "other"})) not in ("", "m", "mo", "mos", "month"):
+                problems.append(f"{where}: the quote states {unit_printed({**fig, 'unit': 'other'})}, not months")
+                ok = False
             elif fig["value"] != tokens[0].value:
                 problems.append(f"{where}: the quote states {tokens[0].value:g}, not {fig['value']:g}")
                 ok = False
@@ -614,6 +634,9 @@ def _figure_problems(figures, client_text):
                 result = _recompute_figure(op, [by_id[x]["value"] for x in inputs])
                 if fig["unit"] not in derived_units(op, units):
                     problems.append(f"{where}: {op} of units {units} cannot be unit {fig['unit']}")
+                    ok = False
+                elif _units_clash(op, [unit_printed(by_id[x], by_id) for x in inputs]):
+                    problems.append(f"{where}: {op} of {inputs} mixes the units their quotes print")
                     ok = False
                 elif result is None or not math.isfinite(result) or not _close_enough(result, fig["value"]):
                     problems.append(f"{where}: {op} of {inputs} does not give {fig['value']:g}")

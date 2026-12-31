@@ -79,6 +79,9 @@ _WORD_RE = re.compile(
 )
 
 
+_DOLLARS_RE = re.compile(r"\s*(?:U\.?S\.?\s+|(?-i:USD)\b|)(?:(?<=USD)|dollars?\b)", re.IGNORECASE)
+
+
 def _mask(text, spans):
     chars = list(text)
     for start, end in spans:
@@ -123,9 +126,11 @@ def find_numbers(text):
             # "12 million-dollar contracts" (12) or "$3 billion-plus" (3e9)? A spelled-out scale joined to the next
             # word is ambiguous: no value, so a quote holding it is refused rather than read either way.
             value = None
+        if suf == "T" and not m.group("cur"):
+            value = None  # trillion, tonnes or a name: "a load of 5T"
         kind = _KIND.get(suf.lower() if suf and suf not in ("M", "B", "K") else suf) if suf else None
-        if m.group("cur"):
-            kind = "usd"
+        if m.group("cur") or (kind is None and (re.search(r"\bUSD?\s?$", masked[:start]) or _DOLLARS_RE.match(masked[end:]))):
+            kind = "usd"  # "$40", "USD 40 million", "40 million US dollars"
         tokens.append(Token(start, end, text[start:end], value, kind, 0.5 * 10 ** -places * scale + 1e-9))
         taken.append((start, end))
     masked_digits = _mask(masked, taken)

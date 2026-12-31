@@ -21,17 +21,18 @@ USD, PERCENT, NUMBER, OPEN_MONEY = "usd", "percent", "number", "money "
 COUNT = "count"  # a number of people, shares, sites...: shown as NUMBER, but never added to money
 POINTS = "number percentage points"
 
-_CODES = "USD|EUR|GBP|CAD|AUD|CHF|JPY|INR|SEK|NOK|DKK|CNY|RMB|HKD|SGD|NZD|BRL|MXN|ZAR|KRW|PLN|AED|SAR|ILS|TRY"
-_SIGN = rf"(?:US|CA|AU|HK|NZ|[CASRN])?\$|[{sv._SIGNS}]|(?-i:{_CODES}|Rs)\b\.?"
+_CODES = sv.CURRENCY_CODES
+_SIGN = rf"(?-i:[A-Z]{{1,3}})?\$|[{sv._SIGNS}]|(?-i:{_CODES}|Rs|RM|Rp|kr|R(?=\s?\d|\s?$))(?![A-Za-z])\.?"
 _WORDS = {"dollar": "$", "euro": "€", "sterling": "£", "pound sterling": "£", "yen": "¥", "rupee": "₹", "franc": "CHF",
           "kroner": "kr", "krone": "kr", "kronor": "kr", "renminbi": "RMB", "yuan": "RMB"}
-_WORD = r"(?:U\.?\s?S\.?\s+|Canadian\s+|Australian\s+|Hong Kong\s+|Singapore\s+)?dollars?|euros?|pounds?\s+sterling|sterling|yen|rupees?|(?:Swiss\s+)?francs?|kroner|kronor|krone|renminbi|yuan"
-_FOREIGN_DOLLAR = {"canadian": "C$", "australian": "A$", "hong": "HK$", "singapore": "S$"}
+_WORD = r"(?:U\.?\s?S\.?\s+|(?-i:[A-Z][a-z]+)\s+(?:(?-i:[A-Z][a-z]+)\s+)?)?dollars?|euros?|pounds?\s+sterling|sterling|yen|rupees?|(?:Swiss\s+)?francs?|kroner|kronor|krone|renminbi|yuan"
+_FOREIGN_DOLLAR = {"canadian": "C$", "australian": "A$", "hong": "HK$", "singapore": "S$", "new": "NZ$"}
+_DOLLAR_CODES = ("CAD", "AUD", "HKD", "SGD", "NZD", "TWD", "MXN", "CLP", "COP", "ARS")  # printed with a plain "$"
 _MONEY_BEFORE = re.compile(rf"(?<![A-Za-z])({_SIGN})\s*[(\-\u2212\u2013]?\s*$", re.IGNORECASE)
 _MONEY_AFTER = re.compile(rf"\s*\)?[\s-]*(?:({_WORD})\b|((?-i:{_CODES}))\b|([€£¥]))", re.IGNORECASE)
 _CURRENCIES = re.compile(rf"(?<![A-Za-z])(?:{_SIGN})|\b(?:{_WORD})\b", re.IGNORECASE)
 _RATE = re.compile(
-    r"\s*\)?[\s-]*(?:(?P<pct>%(?!\s*(?:points?|pts?)\b)|per\s?cent\b(?!\s*points?\b)|pct\b(?!\s*(?:points?|pts?)\b))"
+    r"\s*\)?[\s-]*(?:(?P<pct>%(?![\s-]*(?:points?|pts?)\b)|per\s?cent\b(?!\s*points?\b)|pct\b(?!\s*(?:points?|pts?)\b))"
     r"|(?P<points>(?:%|per\s?cent(?:age)?|pct)[\s-]*(?:points?|pts?)\b|ppts?\b|pp\b)"
     r"|(?P<bps>bps?\b|basis[\s-]+points?\b)|(?P<index>points?\b|pts\b)"
     r"|(?P<x>x\b(?!\s*\d))|(?P<times>times\b(?!\s+(?:a|per|each|every|in)\b))"
@@ -39,6 +40,7 @@ _RATE = re.compile(
 _THROUGH = re.compile(rf"[^\S\n]*(?:[-\u2010-\u2014]|\b(?:to|and)\b)[^\S\n]*(?:{_SIGN})?\s*\d[\d,]*(?:\.\d+)?", re.IGNORECASE)
 _FROM = re.compile(rf"(?<![A-Za-z])({_SIGN})\s*\d[\d,.]*\s*(?:(?:{sv._SCALE})\b)?\s*(?:[-\u2010-\u2014]|\b(?:to|and)\b)\s*$", re.IGNORECASE)
 _COUNTED = re.compile(r"[^\S\n]+(?:(?!(?:in|of|for|at|and|or|to|from|by|on|with|as|than|per|a|an|the)\b)[a-z][a-z'-]*[^\S\n]+){0,2}?", re.IGNORECASE)
+_SHARES_AS_MONEY = re.compile(r"\b(?:repurchases|buy-?backs?|treasury (?:shares|stock)|(?:share|stock)-based|issuance|proceeds)\b", re.IGNORECASE)
 _LABEL_PERCENT = re.compile(r"%|\b(?:per\s?cent|pct|percentage)\b", re.IGNORECASE)
 _LABEL_RATE = re.compile(r"\b(?:margins?|growth|rate|yields?|churn|occupancy|utili[sz]ation|retention|penetration|share|return on|roe|roa|roic|change|ratio|conversion)\b", re.IGNORECASE)
 
@@ -52,12 +54,14 @@ def currency_spec(sign):
     if re.fullmatch(_WORD, sign, re.IGNORECASE):
         first = word.split()[0]
         if word.rstrip("s").endswith("dollar"):
-            foreign = _FOREIGN_DOLLAR.get(first)
-            return f"money {foreign}" if foreign else USD
+            if first in _FOREIGN_DOLLAR:
+                return f"money {_FOREIGN_DOLLAR[first]}"
+            return USD if first.startswith(("dollar", "u", "american", "united")) else OPEN_MONEY
         base = next(symbol for name, symbol in _WORDS.items() if name in word)
         return f"money {base}"
     named = {"EUR": "€", "GBP": "£", "JPY": "¥", "INR": "₹", "RS": "₹", "CAD": "C$", "CA$": "C$", "AUD": "A$", "AU$": "A$",
-             "HKD": "HK$", "SGD": "S$", "NZD": "NZ$", "BRL": "R$", "CNY": "RMB"}
+             "HKD": "HK$", "SGD": "S$", "NZD": "NZ$", "BRL": "R$", "CNY": "RMB", "TWD": "NT$",
+             "MXN": "MX$", "MYR": "RM", "ZAR": "R", "KR": "kr", "RP": "Rp", "IDR": "Rp"}
     return f"money {named.get(sign.upper(), sign.upper())}"
 
 
@@ -88,7 +92,16 @@ def _beside(text, number):
                 "times": "number times", "cents": "number cents", "pence": "number pence"}[kind]
     after = _MONEY_AFTER.match(text, number.end())
     if sign:
-        return currency_spec(sign.group(1))
+        spec = currency_spec(sign.group(1))
+        # "$5 million CAD", "CAD $4 million": the code says whose dollars; "\u20ac5m USD" says two things
+        code = re.search(rf"(?-i:({_CODES}))\s*$", head[:sign.start(1)])
+        codes = {c for c in (code and code.group(1), after and after.group(2)) if c}
+        for code in codes:
+            if spec == USD and code in _DOLLAR_CODES:
+                return currency_spec(code)
+            if currency_spec(code) != spec:
+                return "conflict"
+        return spec
     if after:
         return currency_spec(next(g for g in after.groups() if g))
     gap = _COUNTED.match(text, number.end())
@@ -156,20 +169,28 @@ class Source:
         return self._sizes_of[line]
 
     def money(self, index=None):
-        """The currency of an amount printed without one."""
+        """The currency of an amount printed without one. In a table its row says, then its table, then
+        the lines above; in a sentence only the document does: "20 million, of which \u20ac3 million"."""
         if index not in self._money:
-            row = currencies(self.lines[index]) if index is not None else set()
-            block = None if index is None or len(row) == 1 else self.table(index)
-            if block not in self._money or block is None:
-                self._money[block] = self._find_money(index)
-            self._money[index] = self._money[block] if len(row) != 1 else row.pop()
+            row = currencies(self.lines[index]) if index is not None and self.is_row(index) else set()
+            if len(row) == 1:
+                self._money[index] = row.pop()
+            else:
+                block = self.table(index) if index is not None and " | " in self.lines[index] else None
+                if block not in self._money:
+                    self._money[block] = self._find_money(block)
+                self._money[index] = self._money[block]
         return self._money[index]
 
-    def _find_money(self, index):
-        if index is not None:
-            first, last = self.table(index)
-            above = "\n".join(self.lines[max(0, first - 4):first])
-            for text in ("\n".join(self.lines[first:last + 1]), above):
+    def is_row(self, index):
+        """True for a table row, printed with or without rules."""
+        line = self.lines[index]
+        return " | " in line or not re.search(r"[A-Za-z]{2}", re.sub(rf"{_CODES}", "", line[re.search(r"\d|$", line).start():]))
+
+    def _find_money(self, block):
+        if block is not None:
+            first, last = block
+            for text in ("\n".join(self.lines[first:last + 1]), "\n".join(self.lines[max(0, first - 4):first])):
                 found = currencies(text)
                 if len(found) == 1:
                     return found.pop()
@@ -244,27 +265,43 @@ def _from_place(index, line, number, value, claimed, source):
     """The unit of a number with nothing beside it, from its row, column, table and heading."""
     start = number.start(2)
     barred = " | " in line
-    label = line.split(" | ")[0] if barred else re.split(r"[.;]\s", line[:start])[-1]
-    label = label if barred else " ".join(label.split()[-8:])
-    column = source.heading(index, line, start) if index is not None else ""
     digits = sv._digits(number)
     small = len(digits.split(".")[0]) <= 3
-    next_cell = line[number.end():].lstrip(" )")
-    if small and (_LABEL_PERCENT.search(column) or next_cell.startswith("| %")):
-        return PERCENT
-    if re.search(r"\bbps\b|basis points", f"{column} {label}", re.IGNORECASE) and small:
-        return "number bps"
-    if small and _LABEL_PERCENT.search(sv._PERCENT_RE.sub(" ", label)) and not number.group(3):
-        return PERCENT
-    counted = sv._STRONG_COUNT_RE.search(label) or sv._HEADCOUNT_END_RE.search(label.strip(" :|")) \
-        or (sv._SECURITY_RE.search(label) and not sv._SECURITY_AMOUNT_RE.search(label) and not sv._PER_SHARE_LABEL_RE.search(label)) \
-        or (sv._COUNT_RE.search(label) and not sv._MONEY_RE.search(label) and not sv._PER_SHARE_LABEL_RE.search(label) and value == number.value)
+    if barred:
+        label, column = line.split(" | ")[0], source.heading(index, line, start) if index is not None else ""
+        place = line[:start].count(" | ")
+        for at, cell in enumerate(line.split(" | ")):  # a "Unit" column: "Uptime | % | 99.95"
+            cell = cell.strip()
+            unit = None if at in (0, place) else _RATE.fullmatch(cell)
+            if unit and unit.lastgroup in ("pct", "points", "bps", "x"):
+                return {"pct": PERCENT, "points": POINTS, "bps": "number bps", "x": "number x"}[unit.lastgroup]
+            if at not in (0, place) and canonical(cell) and len(cell) > 1:
+                return f"number {cell}"
+        rate = f"{column} {sv._PERCENT_RE.sub(' ', label)}"
+    else:
+        # Only words that lead up to the number: "Margin (bps): 25", not "fell 25 basis points and we signed 60".
+        clause = re.split(r"[.;,]\s|\b(?:and|while|but|with|as|whereas)\b", line[:start])[-1]
+        label, column = " ".join(clause.split()[-8:]), ""
+        rate = (re.search(r"(?:%|\bbps|\bbasis points|\bper\s?cent(?:age)?|\bpct)\W*(?:was|is|were|of|at|to)?\W*$", label, re.IGNORECASE) or [""])[0]
+    if small and not number.group(3):
+        if re.search(r"\bbps\b|basis points", rate, re.IGNORECASE):
+            return "number bps"
+        if _LABEL_PERCENT.search(rate) or line[number.end():].lstrip(" )").startswith("| %"):
+            return PERCENT
     if claimed == PERCENT:
         return PERCENT if small and not number.group(3) and _LABEL_RATE.search(f"{label} {column}") else NUMBER
-    if counted:
+    scaled = value != number.value  # the document's own scale applies to amounts, not to counts
+    bought = _SHARES_AS_MONEY.search(label)
+    if sv._STRONG_COUNT_RE.search(label) or sv._HEADCOUNT_END_RE.search(label.strip(" :|")):
         return COUNT
-    if claimed == USD or (sv._MONEY_RE.search(label) and not sv._VAGUE_LABEL_RE.search(label)
-                           and (value != number.value or claimed is None)):
+    if sv._SECURITY_RE.search(label) and not bought and not sv._SECURITY_AMOUNT_RE.search(label) and not sv._PER_SHARE_LABEL_RE.search(label):
+        return COUNT
+    if not bought and not scaled and sv._COUNT_RE.search(label) and not sv._MONEY_RE.search(label) and not sv._PER_SHARE_LABEL_RE.search(label):
+        return NUMBER  # "Buildings | 4,500": a count or an amount, and nothing says which
+    if claimed == USD or ((sv._MONEY_RE.search(label) or bought) and not sv._VAGUE_LABEL_RE.search(label) and (scaled or claimed is None)):
+        before = re.search(r"(?<![A-Za-z])([A-Za-z\u00c0-\u024f]{1,3})\s?$", line[:start])
+        if before and before.group(1).lower() not in sv._PLAIN_WORD and not barred:
+            return OPEN_MONEY  # "z\u0142 200 million": a mark that is not on any list here
         return source.money(index)
     return NUMBER
 
@@ -308,8 +345,15 @@ def stored_format(spec):
 
 
 # Written round a figure's place by the model; the figure carries its own.
-_BEFORE_PLACE = re.compile(rf"(?:{_SIGN})\s*$", re.IGNORECASE)
-_AFTER_PLACE = re.compile(rf"\s*(?:%|-?\s?(?:{sv._SPELLED}|bn|mn|mln|per\s?cent|{_WORD}|(?-i:{_CODES}|[MBK]))\b)", re.IGNORECASE)
+_WRAP = r"[\s*_()\[\]\u00a0]*"
+_BEFORE_PLACE = re.compile(rf"(?:{_SIGN}){_WRAP}$", re.IGNORECASE)
+_AFTER_PLACE = re.compile(
+    rf"{_WRAP}-?(?:%|(?:{sv._SPELLED}|bn|bln|mn|mln|tn|trn|per\s?cent|pct|pounds?|{_WORD}|(?-i:{_CODES}|[mMbBkKT]))\b)", re.IGNORECASE)
+
+
+def adds_unit(before, after):
+    """True if the words beside a figure's place add a currency, a size or a percent sign to it."""
+    return bool(_BEFORE_PLACE.search(before) or _AFTER_PLACE.match(after))
 
 
 def clean_template(sentence, place="{value}"):

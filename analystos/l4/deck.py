@@ -37,7 +37,7 @@ from analystos.catalog import load_catalog
 from analystos.l3.engagement import validate_engagement
 from analystos.l4 import house
 from analystos.l4.export import printed_decimals, round_half_up
-from analystos.l4.units import canonical, unit_in
+from analystos.l4.units import canonical, quoted_unit
 from analystos.packs import work as work_products
 from analystos.packs.consulting import check_deck_spec, client_text_of
 
@@ -94,24 +94,6 @@ def _nonzero(text, value):
     return text if value > 0 or text.startswith("-") else "-" + text
 
 
-_QUOTED_UNIT_RE = re.compile(r"[\d.](?:\s?(?:thousand|million|billion|trillion|bn|mn|mm|[kKmMbB])\b)?\s?(bps?|basis points?|times)\b(?!\s+(?:a|per|each|every)\b)", re.IGNORECASE)
-
-
-def quoted_unit(figure, figures=None):
-    """The unit a client's own words print beside a plain figure ("25 bps", "180 g"), or "". A sum,
-    difference or average of ``figures`` that all have one unit has it too."""
-    if figures and figure.get("basis") == "computed" and figure.get("unit") in ("count", "other") \
-            and figure.get("operation") in ("sum", "difference", "remainder", "average"):
-        units = [quoted_unit(figures[i], figures) if i in figures else "" for i in figure.get("inputs") or []]
-        if units and all(units) and len({canonical(u) for u in units}) == 1:
-            return max(units, key=len)
-    if figure.get("unit") not in ("count", "other") or figure.get("basis") != "client":
-        return ""
-    quote = str(figure.get("quote") or "")
-    found = _QUOTED_UNIT_RE.search(quote)
-    return found.group(1) if found else unit_in(quote, figure["value"])
-
-
 def format_value(figure, figures=None):
     """The one way a figure's value is written anywhere in a deck: sentences, tiles,
     chart labels and the sources slides all use it."""
@@ -131,7 +113,7 @@ def exact_value(figure, figures=None):
     """The value as stored, to four decimal places, so a reader can redo every calculation
     on the sources slides by hand; written with the same unit marks as ``format_value``."""
     value, unit = figure["value"], figure["unit"]
-    text = _trim(f"{abs(value):,.4f}")
+    text = _trim(f"{abs(value):,.{max(4, printed_decimals(value, 10)) if figure.get('basis') == 'client' else 4}f}")
     sign = "-" if value < 0 and text.strip("0.,") else ""
     if unit == "percent":
         return f"{sign}{text}%"
@@ -158,14 +140,14 @@ def value_cell(figure, figures=None):
 def _format_value(figure):
     value, unit = figure["value"], figure["unit"]
     small = abs(value) < 1 and value != 0
-    if figure.get("basis") == "client" and not float(value).is_integer() and unit != "ratio":
+    if figure.get("basis") == "client" and not float(value).is_integer() and (unit != "ratio" or printed_decimals(value, 10) > 2):
         # The client's own figure keeps the decimals they gave: 5.125% is not "5.1%", nor 12.5 "13".
-        places = printed_decimals(value)
+        places = printed_decimals(value, 10)
         text = round_half_up(abs(value), max(2, places) if unit == "usd" else places)
         sign = "-" if value < 0 else ""
         if unit == "usd":
             return f"{sign}${text}"
-        return f"{sign}{text}" + {"percent": "%", "points": " pts", "months": " months"}.get(unit, "")
+        return f"{sign}{text}" + {"percent": "%", "points": " pts", "months": " months", "ratio": "x"}.get(unit, "")
     if unit in ("percent", "points"):
         text = _trim(round_half_up(value, 2)) if small else _trim(round_half_up(value, 1))
         return f"{text}%" if unit == "percent" else f"{text} {'pt' if text.lstrip('-') == '1' else 'pts'}"

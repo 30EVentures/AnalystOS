@@ -167,6 +167,8 @@ def _misreadable(text, match):
     if not _GROUPED_RE.fullmatch(digits.rstrip(",")):
         return True
     before, after = text[max(0, start - 5):start], text[end:end + 5]
+    if re.match(r"\s?[\u00bc-\u00be\u2150-\u215e]|/\d|\s\d/\d", after) or re.search(r"\d/$", before):
+        return True  # "5\u215b%", "5 1/8%"
     if digits[0] == "." and before[-1:].isdigit():
         return True  # the end of "1.2.3"
     if re.search(r"\d[.,'\u2019]$", before) or re.match(r"['\u2019]\d{3}(?!\d)|[.,]\d", after):
@@ -210,10 +212,14 @@ def _numbers(text):
         yield _Number(match)
 
 
+# Every currency code read as one, wider than the list a unit may not follow above.
+CURRENCY_CODES = "USD|EUR|GBP|CAD|AUD|CHF|JPY|INR|SEK|NOK|DKK|CNY|RMB|HKD|SGD|NZD|BRL|MXN|ZAR|KRW|PLN|AED|SAR|ILS|TRY|THB|MYR|IDR|HUF|CZK|TWD|PHP|VND|CLP|COP|ARS|EGP|NGN|KES|PKR|BDT|LKR|QAR|KWD|BHD|OMR|RON|BGN|UAH|ISK|RUB|KZT|MAD|GHS"
+
+
 # --- the size a heading declares ------------------------------------------------------
 _CURRENCY = (
-    rf"(?:(?:US|CA|AU|HK|NZ|[CASRN])?\$|[{_SIGNS}]|(?-i:USD|EUR|GBP|CAD|AUD|CHF|JPY|INR|SEK|NOK|DKK|CNY|RMB|HKD|SGD|NZD|BRL|MXN|ZAR|KRW|PLN|AED|SAR|ILS|TRY|Rs)\b\.?"
-    r"|(?:(?:U\.?\s?S\.?|United States|Canadian|Australian|Hong Kong|Singapore)\s+)?dollars\b|euros?\b|pounds?(?:\s+sterling\b|\b(?!\s+of\b))|sterling\b"
+    rf"(?:(?-i:[A-Z]{{1,3}})?\$|[{_SIGNS}]|(?-i:{CURRENCY_CODES}|Rs|RM|kr)\b\.?"
+    r"|(?:(?:U\.?\s?S\.?|United States|Canadian|Australian|Hong Kong|Singapore|New Zealand)\s+)?dollars\b|euros?\b|pounds?(?:\s+sterling\b|\b(?!\s+of\b))|sterling\b"
     r"|(?:Japanese\s+)?yen\b|(?:Indian\s+)?rupees\b|(?:Swiss\s+)?francs\b|(?:(?:Norwegian|Swedish|Danish)\s+)?(?:kroner|kronor|krone)\b|renminbi\b|yuan\b)")
 _PLURAL = "thousands|millions|billions|trillions|crores?|lakhs?"
 _THOUSANDS = "(?:['\u2019]?000(?:['\u2019]?s)?)"

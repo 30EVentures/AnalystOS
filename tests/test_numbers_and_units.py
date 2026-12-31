@@ -175,6 +175,87 @@ class CalculationTest(unittest.TestCase):
         self.assertIsNotNone(_resolve_chart({"series": [{"fact_index": 0}, {"fact_index": 2}]}, facts))
 
 
+class ReviewFindingsTest(unittest.TestCase):
+    """What two independent reviews got past the first version."""
+
+    def test_money_rows_that_sound_like_counts(self):
+        for row in ("Share repurchases", "Treasury shares", "Personnel costs", "Stock-based compensation"):
+            document = f"($ in millions)\nItem | 2026\n{row} | 450.5\nRevenue | 1,842.0"
+            self.assertEqual(shown(document, 450.5e6, "usd", f"{row} | 450.5"), "$450.5M", row)
+        document = "($ in millions, except share data)\nItem | 2026\nShares outstanding | 85,250,000"
+        self.assertEqual(shown(document, 85_250_000, "usd", "Shares outstanding | 85,250,000"), "85,250,000")
+
+    def test_a_rate_word_does_not_stick_to_the_next_number(self):
+        self.assertEqual(shown("Margins fell 25 basis points and we signed 60 leases", 60, "percent", "60 leases"), "60")
+        self.assertEqual(shown("The percentage of sites audited rose and 45 were closed", 45, "percent", "45 were closed"), "45")
+        self.assertEqual(shown("Spread (bps): 25", 25, "percent"), "25 bps")
+
+    def test_a_currency_not_on_a_list_is_never_dollars(self):
+        for amount in ("kr 200 million", "THB 200 million", "RM 200 million", "R 200 million", "NT$200 million", "MX$200 million", "IDR 200 million",
+                       "zł 200 million", "200 million New Zealand dollars", "200 million Fijian dollars"):
+            text = f"Revenue was {amount} this year. A USD 5 million loan was repaid."
+            self.assertFalse(shown(text, 2e8, "usd", f"Revenue was {amount}").startswith("$"), amount)
+        self.assertEqual(shown("We raised $5 million CAD", 5e6), "C$5.0M")
+        self.assertEqual(shown("We raised CAD $4 million", 4e6), "C$4.0M")
+        self.assertEqual(shown("We raised $4 million USD", 4e6), "$4.0M")
+
+    def test_a_neighbours_currency_is_not_borrowed(self):
+        text = "Marketing spend was 20 million, of which €3 million was in Europe. Revenue was $90 million."
+        self.assertEqual(shown(text, 2e7, "usd", "Marketing spend was 20 million"), "20.0M")
+
+    def test_a_unit_column(self):
+        self.assertEqual(shown("Metric | Unit | 2026\nUptime | % | 99.95", 99.95, "number", "Uptime | % | 99.95"), "99.95%")
+
+    def test_printed_decimals_survive(self):
+        for text, value, expected in (("The ratio was 1.08345", 1.08345, "1.08345"), ("A rate of 0.00125%", 0.00125, "0.00125%"), ("A rate of 4.12345%", 4.12345, "4.12345%"),
+                                      ("It cost $0.00025 each", 0.00025, "$0.00025"), ("It cost $1,250.75", 1250.75, "$1,250.75"),
+                                      ("Worth $1.23456 trillion", 1.23456e12, "$1.23456T")):
+            self.assertEqual(shown(text, value), expected)
+
+    def test_fractions_are_not_cut_short(self):
+        for text in ("The 5\u215b% notes", "The 5 1/8% notes"):
+            self.assertEqual(certain(text), [], text)
+
+    def test_doubled_units_are_refused_or_removed(self):
+        fact, _ = verify("Revenue was £5bn", "Revenue was £5bn", 5e9, sentence="Revenue was GBP {value} pounds.")
+        self.assertEqual(fact["sentence"], "Revenue was {value}.")
+        for text in ("USD {{0}} x", "NOK {{0}} x", "{{0}}M", "{{0}} tn", "**{{0}}** million", "{{0}} per cent", "{{0}} pounds"):
+            self.assertTrue(narrate._validate_paragraph(text, [fact]), text)
+        points, _ = verify("Margin rose 1.8 percentage points", "Margin rose 1.8 percentage points", 1.8)
+        from analystos.l4.export import value_in
+        self.assertEqual(value_in("** points wider", points), "1.8")
+
+    def test_foreign_dollars_are_not_dollars_in_a_deck(self):
+        for text in ("we spent C$40 million there", "we spent A$40 million there", "we spent $40 million CAD there", "we spent CAD $40 million there",
+                     "we spent £40 million there", "we spent 40 million pounds there", "we spent kr 40 million there", "we spent THB 40 million there"):
+            self.assertFalse(quote_number_is_whole(text, text), text)
+        for text in ("we spent $40 million there", "we spent US$40 million there", "we spent USD 40 million there"):
+            self.assertTrue(quote_number_is_whole(text, text), text)
+
+    def test_dollars_in_words_are_dollars_in_a_deck(self):
+        for text in ("USD 40 million", "40 million dollars", "40 million US dollars", "40 million USD", "US$40 million"):
+            self.assertEqual((find_numbers(text)[0].kind, find_numbers(text)[0].value), ("usd", 4e7), text)
+        for text in ("40 million Canadian dollars", "40 million users"):
+            self.assertNotEqual(find_numbers(text)[0].kind, "usd", text)
+        self.assertFalse(quote_number_is_whole("sales were 40 million", "sales were 40 million dollars"))
+
+    def test_a_deck_figure_keeps_its_decimals_and_whole_unit(self):
+        from analystos.l4 import deck
+        for quote, value, unit, text in (("debt is 2.125x profit", 2.125, "ratio", "2.125x"), ("debt is 12.5x profit", 12.5, "ratio", "12.50x"),
+                                         ("fees are 85 cents each", 85, "other", "85 cents"), ("speed is 120.5 km/h there", 120.5, "other", "120.5 km/h"),
+                                         ("rent is 9 times a year", 9, "other", "9")):
+            shown = deck.standing_value({"basis": "client", "quote": quote, "value": value, "unit": unit})
+            self.assertEqual(shown, text)
+
+    def test_a_deck_quote_keeps_its_unit(self):
+        self.assertFalse(quote_number_is_whole("the spread is 25", "the spread is 25 bps"))
+        self.assertIsNone(find_numbers("a load of 5T")[0].value)
+        from analystos.packs.consulting import _units_clash
+        self.assertTrue(_units_clash("sum", ["g", "seconds"]))
+        self.assertTrue(_units_clash("product", ["", "bps"]))
+        self.assertFalse(_units_clash("sum", ["g", "grams", ""]))
+
+
 class DeckMemoWorkbookTest(unittest.TestCase):
     def test_the_same_size_words(self):
         for word, size in SIZES.items():
@@ -194,7 +275,7 @@ class DeckMemoWorkbookTest(unittest.TestCase):
         self.assertEqual(deck.format_value({**base, "unit": "count", "value": 12.5, "quote": "about 12.5 staff"}), "12.5")
 
     def test_format_shown_keeps_what_was_printed(self):
-        for value, spec, text in ((5.125, "percent", "5.125%"), (2.55, "number", "2.55"), (12.345678901, "percent", "12.3%"), (1.5e12, "usd", "$1.5T")):
+        for value, spec, text in ((5.125, "percent", "5.125%"), (2.55, "number", "2.55"), (12.345678901, "percent", "12.3456789%"), (1.5e12, "usd", "$1.5T")):
             self.assertEqual(format_shown(value, spec), text)
 
 

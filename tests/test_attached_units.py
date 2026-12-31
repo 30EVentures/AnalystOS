@@ -32,9 +32,9 @@ def verified(document, *segments):
 
 class WholeNumberTest(unittest.TestCase):
     KNOWN = [("200g", 200, 20), ("1.5kg", 1.5, 1), ("128GB", 128, 12), ("5000mAh", 5000, 500), ("8h", 8, None), ("12.5x", 12.5, 12),
-             ("25bps", 25, 2), ("12pp", 12, 1), ("0.8g", 0.8, 0), ("3.5GHz", 3.5, 3), ("1,240kg", 1240, 124), ("90min", 90, 9),
+             ("25bps", 25, 2), ("12pp", 12, 1), ("0.8g", 0.8, 0), ("3.5GHz", 3.5, 3), ("1,240kg", 1240, 124), ("90mins", 90, 9),
              ("240V", 240, 24), ("1.8L", 1.8, 1)]
-    UNKNOWN = ["50mn", "$50mln", "5tn", "25trn", "2024E", "FY2026E", "1,842a", "1,240employees", "100cr", "10th", "50bln", "12mio"]
+    UNKNOWN = ["50mn", "$50mln", "5tn", "25trn", "2024E", "FY2026E", "1,842a", "1,240employees", "100cr", "10th", "50bln", "12mio", "90min", "45min the second half", "450EUR million"]
 
     def test_a_known_attached_unit_leaves_the_number_whole(self):
         for text, true, wrong in self.KNOWN:
@@ -101,8 +101,8 @@ class LengthTest(unittest.TestCase):
     def test_a_line_that_names_a_length_makes_mm_millimetres(self):
         for line, cite, values in [
             ("Width: 200 mm", "Width: 200 mm", [200]), ("Width: 200mm", "200mm", [200]), ("Width | 200 mm | 180 mm", "Width | 200 mm | 180 mm", [200, 180]),
-            ("Dimensions: 200 x 100 x 50 mm", "Dimensions: 200 x 100 x 50 mm", [200, 100, 50]), ("Depth (mm): 12.5 mm", "12.5 mm", [12.5]),
-            ("Dimensions: 200mm (W) x 100mm (H)", "Dimensions: 200mm (W) x 100mm (H)", [200, 100]), ("The height is 90 mm.", "90 mm", [90]),
+            ("Dimensions: 200 x 100 x 50 mm", "Dimensions: 200 x 100 x 50 mm", [200, 100, 50]), ("Diameter (mm): 12.5 mm", "12.5 mm", [12.5]),
+            ("Dimensions: 200mm (W) x 100mm (H)", "Dimensions: 200mm (W) x 100mm (H)", [200, 100]),
         ]:
             with self.subTest(line=line):
                 self.assertEqual(self.reads(f"Label A\n{line}\nPrice: $20\n", cite), values)
@@ -110,12 +110,14 @@ class LengthTest(unittest.TestCase):
     def test_money_and_counts_stay_millions(self):
         for line in ["Market depth: 5mm shares", "Market depth: 5mm", "Order book depth was 5mm shares", "Backlog length: 5mm", "Width: $5mm", "Width: 5mm EUR",
                      "Depth ($): 5mm", "Width: USD 5mm", "The height of 5mm users", "Class B tranche thickness: 5mm", "Revenue: 5mm", "WIDTH: 5MM",
-                     "They are 5mm wide", "5mm long"]:
+                     "They are 5mm wide", "5mm long", "Depth: 5mm", "Thickness: 5mm", "The width was 5mm."]:
             with self.subTest(line=line):
                 self.assertEqual(self.reads(f"Update\n{line}\n", line), [5e6])
 
     def test_one_money_use_of_mm_anywhere_settles_it(self):
-        self.assertEqual(self.reads("Depth | 5mm\nRevenue | 20mm\n", "Depth | 5mm"), [5e6])
+        for other in ["Revenue | 20mm", "Results ($mm)", "Metric ($) | 2023", "Results (in mm)", "US$ in mm"]:
+            with self.subTest(other=other):
+                self.assertEqual(self.reads(f"{other}\nHeight | 5mm\n", "Height | 5mm"), [5e6])
 
     def test_m_is_always_million(self):
         for line in ["Length: 5 m", "Market depth: 5m shares", "The app reached a height of 12m users", "Adjusted EBITDA: 45m\u00b2", "SEK 45m\u00b2", "Length of 5m pounds"]:
@@ -154,13 +156,35 @@ class ReviewCasesTest(unittest.TestCase):
     def test_a_full_stop_before_a_scale_word(self):
         self.assertEqual(parse_numbers("$5.million and $5.m"), [5e6, 5e6])
 
-    def test_points_and_attached_units_never_take_the_declared_scale(self):
-        for text in ["25bp", "25 bp", "12pp", "12ppt", "20g", "45MW"]:
+    def test_points_never_take_the_declared_scale(self):
+        for text in ["25bp", "25 bp", "12pp", "12ppt"]:
             doc = f"In millions of U.S. dollars\nRevenue was $1,842. The spread widened {text}."
             n = float(text[:2])
             with self.subTest(text=text):
                 self.assertTrue(value_supported(n, f"The spread widened {text}", M, number_classes(doc)))
                 self.assertFalse(value_supported(n * M, f"The spread widened {text}", M, number_classes(doc)))
+
+    def test_under_a_declared_scale_only_a_rate_may_touch_a_number(self):
+        # a footnote letter or a glued "in" is not evidence of a unit: "1,842d" is 1,842 million
+        for line in ["Revenue | 1,842d | 1,715", "Net sales were 1,842in 2023.", "Revenue | $ | 1,842.0d", "Revenue 1,842g 1,715", "Revenue was $1,842in 2023"]:
+            doc = f"(in millions)\nItem | 2023 | 2022\n{line}\n"
+            for cite in (line.rstrip("."), "1,842"):
+                with self.subTest(line=line, cite=cite):
+                    self.assertFalse(value_supported(1842, cite, M, document_classes(doc)))
+        clean = document_classes("(in millions)\nItem | 2023 | 2022\nRevenue | 1,842 | 1,715\nRevenue was 1,842in 2023. Spreads widened 1,715bps.\n")
+        for value in (1842, 1715):
+            self.assertIn((value * M, True), supported_values(f"{value:,}", M, clean))
+
+    def test_a_capital_letter_or_a_code_before_a_rate_is_not_money(self):
+        for text, n in [("Series A 1.0x liquidation preference", 1), ("A 25bps increase", 25), ("Term Loan A 4.5x", 4.5), ("US 10yr yield", 10),
+                        ("A 200g pack", 200), ("Net debt USD 2.0x", 2)]:
+            with self.subTest(text=text):
+                self.assertEqual(parse_numbers(text), [n])
+
+    def test_yen_yuan_won_and_footnote_marks(self):
+        for mark in ["\u5186", "\u5143", "\uc6d0", "\u2460", "\u1d43"]:
+            with self.subTest(mark=mark):
+                self.assertEqual(parse_numbers(f"1,842{mark}"), [1842])
 
     def test_hostile_text_is_read_in_linear_time(self):
         for text in ["1," * 60_000 + "1z", "1" * 60_000 + "z", "1.1" * 40_000 + "z", "1,,," * 30_000 + "z", "Width: " + "1 mm x " * 20_000, "1 " + " " * 60_000 + "z", "Width: " + "1" * 300 + " mm z", "Width: " + "1 mm 1," * 50 + "z"]:

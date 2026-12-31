@@ -3954,12 +3954,15 @@ verified as 20 and refused as 200. Slice 158 recorded this and left it for the o
   repo's own fixtures.
 - **Unknown letters mean no number.** "50mn", "5tn" and "2024E" are refused. "50mn" is fifty million to a
   person, and reading it as 50 would mark a figure a million times too small as verified.
-- **"mm" is a length only on the document's own evidence.** Every line that prints a number in "mm" must start by
-  naming a length and hold only numbers. One other use ("Revenue | 20mm") and all of them stay millions.
+- **"mm" is a length only on the document's own evidence.** Every line that prints a number in "mm" must be only a
+  length's name and numbers. One other use ("Revenue | 20mm", a "($mm)" heading) and all of them stay millions.
 - **"m" stays million, always.** The first version read "Width: 5 m" as metres from the words in the quote. An
   independent review showed it verified "Market depth: 5m shares" as 5 metres, and that a quote could drop the "$"
   to get there. "Length: 5 m" is therefore still refused at 5: a lost length is a smaller fault than lost money.
-- **Money with a unit touching it is not read.** "$45m in 2023" often loses its space and becomes "$45min".
+- **Under a declared scale only a rate ("x", "bps") may touch a number.** A second review showed "1,842d", a footnote
+  letter in a table in millions, verified as 1,842: a million times too small. So "200g" is not read there.
+- **Money with a unit touching it is not read, and "min" is not on the list.** "$45m in 2023" often loses its space
+  and becomes "$45min".
 - **One reader.** The analyzer kept its own copy of the pattern, used only by tests; it now imports the verifier's.
 - **Earlier seals that now fail:** one that sealed a cut-short number (20 for "200g"), or a millimetre line as millions.
 - **Known gaps, not changed here.** A quote may stop before the size word: from "Revenue: 50mn" or "$50 million", the

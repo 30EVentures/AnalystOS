@@ -26,6 +26,7 @@ Separately, "Width: 200 mm" and "Length: 5 m" are read as 200 million and 5 mill
 2. **An attached unit on a fixed list does not hide the number**: "200g" is 200, "12x" is 12,
    "25bps" is 25. Any other attached letters ("50mn", "2024E", "1,842a"), or a currency with a
    unit ("$45min"), mean the number is not read: refused, not guessed.
+   Where the document declares a scale, only a rate ("12x", "25bps") may touch a number.
 3. **"mm" is millimetres only where the document's own lines say so** ("Width: 200 mm"), with no
    other use of "mm" in it and no declared scale. "m" stays million. (Narrowed after review:
    the first version took "m" and "mm" from the words of the quote, and read money as metres.)

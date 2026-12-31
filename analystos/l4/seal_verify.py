@@ -67,15 +67,16 @@ _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 # Units that may touch the number ("200g", "12x"). Other touching letters ("50mn", "2024E") may be
 # a size not known here, so that number is not read at all. docs/seal.md prints both lists.
 ATTACHED_UNITS = (
-    "g gm gms gram grams kg kgs mg mcg µg μg lb lbs oz s sec secs ms min mins h hr hrs hour hours d day days wk wks yr yrs "
+    "g gm gms gram grams kg kgs mg mcg µg μg lb lbs oz s sec secs ms mins h hr hrs hour hours d day days wk wks yr yrs "
     "cm km kms nm µm μm in inch inches ft yd mi miles sqm sqft ha l ml cl dl gal bbl w mw kw gw wh kwh mwh gwh twh j kj mj kcal "
     "cal hp v mv kv ma mah ah n kn pa kpa mpa psi hz khz mhz ghz kb mb gb tb kbps mbps gbps db dba lm rpm mph kph kmh ppm px fps "
     "dpi x fold bp bps pp ppt pt pts pct percent").split()
-ATTACHED_CODES = "usd eur gbp cad aud chf jpy".split()
-_LETTER = "[^\\W\\d_\u00b2\u00b3\u00b9\u2070-\u2079]"  # of any alphabet; a superscript is a footnote mark
+ATTACHED_CODES = "usd eur gbp cad aud chf jpy 円 元 원".split()
+# A letter of any alphabet; superscripts and circled numbers are footnote marks.
+_LETTER = "[^\\W\\d_\u00aa\u00b2\u00b3\u00b9\u00ba\u02b0-\u02b8\u1d2c-\u1d6a\u2070-\u2079\u2460-\u2473]"
 _SCALE = "thousand|million|billion|bn|mm|k|m|b"
-# "h" only in lower case and "min" not before a number: "1H25", and "$45m in 2023" printed without its space.
-_UNIT = "|".join({"h": "(?-i:h)", "min": r"min(?!\s*\d)"}.get(u, u) for u in ATTACHED_UNITS)
+# "h" only in lower case ("1H25"). "min" is left out: "45m in 2023" often loses its space.
+_UNIT = "|".join("(?-i:h)" if u == "h" else u for u in ATTACHED_UNITS)
 # "(?=(...))\\2" takes the longest run of digits and never gives one back: "200g" was read as 20.
 # The last branch consumes a number that may not be read, so that no part of it is tried again.
 _NUMBER_TOKEN_RE = re.compile(
@@ -83,22 +84,22 @@ _NUMBER_TOKEN_RE = re.compile(
     rf"(?=(\d+(?:,+\d+)*(?:,+(?!{_LETTER}|[\d,]))?(?:\.\d+|\.(?!{_LETTER}|\d)|\.(?=(?:{_SCALE})(?!{_LETTER})))?|\.\d+))\2"
     rf"(?:\s*({_SCALE})?(?!{_LETTER})"
     rf"|(?P<unit>(?=x\d|(?:{_UNIT})(?!{_LETTER}|\d)))"
-    rf"|(?=(?:{'|'.join(ATTACHED_CODES)})(?!{_LETTER}|\d))"
+    rf"|(?=(?:{'|'.join(ATTACHED_CODES)})(?!{_LETTER}|\d|\s*(?:{_SCALE}|mn|mln|bln|tn|trillion)\b))"
     r"|(?P<unread>))",
     re.IGNORECASE,
 )
 _MONEY_BEFORE_RE = re.compile(
     "(?:[$\u20ac\u00a3\u00a5\u20b9\u20a9\u20bd\u20ba\u20aa\u20ab\u20b1\u0e3f]|\\b(?:USD|EUR|GBP|CAD|AUD|CHF|JPY|INR|SEK|NOK|DKK|CNY|RMB|HKD|SGD|"
-    "NZD|BRL|MXN|ZAR|KRW|Rs\\.?|US|C|A))\\s*$")
+    "NZD|BRL|MXN|ZAR|KRW|Rs\\.?))\\s*$")
 
 
 def _numbers(text):
     """A match for every number in ``text`` that can be read. Money with a physical unit ("$45min",
-    from "$45m in") is one that cannot."""
+    from "$45m in") is one that cannot; a rate after a currency can ("USD 2.0x")."""
     for match in _NUMBER_TOKEN_RE.finditer(text):
         if match.group("unread") is not None:
             continue
-        if match.group("unit") is not None and (
+        if match.group("unit") is not None and not _RATE_AFTER_RE.match(text, match.end()) and (
                 "$" in match.group(0) or _MONEY_BEFORE_RE.search(text[max(0, match.start() - 8):match.start()])):
             continue
         yield match
@@ -362,7 +363,10 @@ def _cents(digits):
 
 
 def _skipped(text, match):
-    """True for a date."""
+    """True for a date, or for a number with a unit touching it that is not a rate. Only used where
+    a scale is declared: there "1,842d" and "1,842in 2023" are amounts beside a footnote or a word."""
+    if match.group("unit") is not None and not _RATE_AFTER_RE.match(text, match.end()):
+        return True
     if "$" in match.group(0) or match.group(3):
         return False
     return bool(re.fullmatch(r"(?:19|20)\d\d", match.group(2).rstrip(".,"))
@@ -447,7 +451,7 @@ def _prose_class(text, match, previous, section=None):
         return UNCLEAR
     digits = _digits(match)
     money = "$" in match.group(0) or bool(_CURRENCY_BEFORE_RE.search(before))
-    if match.group("unit") is not None or _PER_SHARE_AFTER_RE.match(after) or (not money and _RATE_AFTER_RE.match(after)):
+    if _PER_SHARE_AFTER_RE.match(after) or (not money and _RATE_AFTER_RE.match(after)):
         return UNIT
     if _OTHER_BASIS_AFTER_RE.match(after) or _ROW_SCALE_RE.search(before[-80:]):
         return UNCLEAR
@@ -632,13 +636,13 @@ def _classes_in_text(text):
 
 def _key(text, match):
     percent = re.match(r"\s*\)?\s*%", text[match.end():match.end() + 3])
-    return _digits(match) + ("%" if percent else "")
+    return _digits(match) + ("%" if percent else "" if match.group("unit") is None else "~")
 
 
 def number_classes(source_text):
     """``{digits as printed, commas removed: set}`` over the whole document: for each place a
     number appears, its class, or its multiplier where it spells its own scale word. A number
-    followed by ``%`` is kept apart, under ``"12.4%"``."""
+    followed by ``%`` is kept apart, under ``"12.4%"``, and one touching a rate under ``"25~"``."""
     found, base = {}, _amount_class(source_text)
     for text, match, kind in _classes_in_text(source_text):
         entry = base if kind == AMOUNT else kind or _SCALE_WORDS[match.group(3).lower()]
@@ -646,12 +650,14 @@ def number_classes(source_text):
     return found
 
 
-# A line that starts by naming a length, then only numbers in mm: "Width: 200 mm | 180 mm",
-# "Dimensions: 200mm (W) x 100mm (H)". Not "Market depth: 5mm", "Width: 5mm EUR" or "Depth ($): 5mm".
+# A line that is only a length's name and numbers in mm: "Width: 200 mm", "Height | 90 mm | 80 mm",
+# "Dimensions: 200mm (W) x 100mm (H)". "Depth" and "thickness" are left out: order books and tranches have them.
 _LENGTH_LINE_RE = re.compile(
-    r"\s*(?:the\s+)?(?:overall\s+)?(?:width|height|length|depth|diameter|radius|circumference|thickness|wingspan|wheelbase|dimensions)"
-    r"\s*(?:\((?:mm|[a-z](?:\s*x\s*[a-z]){0,2})\)\s*)?(?:[:=|]|(?:is|was)\b)?"
+    r"\s*(?:overall\s+)?(?:width|height|length|diameter|radius|circumference|wingspan|wheelbase|dimensions)"
+    r"\s*(?:\((?:mm|[a-z](?:\s*x\s*[a-z]){0,2})\)\s*)?[:=|]"
     r"(?:\s*(?:[|,x\u00d7/]|to\b|and\b|\((?:[a-z]|width|height|depth|length)\)|\d[\d,.]*(?![\d,.])(?:\s*(?-i:mm)\b)?))+\s*\.?\s*", re.IGNORECASE)
+# "($)", "$mm", "US$ in mm", "(in mm)": amounts here are money in a unit stated once.
+_MONEY_HEADING_RE = re.compile(r"[$\u20ac\u00a3\u00a5](?!\s?[\d.(-])|\bin\s+mm\b", re.IGNORECASE)
 
 
 def length_figures(source_text):
@@ -659,6 +665,8 @@ def length_figures(source_text):
     in finance, so one "mm" that is not plainly a length leaves them all as millions."""
     found = {}
     for line in _lines(source_text):
+        if _MONEY_HEADING_RE.search(line):
+            return {}
         mms = [m for m in _numbers(line) if (m.group(3) or "").lower() == "mm"]
         if mms and not (len(line) < 400 and _LENGTH_LINE_RE.fullmatch(line)):
             return {}
@@ -708,12 +716,16 @@ def supported_values(citation, doc_scale=1, classes=None):
         local.setdefault(_key(text, match), kind)
     out = []
     for match in _numbers(citation):
+        if match.group("unit") is not None and not _RATE_AFTER_RE.match(citation, match.end()):
+            continue
         numbers = parse_numbers(match.group(0))
         if not numbers:
             continue
         digits, key, word = _digits(match), _key(citation, match), match.group(3)
         plain, percent = (classes or {}).get(digits, set()), (classes or {}).get(digits + "%", set())
-        if key != digits:
+        if key.endswith("~"):
+            in_source = (classes or {}).get(key, set())
+        elif key != digits:
             in_source = percent or plain
         elif "$" in match.group(0) or word:
             in_source = plain or percent

@@ -64,11 +64,28 @@ _PLACEHOLDER_RE = re.compile(r"\{\{(\d+)\}\}")
 _THOUSANDS_SEP_RE = re.compile(r"(?<=\d),(?=\d{3}(?:\D|$))")
 _TRAILING_SCALE_RE = re.compile(r"\s*(?:thousand|million|billion|bn|mm|k|m|b)\s*$", re.IGNORECASE)
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+# Units that may touch the number ("200g", "12x"). Other touching letters ("50mn", "2024E") may be
+# a size not known here, so that number is not read at all. A digit after the unit makes it a
+# period or a name ("1H25"), except in "200x100".
+_ATTACHED_UNITS = (
+    "g|gm|gms|gram|grams|kg|kgs|mg|mcg|lb|lbs|oz|s|sec|secs|ms|min|mins|(?-i:h)|hr|hrs|hour|hours|d|day|days|wk|wks|yr|yrs|"
+    "cm|km|kms|nm|in|inch|inches|ft|yd|mi|miles|sqm|sqft|ha|l|ml|cl|dl|gal|bbl|w|mw|kw|gw|wh|kwh|mwh|gwh|twh|j|kj|mj|kcal|cal|hp|"
+    "v|mv|kv|ma|mah|ah|n|kn|pa|kpa|mpa|psi|hz|khz|mhz|ghz|kb|mb|gb|tb|kbps|mbps|gbps|db|dba|lm|rpm|mph|kph|kmh|ppm|px|fps|dpi|"
+    "x|fold|bp|bps|pp|ppt|pt|pts|pct|percent|usd|eur|gbp|cad|aud|chf|jpy")
+# "(?=(...))\\2" takes the longest run of digits and never gives one back: "200g" was read as 20.
 _NUMBER_TOKEN_RE = re.compile(
-    r"(\(?-?)\$?\s*(\d[\d,]*\.?\d*|\.\d+)\s*"
-    r"(thousand|million|billion|bn|mm|k|m|b)?(?![a-zA-Z])",
+    r"(\(?-?)\$?\s*(?=(\d+(?:,+\d+)*(?:,+(?![a-z\d,]))?(?:\.\d+|\.(?![a-z\d]))?|\.\d+))\2"
+    rf"(?:(?=(?:x(?=\d)|(?:{_ATTACHED_UNITS})(?![a-z0-9])))|\s*(thousand|million|billion|bn|mm|k|m|b)?(?![a-z]))",
     re.IGNORECASE,
 )
+# "m" and "mm" mean million unless the words right beside the number make it a length or an area.
+_LENGTH_BEFORE_RE = re.compile(
+    r"(?:\b(?:width|height|length|depth|diameter|radius|circumference|thickness|distance|wingspan|wheelbase|altitude|elevation)"
+    r"\s*(?:\([^)\d]{0,12}\)\s*)?(?:[:=|]|(?:is|was|of|at)\b)?\s*(?:(?:about|approximately|up to)\s+)?"
+    r"|\bdimensions\b[^\d\n]{0,20}(?:\d[\d.,]*\s*(?:mm|m)?\s*[x\u00d7]\s*){0,3})$", re.IGNORECASE)
+_LENGTH_AFTER_RE = re.compile(
+    r"[\u00b2\u00b3]|\s+(?:wide|tall|deep|thick)\b(?=\s*(?:$|[.,;:)\n]|(?:and|by)\b))"
+    r"|\s+in\s+(?:width|height|length|depth|diameter|thickness)\b")
 _SCALE_WORDS = {
     "k": 1_000, "thousand": 1_000,
     "m": 1_000_000, "mm": 1_000_000, "million": 1_000_000,
@@ -201,14 +218,24 @@ def citation_in_text(citation, folded_text):
     return bool(stripped) and stripped != key and found_as_whole(stripped, folded_text)
 
 
+def is_length(text, start, word, end):
+    """True if ``word`` ("m" or "mm"), printed after the number at ``start`` and ending at ``end``,
+    is metres or millimetres. It needs positive evidence right beside the number, lower case and no
+    currency: in doubt it is a million, as it is in a financial document."""
+    before = text[max(0, start - _NEARBY):start]
+    if word not in ("m", "mm") or "$" in text[start:end] or _CURRENCY_BEFORE_RE.search(before):
+        return False
+    return bool(_LENGTH_BEFORE_RE.search(before) or _LENGTH_AFTER_RE.match(text, end))
+
+
 def parse_numbers(text):
-    """Every number ``text`` spells, in order: ``$`` and commas stripped, a
-    trailing scale word applied, a leading ``-`` or ``(`` making it negative."""
+    """Every number ``text`` spells, in order: ``$`` and commas stripped, a trailing scale word
+    applied, a leading ``-`` or ``(`` making it negative. A number is read whole or not at all."""
     out = []
     for match in _NUMBER_TOKEN_RE.finditer(text):
         sign_part, digits, scale = match.groups()
         value = float(digits.replace(",", ""))
-        if scale:
+        if scale and not is_length(text, match.start(), scale, match.end()):
             value *= _SCALE_WORDS[scale.lower()]
         if not math.isfinite(value):
             continue  # a digit run too long for a float is "inf", not a number: it supports no value
@@ -327,11 +354,8 @@ def _cents(digits):
 
 
 def _skipped(text, match):
-    """A date, or a number the token pattern cut short ("1.85x")."""
-    whole = match.group(0)
-    if whole[-1] in "0123456789." and text[match.end():match.end() + 1].isdigit():
-        return True
-    if "$" in whole or match.group(3):
+    """True for a date."""
+    if "$" in match.group(0) or match.group(3):
         return False
     return bool(re.fullmatch(r"(?:19|20)\d\d", match.group(2).rstrip(".,"))
                 or _CALENDAR_BEFORE_RE.search(text[max(0, match.start(2) - 20):match.start(2)]))

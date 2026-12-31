@@ -78,7 +78,7 @@ from threading import Lock
 import anthropic
 
 from analystos.l2.prompt_safety import sanitize_title
-from analystos.l4.seal_verify import number_classes, supported_values
+from analystos.l4.seal_verify import number_classes, parse_numbers as _parse_numbers, supported_values  # noqa: F401
 from analystos.models import model_name
 
 # A dense filing (four tables, dozens of figures) makes the model want to
@@ -500,41 +500,6 @@ def _really_in_document(exact_text, match_document):
         return True
     stripped = _TRAILING_SCALE_RE.sub("", key).strip()
     return bool(stripped) and stripped != key and _found_as_whole(stripped, match_document)
-
-
-_NUMBER_TOKEN_RE = re.compile(
-    r"(\(?-?)\$?\s*(\d[\d,]*\.?\d*|\.\d+)\s*"
-    r"(thousand|million|billion|bn|mm|k|m|b)?(?![a-zA-Z])",
-    re.IGNORECASE,
-)
-_SCALE_WORDS = {
-    "k": 1_000, "thousand": 1_000,
-    "m": 1_000_000, "mm": 1_000_000, "million": 1_000_000,
-    "b": 1_000_000_000, "bn": 1_000_000_000, "billion": 1_000_000_000,
-}
-
-
-def _parse_numbers(text):
-    """Every real number ``text`` spells out, in order - not just the first.
-    Each is stripped of ``$``/commas, given its trailing scale word
-    (``K``/``M``/``B``, ``thousand``/``million``/``billion``) and its
-    accounting-style sign (a leading ``-`` or an opening ``(``). A model
-    that cites a whole multi-column table row ("Revenue | 1,842.0 | 1,788.0
-    | 1,715.0") means one specific cell; its value is checked against all
-    of them, never invented - only the digits the text itself contains.
-    """
-    out = []
-    for match in _NUMBER_TOKEN_RE.finditer(text):
-        sign_part, digits, scale = match.groups()
-        value = float(digits.replace(",", ""))
-        if scale:
-            value *= _SCALE_WORDS[scale.lower()]
-        if not math.isfinite(value):
-            continue  # a digit run too long for a float is "inf", not a number: it must match nothing
-        if "-" in sign_part or "(" in sign_part:
-            value = -value
-        out.append(value)
-    return out
 
 
 _SCALE_DECLARATION_RE = re.compile(

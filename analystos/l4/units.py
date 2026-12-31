@@ -16,8 +16,10 @@ derive the same unit from the same citation.
 import math
 import re
 
-# One canonical name per unit, then its spellings. Left out on purpose: "in" (a word), "m" and
-# "mm" (the number parser reads them as million), "min" (also "minimum"), a bare "degrees" (of which scale?), and
+from analystos.l4.seal_verify import is_length
+
+# One canonical name per unit, then its spellings. "m" and "mm" count only where the
+# number parser reads them as a length, not as million. Left out on purpose: "in" (a word), "min" (also "minimum"), a bare "degrees" (of which scale?), and
 # basis/percentage points, which the reports already word for themselves.
 _UNITS = """
 gram: g gram grams gm gms gramme grammes
@@ -36,9 +38,9 @@ day: day days
 week: week weeks
 month: month months
 year: yr yrs year years
-metre: metre metres meter meters
+metre: m metre metres meter meters
 centimetre: cm centimetre centimetres centimeter centimeters
-millimetre: millimetre millimetres millimeter millimeters
+millimetre: mm millimetre millimetres millimeter millimeters
 kilometre: km kms kilometre kilometres kilometer kilometers
 inch: inch inches
 foot: ft foot feet
@@ -168,6 +170,8 @@ def _unit_after(citation, start, end, number):
     if not m or not _one(m.group(2)):
         return ""
     space, word, _per, below = m.groups()
+    if word in ("m", "mm") and not is_length(citation, start, word, m.end(2)):
+        return ""
     rest = citation[m.end():]
     ends = bool(_ENDS_RE.match(rest))
     if _MORE_RATE_RE.match(rest) or _NEXT_NUMBER_RE.match(rest) or _LATER_RATE_RE.match(rest):
@@ -186,7 +190,7 @@ def _unit_after(citation, start, end, number):
         return ""  # "3 bar areas"
     if below and not _one(below) and not ends:
         return ""  # "hours per working day" cut short
-    if len(word) == 1 and (not space or _NEXT_NAME_RE.match(rest)):
+    if len(word) == 1 and ((not space and word in "sNJ") or _NEXT_NAME_RE.match(rest)):
         return ""  # "the 1990s", "200 W Main Street"
     if word[0].isupper() and word not in _CANONICAL and not ends:
         return ""  # "Employees 1,240 Hours worked 5,000": the next label

@@ -3944,3 +3944,20 @@ too large. Each number is now classed from its own surroundings as a unit, an am
   sizes went from 732 of 1,550 figures to none; 536 are left out. Their cases are now tests.
   On a last unseen set of 904: 440 wrong before, 4 after (since fixed), and about half left out.
 - **Known gap, unchanged.** A scale written "NOK million" or "EUR million" is not recognised.
+
+## 2026-12-30 — Slice 159: a number with its unit attached is read whole
+
+The number reader gave digits back until the letters after them fitted its pattern, so "200g" was
+verified as 20 and refused as 200. Slice 158 recorded this and left it for the owner, who asked for the fix.
+
+- **It was not only product labels.** "9.5x EBITDA" was read as 9 and "at least 1.25x" as 1.2, both in this
+  repo's own fixtures.
+- **Unknown letters mean no number.** "50mn", "5tn" and "2024E" are refused. "50mn" is fifty million to a
+  person, and reading it as 50 would mark a figure a million times too small as verified.
+- **"m" and "mm" stay million unless the words beside them say length**, and always do in a document that
+  declares a scale. "long" and "high" are not on that list: "net 5m long" and "a 5m high" are trading terms.
+- **One reader.** The analyzer kept its own copy of the pattern, used only by tests; it now imports the verifier's.
+- **One kind of earlier seal now fails**, rightly: one that sealed a cut-short number (20 for "200g"), or a
+  length as millions.
+- **Known gaps, unchanged:** "50 mn" and "5 trillion" with a space read as 50 and 5; "Range: 5 m" is still
+  five million; a difference between two different units is accepted.

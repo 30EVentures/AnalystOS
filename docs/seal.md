@@ -168,7 +168,13 @@ reads; unknown extra properties are allowed and ignored.
     occurrences are tried. **Values:** read every
     number a citation spells (optional `(` or `-` makes it negative; optional `$`;
     digits with commas and a decimal point; an optional scale word `k thousand m mm
-    million b bn billion` multiplies it). The document's *declared scale* is the
+    million b bn billion` multiplies it). A number is read whole or not at all: if
+    letters touch its last digit, it is read only when they are a scale word or a
+    unit on the verifier's fixed list (`200g`, `12.5x`, `25bps`), so `50mn` and
+    `2024E` give no number, and never `5` or `202`. In a document with no declared
+    scale, a lower-case `m` or `mm` with no currency sign multiplies nothing when
+    the words right beside it make it a length or an area (`Width: 200 mm`,
+    `5 m wide`, `500 m²`). The document's *declared scale* is the
     largest of "in thousands/millions/billions" or "thousands/millions/billions of
     [U.S.] dollars" found in the text, else 1. A quote's `value`, and each
     calculation operand's value (`citation[i]` is operand `i`; a `percent_of_total`

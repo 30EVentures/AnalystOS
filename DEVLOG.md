@@ -5,6 +5,7 @@ _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconc
 
 ## 2026-12-31
 
+- Merge pull request #143 from 30EVentures/slice-161-whose-number ([`98064996826c`](https://github.com/30EVentures/analystos/commit/98064996826c89f3c56ca9f69b74f0e36ac07211))
 - Merge pull request #142 from 30EVentures/slice-160-numbers-and-units ([`78802aa92868`](https://github.com/30EVentures/analystos/commit/78802aa92868818f9a8d182f6004fdd8aefa4dd1))
 
 ## 2026-12-30

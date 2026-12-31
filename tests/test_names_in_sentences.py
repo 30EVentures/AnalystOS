@@ -186,6 +186,18 @@ class NotComparedTest(unittest.TestCase):
                 self.assertIsNone(facts.owners.text_problem(f"Marsten grew {{{{0}}}}, {join} {{{{1}}}}.", facts))
                 self.assertIsNotNone(facts.owners.text_problem(f"Marsten grew {{{{1}}}}, {join} {{{{0}}}}.", facts))
 
+    def test_a_name_with_of_in_it(self):
+        doc = ("Vale of Teifi paid its members an average of 41.2 pence a litre. Border paid 38.6 pence. University of Brack enrolled 9,400 students. "
+               "Halden College enrolled 7,100 students. The University has 90 labs. Halden College has 70 labs.")
+        self.right(doc, ("41.2 pence", 41.2, "Vale paid {value} a litre."), ("41.2 pence", 41.2, "Vale of Teifi paid {value} a litre."), ("9,400 students", 9400, "The University enrolled {value}."))
+        self.assertFalse(accepted(doc, quote("41.2 pence", 41.2, "Border paid {value} a litre.")))
+        self.assertFalse(accepted(doc, quote("9,400 students", 9400, "Halden College enrolled {value}.")))
+        self.assertTrue(accepted(doc, difference(("41.2 pence", 41.2), ("38.6 pence", 38.6), 2.6, "Vale paid {value} a litre more than Border.")))
+
+    def test_what_two_names_own_together(self):
+        doc = "Daehan makes 20 GWh a year. Cumberland will make 35 GWh a year. Voltaic and its partner Daehan built Cumberland together."
+        self.right(doc, ("35 GWh", 35, "The Voltaic and Daehan plant will make {value} a year."))
+
     def test_a_change_made_to_one_to_match_the_other(self):
         doc = "The Pellham Slate costs $1,099. The Norvik Air costs $1,249. Upgrading the Pellham to match adds $180."
         self.right(doc, ("$180", 180, "Matching the Air's memory adds {value} to the price of the Pellham."))

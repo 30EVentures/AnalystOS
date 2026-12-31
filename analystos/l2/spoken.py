@@ -15,6 +15,10 @@ _ABBREVIATIONS = frozenset("st mt ft dr mr mrs ms prof inc ltd corp co no vs app
 _END_RE = re.compile(r"[.!?]['\"\u201d\u2019)]*(?:\s+|$)")
 _CAP = r"[A-Z][^\W_]{0,40}(?:[&-][^\W_]{1,40}|['\u2019](?!s\b)[^\W\d_]{1,40}){0,3}(?![^\W_])"
 _NAME_RE = re.compile(rf"(?<![\w$\u20ac\u00a3-])(?:(?:St|Mt|Ft)\.\s{{1,4}})?{_CAP}(?:\s{{1,4}}(?:&\s{{1,4}})?{_CAP}){{0,7}}")
+_OF_RE = re.compile(rf"\s{{1,4}}of\s{{1,4}}{_CAP}(?:\s{{1,4}}{_CAP}){{0,3}}")
+# "Vale of Teifi" is one name; "Sales of Kestrel" and "Director of Acme" are not.
+_OF_HEADS = frozenset("university college school city port bank vale isle isles county bay borough republic kingdom duchy bishopric diocese museum institute house church hospital".split())
+_OF_TITLES = frozenset("director president chair chairman chairwoman head minister secretary governor mayor bishop king queen prince princess duke dean professor chancellor officer executive lord manager".split())
 _MODEL_RE = re.compile(rf"(?<![\w-]){_CAP}(?:\s{{1,4}}{_CAP}){{0,4}}\s{{1,4}}\d{{1,4}}[A-Za-z]{{0,2}}\b(?![.,]?\d|\s?%)")
 _HYPHENATED_RE = re.compile(r"(?<![\w-])(?!(?:one|two|three|four|five|six|seven|eight|nine|ten|half|first|second|third|well|part|full|long|short|high|low)-)[a-z]{2,}-[a-z]{3,}(?![\w-])")
 _NUMBER_RE = re.compile(r"(?<![\w.,])(?:[$\u20ac\u00a3\u00a5]\s?)?[-\u2212]?(\d(?:[\d,.]*\d)?)(?![\d])(\s?%)?")
@@ -141,6 +145,12 @@ class Spoken:
     def _collect(self, sentences, lines):
         """The proper names of the running text. A lone word that is only ever first in its sentence has a
         capital anyway, so it is kept as ``doubtful``."""
+        self.of_names = set()
+        for start, end, _ in sentences:
+            for m in _NAME_RE.finditer(self.text, start, end):
+                more, head = _OF_RE.match(self.text, m.end(), end), [w for w in self._key(m.group(0)).split() if w not in _FUNCTION]
+                if more and head and (head[-1] in _OF_HEADS or m.start() > start + 2 and head[-1] not in _OF_TITLES | self.measures):
+                    self.of_names.add(" ".join((*head, self._key(more.group(0)))))
         low = set()
         for start, end, _ in sentences:
             last = None
@@ -167,6 +177,11 @@ class Spoken:
             if key not in middle and len(words) == 1:
                 self.doubtful.add(key)
             self.known[key] = shown[key]
+        parts = Counter(p for key in self.known if " of " in key for p in key.split(" of ", 1))
+        for key in [k for k in self.known if " of " in k]:
+            for part, form in zip(key.split(" of ", 1), re.split(r"\s+of\s+", self.known[key], maxsplit=1)):
+                if part not in self.known and parts[part] == 1:
+                    self.known[part] = form  # "Velden" for "Port of Velden"
         # "Granite" for "Granite Partners", "Moreno" for "Jane Moreno"
         longer = {}
         for key in self.known:
@@ -199,7 +214,10 @@ class Spoken:
     def _spans(self, start, end):
         """``(start, end, first in the sentence)`` of each name-shaped stretch, less the words that are not name."""
         begin = start + len(re.match(r"[\s\"'\u201c\u2018(*\u2022\u00b7-]*", self.text[start:end]).group(0))
+        done = start
         for m in _NAME_RE.finditer(self.text, start, end):
+            if m.start() < done:
+                continue  # the "Teifi" of "Vale of Teifi"
             words = [(w.start(), w.end(), w.group(0)) for w in re.finditer(r"(?:St|Mt|Ft)\.\s+|[^\s]+", self.text[m.start():m.end()])]
             words = [(m.start() + a, m.start() + b, w) for a, b, w in words]
             while words and (words[0][2].lower() in _FUNCTION or words[0][2] == "&"):
@@ -212,6 +230,9 @@ class Spoken:
             model = _MODEL_RE.match(self.text, s, end)
             if e == m.end() and model and (self.models[self._key(model.group(0))] > 1 or re.match(rf"['\u2019]s\b|\s+{_VERB}", self.text[model.end():model.end() + 20])):
                 e = model.end()
+            more = _OF_RE.match(self.text, e, end)
+            if more and self._key(self.text[s:more.end()]) in self.of_names:
+                e = done = more.end()
             name = self.text[s:e]
             if len(words) == 1 and name in _NUMBERED and re.match(r"\s\d", self.text[e:e + 2]):
                 continue  # "Game 4"

@@ -26,9 +26,9 @@ the blind test at ad639aa, 10 of 54 such false claims were refused, against 92 o
 
 ## Done when
 
-- [ ] the false claim above is refused and the true ones accepted, for the sentence forms in the goal;
-- [ ] a company and its unit, or a bidder and its target, are never set against each other in the tests;
-- [ ] no true claim in the earlier reviews' sets, the samples or the replay runs is newly refused;
-- [ ] both Everywear label runs still give the full report in replay;
-- [ ] a fresh blind test shows a clear gain on running text, with about 1% or fewer true claims refused;
-- [ ] full suite OK.
+- [x] the false claim above is refused and the true ones accepted, for the sentence forms in the goal;
+- [x] a company and its unit, or a bidder and its target, are never set against each other in the tests;
+- [x] no true claim in the earlier reviews' sets, the samples or the replay runs is newly refused;
+- [x] both Everywear label runs still give the full report in replay;
+- [x] a fresh blind test shows a clear gain on running text, with about 1% or fewer true claims refused;
+- [x] full suite OK.

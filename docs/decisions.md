@@ -4051,8 +4051,12 @@ offered $33.00." has none, so a claim that swapped them passed. The owner asked 
   from a list of verbs and roles, so a relation the document only implies is missed. Swaps between such names pass.
 - **A name in the number's own sentence with no number of its own is given the benefit of the doubt**, and a third name
   nearer to the number leaves it undecided.
-- **Short and long forms are one name** ("Tempo", "Dunmore Tempo"). Slice 161 took them for two products and refused true
+- **Short and long forms are one name** ("Tempo", "Dunmore Tempo"; "Vale", "Vale of Teifi"). Slice 161 took them for two products and refused true
   claims; its own list of "The Maple weighs" phrases is gone, since this module covers them.
 - **Kept apart from the names Slice 161 finds.** Each group is judged on its own.
 - **"It" and "Its" at the start of the next sentence** go on about the one name before. "The company", "the former" and
   "respectively" do not, and are judged as before.
+- **Measured on documents the author had not seen**, 24 at a time, written and frozen by a separate agent. First set: 12 of
+  586 true claims refused (7 of them by Slice 161 too). After fixes, a new set: 5 of 540 true claims refused (Slice 161: 9),
+  and 84 of 147 plain swaps caught (Slice 161: 21), 14 of 49 hard ones (Slice 161: 2). The causes of those five are fixed
+  as well and have tests; no third set was written. So about four in ten plain swaps in running text still pass.

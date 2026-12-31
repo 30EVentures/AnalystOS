@@ -76,6 +76,7 @@ _BREAK_RE = re.compile(r"[;:(\u2013\u2014]|,(?!\s*(?:and|but)\b)")
 _TOTAL_RE = re.compile(r"\b(?:total|totals|subtotal|overall|combined|together|sum|altogether|consolidated|group|all)\b", re.IGNORECASE)
 # The only words that may stand between a field's name and its number for the claim to be about that field.
 _FIELD_GAP_RE = re.compile(r"(?:['\u2019]s|[\s,:()]|\b(?:is|was|were|are|of|for|in|at|to|as|a|an|the|just|only|about|around|stands|stood|came|comes|totall?ed|reached|hit|(?:rose|fell|grew|dropped)\s+to|listed|given|stated|q[1-4]|fy|year|quarter)\b|\d+)*", re.IGNORECASE)
+_WITH_RE = re.compile(r"\b[A-Z][\w&.-]*\s+(?:and|&)\s+(?:the\s+|its\s+|their\s+)?$")
 _WINDOW = 600  # characters either side of a number that can say whose it is
 _AFTER_A_RE = re.compile(r"['\u2019]s\b|\s+(?:is|has|was|had|weighs|lasts|costs|runs|gives|lists|states|offers|and|or|vs|versus|to)\b|\s*(?:$|[,;:()|/])")
 _ALL_OF_THEM_RE = re.compile(r"\b(?:both|each|every|all|either|neither|together|combined|respectively|other)\b", re.IGNORECASE)
@@ -236,6 +237,8 @@ class _Axis:
             end = m[1]
             if m[1] <= at and _BRACKETED_RE.fullmatch(text[m[1]:at]):
                 return {m[2]}, True
+            if m[1] <= at and _CONTRAST_RE.search(text[max(0, m[0] - 40):m[0]]) and has_it(text[m[1]:at]) and re.search(r"\d|\{\{", text[:m[0]]):
+                return {m[2]}, True  # "with 13.6, ahead of Mirabel on 12.3"
             if m[1] <= at and (_TAKEN_RE.search(lead_of[m]) or _PRICED_RE.search(lead_of[m])) and not _DIRECT_RE.match(text[m[1]:at]):
                 continue  # "500 in Cloud and ...": that name has its number already
             aside = _CONTRAST_RE.search(text[max(0, m[0] - 40):m[0]]) and not (m[1] <= at and _DIRECT_RE.match(text[m[1]:at]))
@@ -701,6 +704,8 @@ class Owners:
             named = [m for m in self.everyone.mentions(text) if m[2] not in axis.names and not is_place(text[max(0, m[0] - 12):m[0]])]
             mine = [m for m in axis.mentions(text) if m[2] in said]
             stop = at + len(re.match(r"(?:\{+\w+\}+)?", text[at:]).group(0))
+            if any(_WITH_RE.search(text[:m[0]]) and not axis.mentions(_WITH_RE.search(text[:m[0]]).group(0)) for m in mine):
+                return set(), False  # "the Voltaic and Daehan plant": theirs together
             if any(m[1] <= at and m[0] > max((n[0] for n in mine if n[1] <= at), default=-1) or m[0] >= stop and leads_to(text[stop:m[0]]) for m in named):
                 return set(), False
         return said, sure

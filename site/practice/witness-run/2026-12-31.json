@@ -1,0 +1,27 @@
+{
+  "format": "analystos-practice/1",
+  "subject": "org/analystos",
+  "liturgy": "witness-run",
+  "date": "2026-12-31",
+  "started": "2026-12-31T14:39:28Z",
+  "ended": "2026-12-31T14:39:30Z",
+  "code": {
+    "repo": "repo/analystos",
+    "commit": "7e053665812958158488e671b7e6fac9e90b9c99"
+  },
+  "ok": true,
+  "exit": 0,
+  "output": {
+    "due": [
+      "office-2026-12-31"
+    ],
+    "checked": [
+      "office-2026-12-31"
+    ],
+    "failed": [],
+    "refused": [],
+    "deferred": [],
+    "error": null,
+    "latest": "office-2026-12-31"
+  }
+}

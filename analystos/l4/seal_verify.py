@@ -73,7 +73,7 @@ ATTACHED_UNITS = (
     "dpi x fold bp bps pp ppt pt pts pct percent").split()
 ATTACHED_CODES = "usd eur gbp cad aud chf jpy 円 元 원".split()
 # A letter of any alphabet; superscripts and circled numbers are footnote marks.
-_LETTER = "[^\\W\\d_\u00aa\u00b2\u00b3\u00b9\u00ba\u02b0-\u02b8\u1d2c-\u1d6a\u2070-\u2079\u2460-\u2473]"
+_LETTER = "[^\\W\\d_\u00aa\u00b2\u00b3\u00b9\u00ba\u02b0-\u02b8\u1d2c-\u1dbf\u2070-\u2079\u2460-\u2473]"
 _SCALE = "thousand|million|billion|bn|mm|k|m|b"
 # "h" only in lower case ("1H25"). "min" is left out: "45m in 2023" often loses its space.
 _UNIT = "|".join("(?-i:h)" if u == "h" else u for u in ATTACHED_UNITS)
@@ -84,25 +84,31 @@ _NUMBER_TOKEN_RE = re.compile(
     rf"(?=(\d+(?:,+\d+)*(?:,+(?!{_LETTER}|[\d,]))?(?:\.\d+|\.(?!{_LETTER}|\d)|\.(?=(?:{_SCALE})(?!{_LETTER})))?|\.\d+))\2"
     rf"(?:\s*({_SCALE})?(?!{_LETTER})"
     rf"|(?P<unit>(?=x\d|(?:{_UNIT})(?!{_LETTER}|\d)))"
-    rf"|(?=(?:{'|'.join(ATTACHED_CODES)})(?!{_LETTER}|\d|\s*(?:{_SCALE}|mn|mln|bln|tn|trillion)\b))"
+    rf"|(?=[\u5186\u5143\uc6d0]|(?:{'|'.join(ATTACHED_CODES)})(?!{_LETTER}|\d|\s*(?:(?:{_SCALE}|trillion)s?|mn|mln|mio|bln|mrd|tn)\b))"
     r"|(?P<unread>))",
     re.IGNORECASE,
 )
+_SIGNS = "$\u20ac\u00a3\u00a5\u20b9\u20a9\u20bd\u20ba\u20aa\u20ab\u20b1\u0e3f"
 _MONEY_BEFORE_RE = re.compile(
-    "(?:[$\u20ac\u00a3\u00a5\u20b9\u20a9\u20bd\u20ba\u20aa\u20ab\u20b1\u0e3f]|\\b(?:USD|EUR|GBP|CAD|AUD|CHF|JPY|INR|SEK|NOK|DKK|CNY|RMB|HKD|SGD|"
-    "NZD|BRL|MXN|ZAR|KRW|Rs\\.?))\\s*$")
+    rf"(?:[{_SIGNS}]|\b(?:USD|EUR|GBP|CAD|AUD|CHF|JPY|INR|SEK|NOK|DKK|CNY|RMB|HKD|SGD|NZD|BRL|MXN|ZAR|KRW|Rs\.?))\s*$")
+
+
+def _touches_unit(text, match):
+    """True if a unit that is not a rate touches the number: "200g", but not "12x" or "25bps"."""
+    return match.group("unit") is not None and not _RATE_AFTER_RE.match(text, match.end())
+
+
+def _money_with_unit(text, match):
+    """"$45min", from "$45m in"; a rate after a currency is fine ("USD 2.0x")."""
+    return _touches_unit(text, match) and bool(
+        "$" in match.group(0) or _MONEY_BEFORE_RE.search(text[max(0, match.start() - 8):match.start()]))
 
 
 def _numbers(text):
-    """A match for every number in ``text`` that can be read. Money with a physical unit ("$45min",
-    from "$45m in") is one that cannot; a rate after a currency can ("USD 2.0x")."""
+    """A match for every number in ``text`` that can be read."""
     for match in _NUMBER_TOKEN_RE.finditer(text):
-        if match.group("unread") is not None:
-            continue
-        if match.group("unit") is not None and not _RATE_AFTER_RE.match(text, match.end()) and (
-                "$" in match.group(0) or _MONEY_BEFORE_RE.search(text[max(0, match.start() - 8):match.start()])):
-            continue
-        yield match
+        if match.group("unread") is None and not _money_with_unit(text, match):
+            yield match
 
 
 _SCALE_WORDS = {
@@ -345,7 +351,7 @@ _PLAIN_WORD = frozenset(
     "excluding net gross".split())
 _COMPARED_RE = _words(r"\b(?:compared (?:with|to)|versus|vs\.?|up from|down from|from|against)\s*(?:[$\u20ac\u00a3\u00a5]|\b[A-Z]{3})?\s*\(?$")
 _CALENDAR_BEFORE_RE = _words(r"(?:\b(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+|\bFY\s*'?|\b[QH])$")
-_CURRENCY_BEFORE_RE = re.compile(r"(?:[$\u20ac\u00a3\u00a5]|\b(?:USD|EUR|GBP|CAD|AUD|CHF|JPY|C|US|A))\s*$")
+_CURRENCY_BEFORE_RE = re.compile(r"(?:[$\u20ac\u00a3\u00a5]|\b(?:USD|EUR|GBP|CAD|AUD|CHF|JPY))\s*$")
 _FOOTNOTE_AFTER_RE = re.compile(r"\s*(?:\(\w{1,2}\)|\*+)?\s*\)?\s*$")
 _BARE_CELL = frozenset(("", "$", "%", ")", "\u20ac", "\u00a3", "\u00a5"))
 _LETTER_RE = re.compile(r"[^\W\d_]|%")
@@ -365,7 +371,7 @@ def _cents(digits):
 def _skipped(text, match):
     """True for a date, or for a number with a unit touching it that is not a rate. Only used where
     a scale is declared: there "1,842d" and "1,842in 2023" are amounts beside a footnote or a word."""
-    if match.group("unit") is not None and not _RATE_AFTER_RE.match(text, match.end()):
+    if _touches_unit(text, match):
         return True
     if "$" in match.group(0) or match.group(3):
         return False
@@ -451,7 +457,7 @@ def _prose_class(text, match, previous, section=None):
         return UNCLEAR
     digits = _digits(match)
     money = "$" in match.group(0) or bool(_CURRENCY_BEFORE_RE.search(before))
-    if _PER_SHARE_AFTER_RE.match(after) or (not money and _RATE_AFTER_RE.match(after)):
+    if match.group("unit") is not None or _PER_SHARE_AFTER_RE.match(after) or (not money and _RATE_AFTER_RE.match(after)):
         return UNIT
     if _OTHER_BASIS_AFTER_RE.match(after) or _ROW_SCALE_RE.search(before[-80:]):
         return UNCLEAR
@@ -653,11 +659,11 @@ def number_classes(source_text):
 # A line that is only a length's name and numbers in mm: "Width: 200 mm", "Height | 90 mm | 80 mm",
 # "Dimensions: 200mm (W) x 100mm (H)". "Depth" and "thickness" are left out: order books and tranches have them.
 _LENGTH_LINE_RE = re.compile(
-    r"\s*(?:overall\s+)?(?:width|height|length|diameter|radius|circumference|wingspan|wheelbase|dimensions)"
+    r"\s*(?:overall\s+)?(?:width|height|diameter|radius|circumference|wingspan|wheelbase|dimensions)"
     r"\s*(?:\((?:mm|[a-z](?:\s*x\s*[a-z]){0,2})\)\s*)?[:=|]"
     r"(?:\s*(?:[|,x\u00d7/]|to\b|and\b|\((?:[a-z]|width|height|depth|length)\)|\d[\d,.]*(?![\d,.])(?:\s*(?-i:mm)\b)?))+\s*\.?\s*", re.IGNORECASE)
-# "($)", "$mm", "US$ in mm", "(in mm)": amounts here are money in a unit stated once.
-_MONEY_HEADING_RE = re.compile(r"[$\u20ac\u00a3\u00a5](?!\s?[\d.(-])|\bin\s+mm\b", re.IGNORECASE)
+# "($)", "$mm", "(USD mm)", "in mm": amounts here are money in a unit stated once. "Width (mm)" is not.
+_MONEY_HEADING_RE = re.compile(rf"[{_SIGNS}](?!\s?[\d.(-])|(?<![(\d])(?<!\d\s)\bmm\b", re.IGNORECASE)
 
 
 def length_figures(source_text):
@@ -668,16 +674,22 @@ def length_figures(source_text):
         if _MONEY_HEADING_RE.search(line):
             return {}
         mms = [m for m in _numbers(line) if (m.group(3) or "").lower() == "mm"]
-        if mms and not (len(line) < 400 and _LENGTH_LINE_RE.fullmatch(line)):
+        if (mms or "(mm)" in line.lower()) and not (len(line) < 400 and _LENGTH_LINE_RE.fullmatch(line)):
             return {}
         for match in mms:
             found[_digits(match)] = {LENGTH}
     return found
 
 
+def _unread_money(source_text):
+    """``{"45~": {UNCLEAR}}`` for money printed with a unit touching it, so that a quote that leaves
+    out the currency ("45min" from "$45min") is not read either."""
+    return {_digits(m) + "~": {UNCLEAR} for line in _lines(source_text) for m in _NUMBER_TOKEN_RE.finditer(line) if _money_with_unit(line, m)}
+
+
 def document_classes(source_text):
     """What ``supported_values`` needs to know about the document a citation came from."""
-    return number_classes(source_text) if detect_scale(source_text) != 1 else length_figures(source_text)
+    return number_classes(source_text) if detect_scale(source_text) != 1 else {**length_figures(source_text), **_unread_money(source_text)}
 
 
 def _amount_class(text):
@@ -707,16 +719,20 @@ def supported_values(citation, doc_scale=1, classes=None):
     are read. ``certain`` is false where the document leaves the number's unit open."""
     citation = "\n".join(line for line in _lines(citation) if line.strip())
     if doc_scale == 1:
-        lengths = classes or {}
-        return [(float(match.group(2).replace(",", "")) if match.group(3) == "mm" and "$" not in match.group(0) and _digits(match) in lengths else n, True)
-                for match in _numbers(citation) for n in parse_numbers(match.group(0))]
+        known, out = classes or {}, []
+        for match in _numbers(citation):
+            if _touches_unit(citation, match) and _digits(match) + "~" in known:
+                continue
+            length = match.group(3) == "mm" and "$" not in match.group(0) and _digits(match) in known
+            out += [(n / _SCALE_WORDS["mm"] if length else n, True) for n in parse_numbers(match.group(0))]
+        return out
     own_word = _has_own_scale_word(citation)
     local = {}
     for text, match, kind in _classes_in_text(citation):
         local.setdefault(_key(text, match), kind)
     out = []
     for match in _numbers(citation):
-        if match.group("unit") is not None and not _RATE_AFTER_RE.match(citation, match.end()):
+        if _touches_unit(citation, match):
             continue
         numbers = parse_numbers(match.group(0))
         if not numbers:

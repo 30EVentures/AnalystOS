@@ -421,7 +421,7 @@ reads; unknown extra properties are allowed and ignored.
 
 Any case, except that `h` must be lower case. `x` may be followed by a digit
 (`200x100`); nothing else may. A currency code gives no number when a scale word
-follows it (`450EUR million`). `min` is not listed, because `45m in 2023` often
+follows it (`450EUR million`, `450EUR Mio`). `min` is not listed, because `45m in 2023` often
 loses its space.
 
 <!-- attached units -->
@@ -436,16 +436,19 @@ pt pts pct percent usd eur gbp cad aud chf jpy 円 元 원`
 - *Rates* are `x fold bp bps pp ppt pt pts pct percent`.
 - *Money:* a listed unit that is not a rate gives no number when a currency comes
   right before the number: a sign (`$ € £ ¥ ₹ ₩ ₽ ₺ ₪ ₫ ₱ ฿`), `Rs`, or one of
-  `USD EUR GBP CAD AUD CHF JPY INR SEK NOK DKK CNY RMB HKD SGD NZD BRL MXN ZAR KRW`.
-- *Declared scale:* where the text declares one, only a rate may touch a number. In
+  `USD EUR GBP CAD AUD CHF JPY INR SEK NOK DKK CNY RMB HKD SGD NZD BRL MXN ZAR KRW`
+  in capitals. If the text prints a number that way, the same digits with a unit
+  touching them give no number in a citation that leaves the currency out.
+- *Declared scale:* where the text declares one, only a rate or a currency code may touch a number. In
   `1,842d` and `1,842in 2023` the letters are a footnote or the next word.
-- *Footnote marks:* superscripts and circled numbers do not count as letters.
+- *Footnote marks:* superscript letters and digits, and circled numbers, do not count as letters.
 - *`mm`* multiplies nothing when the text declares no scale and **every** line that
   prints a number in `mm` (any case) is only this: an optional `overall`; one of
-  `width height length diameter radius circumference wingspan wheelbase dimensions`;
+  `width height diameter radius circumference wingspan wheelbase dimensions`;
   an optional `(mm)` or `(W x H)`; `:`, `=` or `|`; then numbers, each bare or in
-  lower-case `mm`, with `| , x × / to and` or a `(W)` between them. A currency sign
-  that is not before a number, or `in mm`, anywhere in the text cancels this.
+  lower-case `mm`, with `| , x × / to and` or a `(W)` between them, and an optional
+  full stop, in under 400 characters. A currency sign that is not before a number, or
+  an `mm` that is not after one, anywhere else in the text cancels this.
 
 ### Worked vector
 

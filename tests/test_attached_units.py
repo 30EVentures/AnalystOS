@@ -34,7 +34,7 @@ class WholeNumberTest(unittest.TestCase):
     KNOWN = [("200g", 200, 20), ("1.5kg", 1.5, 1), ("128GB", 128, 12), ("5000mAh", 5000, 500), ("8h", 8, None), ("12.5x", 12.5, 12),
              ("25bps", 25, 2), ("12pp", 12, 1), ("0.8g", 0.8, 0), ("3.5GHz", 3.5, 3), ("1,240kg", 1240, 124), ("90mins", 90, 9),
              ("240V", 240, 24), ("1.8L", 1.8, 1)]
-    UNKNOWN = ["50mn", "$50mln", "5tn", "25trn", "2024E", "FY2026E", "1,842a", "1,240employees", "100cr", "10th", "50bln", "12mio", "90min", "45min the second half", "450EUR million"]
+    UNKNOWN = ["50mn", "$50mln", "5tn", "25trn", "2024E", "FY2026E", "1,842a", "1,240employees", "100cr", "10th", "50bln", "12mio", "90min", "45min the second half", "450EUR million", "450EUR millions", "450USD thousands", "450EUR Mio", "45USD billions"]
 
     def test_a_known_attached_unit_leaves_the_number_whole(self):
         for text, true, wrong in self.KNOWN:
@@ -110,12 +110,12 @@ class LengthTest(unittest.TestCase):
     def test_money_and_counts_stay_millions(self):
         for line in ["Market depth: 5mm shares", "Market depth: 5mm", "Order book depth was 5mm shares", "Backlog length: 5mm", "Width: $5mm", "Width: 5mm EUR",
                      "Depth ($): 5mm", "Width: USD 5mm", "The height of 5mm users", "Class B tranche thickness: 5mm", "Revenue: 5mm", "WIDTH: 5MM",
-                     "They are 5mm wide", "5mm long", "Depth: 5mm", "Thickness: 5mm", "The width was 5mm."]:
+                     "They are 5mm wide", "5mm long", "Depth: 5mm", "Length: 5mm", "Thickness: 5mm", "The width was 5mm."]:
             with self.subTest(line=line):
                 self.assertEqual(self.reads(f"Update\n{line}\n", line), [5e6])
 
     def test_one_money_use_of_mm_anywhere_settles_it(self):
-        for other in ["Revenue | 20mm", "Results ($mm)", "Metric ($) | 2023", "Results (in mm)", "US$ in mm"]:
+        for other in ["Revenue | 20mm", "Results ($mm)", "Metric ($) | 2023", "Results (in mm)", "US$ in mm", "Results (USD mm)", "Results (mm)", "Results (\u20b9 mm)", "Metric (\u20b9) | 2023"]:
             with self.subTest(other=other):
                 self.assertEqual(self.reads(f"{other}\nHeight | 5mm\n", "Height | 5mm"), [5e6])
 
@@ -181,8 +181,23 @@ class ReviewCasesTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(parse_numbers(text), [n])
 
+    def test_a_rate_after_a_capital_letter_or_a_code_never_takes_the_declared_scale(self):
+        for line, n in [("A 10x revenue multiple was applied", 10), ("A 50bps cost improvement", 50), ("A 50 bps cost improvement", 50),
+                        ("A 15pct dividend increase", 15), ("Loan losses in the US 40bps above plan", 40), ("Total debt under Term Loan A 4.5x EBITDA", 4.5),
+                        ("Net debt USD 2.0x", 2)]:
+            classes = document_classes(f"(in millions)\nRevenue was $1,842.\n{line}.\n")
+            with self.subTest(line=line):
+                self.assertIn((n, True), supported_values(line, M, classes))
+                self.assertFalse(value_supported(n * M, line, M, classes))
+
+    def test_a_quote_that_drops_the_currency_is_judged_by_the_document(self):
+        for doc, cite, n in [("Cost \u20b950L in 2023", "50L in 2023", 50), ("Receita R$50mi em 2023", "50mi em 2023", 50), ("Cost $45ma year", "45ma year", 45)]:
+            with self.subTest(doc=doc):
+                self.assertFalse(value_supported(n, cite, 1, document_classes(doc)))
+        self.assertTrue(value_supported(50, "50L", 1, document_classes("Tank: 50L\nPrice: $20\n")))
+
     def test_yen_yuan_won_and_footnote_marks(self):
-        for mark in ["\u5186", "\u5143", "\uc6d0", "\u2460", "\u1d43"]:
+        for mark in ["\u5186", "\u5186\u3068\u306a\u3063\u305f", "\u5143\u4eba\u6c11\u5e01", "\uc6d0", "\u2460", "\u1d43", "\u1d9c"]:
             with self.subTest(mark=mark):
                 self.assertEqual(parse_numbers(f"1,842{mark}"), [1842])
 

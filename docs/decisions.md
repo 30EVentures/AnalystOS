@@ -3961,11 +3961,12 @@ verified as 20 and refused as 200. Slice 158 recorded this and left it for the o
   to get there. "Length: 5 m" is therefore still refused at 5: a lost length is a smaller fault than lost money.
 - **Under a declared scale only a rate ("x", "bps") may touch a number.** A second review showed "1,842d", a footnote
   letter in a table in millions, verified as 1,842: a million times too small. So "200g" is not read there.
+  A rate never takes the scale, even after "A", "US" or "USD": "A 10x multiple" is 10, not 10 million.
 - **Money with a unit touching it is not read, and "min" is not on the list.** "$45m in 2023" often loses its space
   and becomes "$45min".
 - **One reader.** The analyzer kept its own copy of the pattern, used only by tests; it now imports the verifier's.
 - **Earlier seals that now fail:** one that sealed a cut-short number (20 for "200g"), or a millimetre line as millions.
 - **Known gaps, not changed here.** A quote may stop before the size word: from "Revenue: 50mn" or "$50 million", the
   quote "Revenue: 50" verifies as 50. "50 mn" and "5 trillion" with a space read as 50 and 5. "50L" is fifty litres,
-  not lakh, unless a currency comes before it. "500 m²" is read as million. A difference between two different units is
+  not lakh, unless the document prints a currency before it. A footnote "x" ("1,842x") is read as a multiple. "500 m²" is read as million. A difference between two different units is
   accepted.

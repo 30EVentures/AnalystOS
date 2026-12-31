@@ -273,6 +273,13 @@
    "moved": [
     "file changed: analystos/l4/seal_verify.py"
    ]
+  },
+  {
+   "date": "2026-12-31",
+   "reason": "Slice 160, continued (owner approved the seal checker change in chat, 2026-12-31): sizes joined to a currency, more heading shapes, metres, two heading rows, and headings it cannot read leave their amounts out. From the independent review.",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py"
+   ]
   }
  ],
  "files": {
@@ -303,7 +310,7 @@
   "analystos/api_v1/audit.py": "2fdccaca6360d550a727bd59bc92e7f24eada853abaaf30acc0a5a665fc9ac75",
   "analystos/l4/seal.py": "2f3a9b951a1d006f0aefbc5ad75f8b6322ac69a787e2016f97881184014b3250",
   "analystos/l4/seal_schema.py": "a817693c37951186f39298d948ce777eb00a6b2df6cfc2918d840e1894c393b1",
-  "analystos/l4/seal_verify.py": "9978318b154ae1024dee01b480d23fe5e495b86843d942345fc07679c0ca0cce",
+  "analystos/l4/seal_verify.py": "6ba6b254afe17ea42e35d527ce75fbe000fd457e99d33ca18729d47b2bb7725b",
   "analystos/l4/acceptance.py": "44d047c9dcdf4b1166b66a81ec83997e1ea35e7501dd837dc0685facb22b8cd3",
   "tools/build_flashyos_handshake.py": "f7a3867c99dad7da050643824cfe089a9d3c3ef0c296700a09ad0e4b8cf9d8a1",
   "tools/build_conformance_corpus.py": "eebf6659b48b666a8bc5bf1e34ccb8a711ac5cc447f6e753ed5968e046f578f0",

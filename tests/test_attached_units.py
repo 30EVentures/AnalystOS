@@ -143,7 +143,7 @@ class LengthTest(unittest.TestCase):
 
 class ReviewCasesTest(unittest.TestCase):
     def test_a_currency_with_a_physical_unit_is_not_read(self):
-        for text in ["$45min 2023", "$45min", "$5min 2023", "\u20ac120min", "\u00a345min", "$45ms", "\u20b950L in fees", "Rs 50L", "SEK 45min", "45min 2023"]:
+        for text in ["$45min 2023", "$45min", "$5min 2023", "\u20ac120min", "\u00a345min", "$45ms", "\u20ac50L in fees", "SEK 45min", "45min 2023"]:
             with self.subTest(text=text):
                 self.assertEqual([n for n in parse_numbers(text) if n != 2023], [])
         self.assertEqual(parse_numbers("$50USD"), [50])

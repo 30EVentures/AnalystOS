@@ -79,9 +79,15 @@ _SCALE_WORDS = {
     "m": 1_000_000, "mm": 1_000_000, "mn": 1_000_000, "mln": 1_000_000, "mio": 1_000_000, "million": 1_000_000, "millions": 1_000_000,
     "crore": 10_000_000, "crores": 10_000_000,
     "b": 1_000_000_000, "bn": 1_000_000_000, "bln": 1_000_000_000, "mrd": 1_000_000_000, "billion": 1_000_000_000, "billions": 1_000_000_000,
+    "milliard": 1_000_000_000, "milliards": 1_000_000_000,
     "tn": 10 ** 12, "trn": 10 ** 12, "trillion": 10 ** 12, "trillions": 10 ** 12,
 }
 _SCALE = "|".join(sorted(_SCALE_WORDS, key=len, reverse=True))
+# Sizes of more than one word, and short ones that mean a size only beside a currency.
+_LONG_SIZES = {f"{a} {b}": x * _SCALE_WORDS.get(b, 10_000_000) for a, x in (("hundred", 100), ("thousand", 1_000), ("lakh", 100_000), ("million", 1_000_000))
+               for b in ("thousand", "lakh", "million", "crore", "cr", "billion", "trillion")}
+_MONEY_SIZES = {"t": 10 ** 12, "cr": 10_000_000, "crs": 10_000_000, "l": 100_000, "lac": 100_000, "lacs": 100_000, "mil": 1_000_000, "mill": 1_000_000, "bil": 1_000_000_000}
+_SCALE_WORDS.update({**_LONG_SIZES, **_MONEY_SIZES, "hundred": 100})
 _SPELLED = "thousands?|millions?|billions?|trillions?|crores?|lakhs?"
 # "h" only in lower case ("1H25"). "min" is left out: "45m in 2023" often loses its space.
 _UNIT = "|".join("(?-i:h)" if u == "h" else u for u in ATTACHED_UNITS)
@@ -90,7 +96,7 @@ _UNIT = "|".join("(?-i:h)" if u == "h" else u for u in ATTACHED_UNITS)
 _NUMBER_TOKEN_RE = re.compile(
     r"(\(?-?)\$?\s*"
     rf"(?=(\d+(?:,+\d+)*(?:,+(?!{_LETTER}|[\d,]))?(?:\.\d+|\.(?!{_LETTER}|\d)|\.(?=(?:{_SCALE})(?!{_LETTER})))?|\.\d+))\2"
-    rf"(?:\s*({_SCALE})?(?!{_LETTER})"
+    rf"(?:\s*({_SCALE})?(?!{_LETTER}|\.{_LETTER}\b)"
     rf"|(?P<unit>(?=x\d|(?:{_UNIT})(?!{_LETTER}|\d)))"
     rf"|(?=[\u5186\u5143\uc6d0]|(?:{'|'.join(ATTACHED_CODES)})(?!{_LETTER}|\d|\s*(?:{_SCALE})\b))"
     r"|(?P<unread>))",
@@ -115,7 +121,8 @@ def _money_with_unit(text, match):
 # A minus sign or an opening bracket before the number and its currency. After a digit, a letter or a
 # bracket a dash is a range or a hyphen: "10-20", "Q3-2026".
 _NEGATIVE_RE = re.compile(
-    rf"(?:(?:^|(?<=[^\w%)\]]))(?:-|\u2212)\s?|(?:^|(?<=[|(])|(?<=[^\d\s]\s)|(?<=[|(]\s))\u2013|\((?=[A-Z]*[{_SIGNS}]))(?:[A-Z]{{0,3}}[{_SIGNS}]|[A-Z]{{3}}\s)?\s*$")
+    rf"(?:(?:^|(?<=[^\w%)\]]))(?:-|\u2212)\s?|(?:^|(?<=[|(])|(?<=[^\d\s]\s)|(?<=[|(]\s))\u2013|\((?=[A-Z]*[{_SIGNS}]))(?:[A-Z]{{0,3}}[{_SIGNS}]|[A-Z]{{3}}\s)?\s*$"
+    rf"|\b(?:[Nn]egative|(?:was|is|were|of|at|to)\s+minus)\s+(?:[A-Z]{{0,3}}[{_SIGNS}]|[A-Z]{{3}}\s)?\s*$")
 
 
 class _Number:
@@ -127,7 +134,7 @@ class _Number:
         self._match, self._word, self._end = match, word or match.group(3), end or match.end()
 
     def group(self, *names):
-        found = tuple(self._word if n == 3 else self._match.string[self.start():self._end] if n == 0 else self._match.group(n)
+        found = tuple(self._word if n == 3 else self._match.string[self.start():self._end] if n == 0 else None if n == "unit" and self._word else self._match.group(n)
                       for n in names or (0,))
         return found if len(found) > 1 else found[0]
 
@@ -144,13 +151,24 @@ class _Number:
         if not math.isfinite(value):
             return None
         text, start = self._match.string, self._match.start(2)
-        return -value if "(" in self._match.group(1) or _NEGATIVE_RE.search(text[max(0, start - 12):start]) else value
+        return -value if "(" in self._match.group(1) or _NEGATIVE_RE.search(text[max(0, start - 24):start]) else value
 
 
 # "(200) million", "$200-million": the size word is not next to the digits.
 _WORD_AFTER_BRACKET_RE = re.compile(rf"\s*\)\s*({_SCALE})(?!{_LETTER})", re.IGNORECASE)
 _WORD_AFTER_HYPHEN_RE = re.compile(rf"[-\u2010\u2011]({_SPELLED})(?!{_LETTER})", re.IGNORECASE)
-_CAPITAL_T_RE = re.compile(rf"\s?T(?!{_LETTER}|\d)")
+# "\u20b95 thousand crore", "$3 hundred million", "\u20b9450 Cr", "$5 mil".
+_LONG_SIZE_RE = re.compile(r"\s{0,3}\b(hundred|thousand|lakh|million)[\s-]{1,3}(thousand|lakh|million|crore|cr|billion|trillion)s?\b|\s{0,3}\b(hundred)\b", re.IGNORECASE)
+_MONEY_SIZE_RE = re.compile(rf"\s?((?-i:[TtL])|crs?|lacs?|mill?|bil)(?!{_LETTER}|\d)", re.IGNORECASE)
+# "MSEK 412", "12.5 MEUR", "TEUR 450", "USDm 40", "\u20ac in one word": the size is joined to the currency. T is thousand here.
+_JOINED_SIZES = {"t": 1_000, "k": 1_000, "m": 1_000_000, "mio": 1_000_000, "mn": 1_000_000, "mm": 1_000_000, "bn": 1_000_000_000, "mrd": 1_000_000_000}
+_JOINED_CODES = "USD|EUR|GBP|CAD|AUD|CHF|JPY|INR|SEK|NOK|DKK|CNY|RMB|HKD|SGD|NZD|BRL|ZAR|KRW|PLN"
+_JOINED = (rf"(?-i:(?P<%s>[TkKmM]|Mio\.?\s?|Mrd\.?\s?|bn)(?:{_JOINED_CODES}|\u20ac)|(?:{_JOINED_CODES})(?P<%s>k|K|m|M|mn|mm|bn|Mio|Mrd))(?!{_LETTER})")
+_JOINED_BEFORE_RE = re.compile(rf"(?<!{_LETTER})" + _JOINED % ("a", "b") + r"\s*[(\-\u2212]?\s*$")
+_JOINED_AFTER_RE = re.compile(r"\s{0,2}\)?\s{0,2}" + _JOINED % ("a", "b"))
+# "350m" beside one of these is metres.
+_METRES_RE = re.compile(
+    r"\b(?:depths?|deep|metres?|meters?|drill\w*|intervals?|intersect\w*|elevation|altitude|height|tall|wide|width|length|sprint|swim|runway of|below surface|below ground)\b", re.IGNORECASE)
 # "$200 to $250 million", "1.2-1.4bn": the first number has the second one's size.
 _RANGE_RE = re.compile(
     rf"[^\S\n]*(?:[-\u2010-\u2014]|\b(to|and)\b)[^\S\n]*(?:[A-Z]{{0,3}}[{_SIGNS}]|[A-Z]{{3}}\b)?[^\S\n]*(\d[\d,]*(?:\.\d+)?)[\s-]*({_SCALE})(?!{_LETTER})",
@@ -169,6 +187,10 @@ def _misreadable(text, match):
     before, after = text[max(0, start - 5):start], text[end:end + 5]
     if re.match(r"\s?[\u00bc-\u00be\u2150-\u215e]|/\d|\s\d/\d", after) or re.search(r"\d/$", before):
         return True  # "5\u215b%", "5 1/8%"
+    if re.match(r"\s?[x\u00d7*]\s?10(?:\s?\^|[\u2070-\u209f\u00b2\u00b3\u00b9]|\*\*)|\s?\^|\*\*\d", text[end:end + 9]) or re.search(r"\^-?$", before):
+        return True  # "5 x 10^8"
+    if digits == "10" and re.match(r"[\u2070-\u209f\u00b2\u00b3\u00b9]", after):
+        return True
     if digits[0] == "." and before[-1:].isdigit():
         return True  # the end of "1.2.3"
     if re.search(r"\d[.,'\u2019]$", before) or re.match(r"['\u2019]\d{3}(?!\d)|[.,]\d", after):
@@ -191,11 +213,23 @@ def _numbers(text):
             continue
         if not match.group(3):
             money = "$" in match.group(0) or _MONEY_BEFORE_RE.search(text[max(0, match.start() - 8):match.start()])
-            capital = _CAPITAL_T_RE.match(text, match.end(2))
-            if capital:  # trillion after a currency; tonnes, a footnote or a name elsewhere
-                if money:
-                    yield _Number(match, "tn", capital.end())
+            joined = _JOINED_BEFORE_RE.search(text[max(0, match.start(2) - 16):match.start(2)]) or _JOINED_AFTER_RE.match(text, match.end(2))
+            if joined:
+                size = (joined.group("a") or joined.group("b")).strip(". ").lower()
+                yield _Number(match, {1_000: "k", 1_000_000: "million", 1_000_000_000: "bn"}[_JOINED_SIZES[size]], max(match.end(), joined.end()) if joined.re is _JOINED_AFTER_RE else None)
                 continue
+            short = _MONEY_SIZE_RE.match(text, match.end(2))
+            if short:  # a size after a currency; tonnes, a credit, a footnote or a name elsewhere
+                rupees = re.search(r"(?:\u20b9|Rs\.?|INR)\s*$", text[max(0, match.start(2) - 6):match.start(2)])
+                if money and (rupees or short.group(1) != "L"):
+                    yield _Number(match, short.group(1), short.end())
+                    continue
+                if short.group(1) not in ("t", "L"):  # "450 t" is tonnes and "85 L" litres
+                    continue
+        long = _LONG_SIZE_RE.match(text, match.end(2))
+        if long:
+            yield _Number(match, long.group(3) or f"{long.group(1)} {long.group(2)}".lower(), long.end())
+            continue
         if match.group("unread") is not None or _money_with_unit(text, match):
             continue
         if not match.group(3) and match.group("unit") is None:
@@ -218,31 +252,71 @@ CURRENCY_CODES = "USD|EUR|GBP|CAD|AUD|CHF|JPY|INR|SEK|NOK|DKK|CNY|RMB|HKD|SGD|NZ
 
 # --- the size a heading declares ------------------------------------------------------
 _CURRENCY = (
-    rf"(?:(?-i:[A-Z]{{1,3}})?\$|[{_SIGNS}]|(?-i:{CURRENCY_CODES}|Rs|RM|kr)\b\.?"
+    rf"(?:(?-i:[A-Z]{{1,3}})?\$|[{_SIGNS}]|(?-i:{CURRENCY_CODES}|Rs|RM|kr)\b\.?|(?-i:R)(?=\s?(?:mn?|million|bn|billion|'?000)\b)"
     r"|(?:(?:U\.?\s?S\.?|United States|Canadian|Australian|Hong Kong|Singapore|New Zealand)\s+)?dollars\b|euros?\b|pounds?(?:\s+sterling\b|\b(?!\s+of\b))|sterling\b"
     r"|(?:Japanese\s+)?yen\b|(?:Indian\s+)?rupees\b|(?:Swiss\s+)?francs\b|(?:(?:Norwegian|Swedish|Danish)\s+)?(?:kroner|kronor|krone)\b|renminbi\b|yuan\b)")
-_PLURAL = "thousands|millions|billions|trillions|crores?|lakhs?"
+_PLURAL = "thousands|millions|billions|trillions|crores?|lakhs?|lacs?"
 _THOUSANDS = "(?:['\u2019]?000(?:['\u2019]?s)?)"
-_SHORT = f"m|mn|mm|mln|mio|bn|bln|tn|trn|k|{_THOUSANDS}"
+_SHORT = f"crs?|lacs?|mil|bil|b|m|mn|mm|mln|mio|bn|bln|tn|trn|k|{_THOUSANDS}"
 _EDGE_BEFORE, _EDGE_AFTER = r"(?:(?<=\()|(?<=\|)|(?<=\n)|^)[^\S\n]*", r"(?=[^\S\n]*(?:[,;)|\n]|$))"
 _SCALE_DECLARATION_RE = re.compile(
-    rf"\bin\s+(?:{_CURRENCY}\s*)?(?P<a>{_PLURAL}|{_THOUSANDS})(?!\w|,\d)"                      # in millions, in £ millions, in 000s
+    rf"\bin\s+(?:{_CURRENCY}\s*)?(?:(?:hundreds|tens)\s+of\s+)?(?P<a>{_PLURAL}|{_THOUSANDS})(?!\w|,\d)"                      # in millions, in £ millions, in 000s
     rf"|\bin\s+{_CURRENCY}\s*(?P<b>{_SCALE}|{_THOUSANDS})(?!\w|,\d)"                            # in NOK million, in €m
-    rf"|\bin\s+(?P<c>{_SPELLED})\s+(?:of\s+)?{_CURRENCY}(?!\s?\d)"                              # in million euros
-    rf"|\b(?P<d>{_PLURAL})\s+of\s+{_CURRENCY}(?!\s?\d)"                                        # thousands of U.S. dollars
-    rf"|(?<![\w.]){_CURRENCY}\s?(?P<e>(?-i:mm|m|M|MM|mn|mln|bn|Bn|BN|tn|k|K)|{_THOUSANDS})(?!\w|,?\s?\d)(?<!\d\s\$000)"  # £m, $'000
+    rf"|\bin\s+(?P<c>{_SCALE}|mil|bil|crs?|lacs?)\.?\s*(?:of\s+)?{_CURRENCY}(?!\s?\d)"                              # in million euros
+    rf"|\b(?:(?:hundreds|tens)\s+of\s+)?(?P<d>{_PLURAL})\s+of\s+{_CURRENCY}(?!\s?\d)"                                        # thousands of U.S. dollars
+    rf"|(?<![\w.]){_CURRENCY}\s?(?P<e>(?-i:mm|m|M|MM|mn|mln|mil|bn|Bn|BN|B|tn|k|K|[Cc]rs?|[Ll]acs?)|{_THOUSANDS})(?!\w|,?\s?\d)(?<!\d\s\$000)"  # £m, $'000
     rf"|{_EDGE_BEFORE}(?:{_CURRENCY}\s*,?\s*)(?P<f>{_SPELLED}|{_SHORT}){_EDGE_AFTER}"           # (NOK million), | EUR millions |
-    rf"|\([^\S\n]*(?P<g>{_PLURAL}|{_THOUSANDS}){_EDGE_AFTER}"                                  # (millions), (000s)
-    rf"|{_EDGE_BEFORE}(?P<h>{_SPELLED})\s+{_CURRENCY}{_EDGE_AFTER}",                          # (millions USD)
+    rf"|\([^\S\n]*(?P<g>{_PLURAL}|{_THOUSANDS})(?:\s+omitted)?{_EDGE_AFTER}"                                  # (millions), (000s)
+    rf"|{_EDGE_BEFORE}(?P<h>{_SPELLED})\s+{_CURRENCY}{_EDGE_AFTER}"                           # (millions USD)
+    rf"|{_CURRENCY}\s*,?\s*in\s+(?P<i>{_SCALE}|crs?|lacs?|{_THOUSANDS})\b(?!\s?\d)"                 # $ in MM
+    rf"|\bunits?\s*:\s*(?:(?P<n>10|100)\s+)?(?:{_CURRENCY}\s*)?(?P<j>{_SPELLED})\b"                # Unit: million yen
+    rf"|(?:^|(?<=\n))[^\S\n]*\(\s*(?P<o>10|100)\s+(?P<k>{_SPELLED})\s+{_CURRENCY}\s*\)"             # (100 million yen)
+    rf"|(?<![\w])" + _JOINED % ("p", "q") + r"(?!\s*[(\-\u2212]?\s*\d)(?<!\d\s.{4})(?<!\d.{4})"    # MSEK, EURm, TEUR
+    rf"|(?:\bin\s+|(?:^|(?<=\n))[^\S\n]*)(?P<l>{_CURRENCY}\s*1[,.]?000)(?![\d,.])",               # in NOK 1,000
     re.IGNORECASE,
 )
 
 
+# A corner cell or a bracket on a line of its own: "NOK 1,000 | 2026", "(in units of 100 million yen)", "(RMB ten thousand)".
+# Read from a short piece with single spaces, so that no long line is ever searched for it.
+_UNITS_OF_RE = re.compile(
+    rf"(?:(?:all )?(?:figures|amounts|values|units?)(?: are)? ?:? ?)?(?:in )?(?:units? of )?(?:{_CURRENCY} ?,? ?)?(?:in )?"
+    rf"(?:(10{{0,2}}|1[,.]?000|ten|hundred) ?)(?:({_SPELLED}) ?)?(?:of )?(?:{_CURRENCY})?", re.IGNORECASE)
+_LINE_START_RE = re.compile(r"^[^|\n]{2,80}(?=\||$)", re.MULTILINE)
+_TIMES = {"1": 1, "10": 10, "ten": 10, "100": 100, "hundred": 100, "1000": 1_000}
+
+
+def _units_of(match):
+    """The size a corner cell or a line in brackets declares in this shape, or ``None``."""
+    piece = " ".join(match.group(0).split())
+    cell = match.end() < len(match.string) and match.string[match.end()] == "|"
+    if piece[:1] == "(" and piece[-1:] == ")":
+        piece = piece[1:-1].strip()
+    elif not cell:
+        return None
+    found = _UNITS_OF_RE.fullmatch(piece)
+    if not found or not re.search(rf"{_CURRENCY}|\bin\b|\bunits?\b", piece, re.IGNORECASE):
+        return None
+    size, word = _TIMES[re.sub(r"[,.]", "", found.group(1)).lower()], found.group(2)
+    return size * _SCALE_WORDS[word.lower()] if word else size if size == 1_000 else None
+
+
 def _declarations(text):
     """``(match, multiplier)`` for every place ``text`` declares the size of its amounts."""
+    for match in _LINE_START_RE.finditer(text):
+        size = _units_of(match)
+        if size:
+            yield match, size
     for match in _SCALE_DECLARATION_RE.finditer(text):
-        word = next(g for g in match.group("a", "b", "c", "d", "e", "f", "g", "h") if g)
-        yield match, 1_000 if "000" in word else _SCALE_WORDS[word.lower()]
+        joined = match.group("p") or match.group("q")
+        if joined:
+            yield match, _JOINED_SIZES[joined.strip(". ").lower()]
+            continue
+        word = next(g for g in match.group("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l") if g)
+        size = 1_000 if "000" in word else _SCALE_WORDS[word.lower()]
+        times = re.search(r"\b(hundreds|tens)\s+of\b", match.group(0), re.IGNORECASE)
+        size *= int(match.group("n") or match.group("o") or (1 if not times else 100 if times.group(1).lower() == "hundreds" else 10))
+        yield match, size
 
 
 def normalize(value):
@@ -414,7 +488,7 @@ _OTHER_BASIS_AFTER_RE = _words(
     r"\s*(?:/\s*[a-z]|(?:per|each|every)\b|trillion\b|tn\b|hundred\b|crore\b|lakh\b"
     r"|an?\s+(?:year|quarter|month|week|day|unit|customer|user|seat)\b(?!\s+(?:earlier|ago|before|prior)))")
 _PERCENT_RE = _words(r"\d[\d,.]*\s*(?:%|per\s?cent\b|bps\b|basis points\b)")
-_PERCENT_LABEL_RE = _words(r"%|\b(?:per\s?cent|pct|percentage|bps|basis points)\b")
+_PERCENT_LABEL_RE = _words(r"%|\b(?:per\s?cent|pct|percentage(?! (?:rents?|leases?)\b)|bps|basis points)\b")
 _NAMED_RATE_RE = _words(
     r"\b(?:tax|churn|occupancy|retention|utili[sz]ation|vacancy|attrition|conversion|combined|loss|expense|efficiency|current|"
     r"coverage|payout|capital|leverage)\s+(?:rate|ratio)\s*$|^\W*(?:[a-z-]+\s+)?churn\s*$")
@@ -441,7 +515,7 @@ _COUNT_RE = _words(
     r"vehicles?|aircraft|ships?|vessels?|trucks?|rigs?|wells?|atms|countries|country|states|provinces?|cities|markets|segments?|"
     r"products?|visits?|scans?|tests?|orders?|transactions?|shipments?|deliveries|trips?|flights?|downloads?|installs?|contracts?|"
     r"agreements?|patents?|licen[cs]es?|claims?|cases?|lawsuits?|incidents?|units?|tonnes?|tons?|barrels?|ounces?|pounds?|"
-    r"kilograms?|kg|litres?|liters?|gallons?|kilomet(?:re|er)s?|km|miles?|acres?|hectares?|megawatts?|mw|gw|square|"
+    r"kilograms?|kg|seats?|litres?|liters?|gallons?|kilomet(?:re|er)s?|km|miles?|acres?|hectares?|megawatts?|mw|gw|square|"
     r"days?|weeks?|months?|years?|hours?|minutes?|quarters?)\b")
 _SECURITY_RE = _words(r"\b(?:shares?|warrants?|options?)\b")
 _SECURITY_AMOUNT_RE = _words(r"\b(?:re)?purchases? of\b|\bproceeds\b|\bissuance of\b|\bcost\b")
@@ -506,6 +580,8 @@ def _label_class(label, digits):
         return UNIT if "." in digits and not _PART_OF_RE.search(label) else UNCLEAR
     if _PERCENT_LABEL_RE.search(label):
         return UNIT if len(digits.split(".")[0]) <= 3 else UNCLEAR
+    if re.search(r"\b(?:market|wallet|audience)\s+share\b|\bshare of (?!.*\b(?:profits?|loss(?:es)?|results?|income|earnings))", label, re.IGNORECASE):
+        return UNCLEAR
     if _SECURITY_RE.search(label):
         if _SECURITY_AMOUNT_RE.search(label):
             return AMOUNT
@@ -692,10 +768,40 @@ def _column_classes(headers, cells):
     return [UNCLEAR if any(named[1:]) else None] * len(cells)
 
 
+def cells_of(line):
+    """The cells of a table row, an empty last one included."""
+    if line.endswith((" |", " | ")) and not line.startswith("|"):
+        line = line.rstrip()[:-1].rstrip() + " | "
+    return line.split(" | ")
+
+
+def heading_rows(rows):
+    """How many rows at the top of a table are headings: "2026 | 2025" and then "$ | % | $ | %"."""
+    count = 1
+    while count < len(rows) and any(c.strip() for c in rows[count][1:]) and not any(
+            re.search(r"\d", _FISCAL_RE.sub(" ", c)) for c in rows[count]):
+        count += 1
+    return count if count < len(rows) else 1
+
+
+def heading_cells(rows, top):
+    """The heading over each column. A row that does not line up with the figures says nothing about them."""
+    width = len(rows[top]) if top < len(rows) else len(rows[0])
+    lined = [cells for cells in rows[:top] if len(cells) == width] or [rows[0]]
+    return [" ".join(c for c in column if c.strip()).strip() for column in zip(*lined)]
+
+
+# "2026", "FY26", "2Q26", "Q3", "30 September", "Sept. 30, 2026": digits that are a period.
+_FISCAL_RE = _words(
+    r"\b(?:FY|CY|[1-4]Q|Q[1-4]|[12]H|H[12]|9M|6M|3M|12M)\s?-?'?(?:\d{4}|\d{2})?[EAF]?\b|\b(?:19|20)\d\d[EAF]?\b"
+    r"|\b\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[\s-]+\d{1,2}\b")
+
+
 def _classes_in_table(lines, section=None):
     """As ``_classes_in_prose``, for consecutive lines of one pipe-separated table."""
-    rows = [line.split(" | ") for line in lines]
-    headers = list(rows[0])
+    rows = [cells_of(line) for line in lines]
+    top = heading_rows(rows)
+    headers = heading_cells(rows, top)
     for i in range(2, len(headers)):
         headers[i] = headers[i] if headers[i].strip() else headers[i - 1]  # a merged heading
     out, unnamed = [], []
@@ -703,7 +809,7 @@ def _classes_in_table(lines, section=None):
         label = cells[0]
         if index and not any(re.search(r"\w", cell) for cell in cells[1:]):
             section = _section_class(label) if re.search(r"[^\W\d_]", label) else section
-        columns, start = _column_classes(headers, cells) if index else [None] * len(cells), len(out)
+        columns, start = _column_classes(headers, cells) if index >= top else [None] * len(cells), len(out)
         for column, cell in enumerate(cells):
             for order, match in enumerate(_numbers(cell)):
                 if _skipped(cell, match):
@@ -746,7 +852,7 @@ def _lines(text):
 
 
 def _classes_in_text(text):
-    out, table, section = [], [], None
+    out, table, section, percent = [], [], None, False
     for line in _lines(text) + [""]:
         if " | " in line:
             table.append(line)
@@ -755,10 +861,15 @@ def _classes_in_text(text):
             out += _classes_in_table(table, section)
             table, section = [], None
         if not line.strip():
-            section = None
+            section, percent = None, False
         elif len(line) < 80 and not re.search(r"\d", line) and (line.rstrip().endswith(":") or _section_class(line)):
             section = _section_class(line)
-        out += _classes_in_prose(line, section)
+        if len(line) < 120 and re.search(r"%|\bper\s?cent\b", line) and not re.search(r"\d", _FISCAL_RE.sub(" ", line)):
+            percent = True  # "$ % $ %" over a table printed without rules: which column is which is lost
+        read = _classes_in_prose(line, section)
+        if percent and len(read) > 1 and not re.search(r"[A-Za-z]{2}", line[re.search(r"\d|$", line).start():]):
+            read = [(text, match, kind if kind is None else UNCLEAR) for text, match, kind in read]
+        out += read
     return out
 
 
@@ -767,14 +878,54 @@ def _key(text, match):
     return _digits(match) + ("%" if percent else "" if match.group("unit") is None else "~")
 
 
+METRES, UNREAD = "metres", "unread"
+
+
+def _maybe_metres(text, match):
+    """True for "350m" that nothing near says is money or a count: a depth, a distance."""
+    before, after = text[max(0, match.start() - 60):match.start()], text[match.end():match.end() + 40]
+    if "$" in match.group(0) or _MONEY_BEFORE_RE.search(before[-8:]) or re.match(rf"\s*{_CURRENCY}", after, re.IGNORECASE):
+        return False
+    if not _LETTER_RE.search(before) and not _LETTER_RE.search(after):
+        return False
+    return bool(_METRES_RE.search(before[-40:] + " " + after[:25])) or not (
+        _MONEY_RE.search(before + " " + after) or _COUNT_RE.search(before + " " + after) or _SECURITY_RE.search(before + " " + after) or _PAID_RE.search(before))
+
+
+def _unread(source_text):
+    """``{digits: {UNREAD}}`` for every number the document prints in a way that is not read ("5 x 10^8",
+    "450 Cr"), so that a quote of its digits alone is not read either."""
+    found = {}
+    for line in _lines(source_text):
+        read = {m.start(2) for m in _numbers(line)}
+        for match in _NUMBER_TOKEN_RE.finditer(line):
+            if match.start(2) not in read and not _money_with_unit(line, match):
+                found[_digits(match)] = {UNREAD}
+    return found
+
+
+_LARGE_UNIT_MONEY_RE = re.compile(r"[\u00a5\u20a9\u20ab]|\b(?:yen|won|rupiah|dong|pesos|JPY|KRW|IDR|VND|CLP|COP|HUF|NGN)\b")
+
+
 def number_classes(source_text):
     """``{digits as printed, commas removed: set}`` over the whole document: for each place a
     number appears, its class, or its multiplier where it spells its own scale word. A number
     followed by ``%`` is kept apart, under ``"12.4%"``, and one touching a rate under ``"25~"``."""
-    found, base = {}, _amount_class(source_text)
+    found, base = _unread(source_text), _amount_class(source_text)
+    # "$4,118,250" in an "in millions" document is written out in full, not four trillion.
+    written_out = detect_scale(source_text) >= 1_000_000 and not _LARGE_UNIT_MONEY_RE.search(source_text)
     for text, match, kind in _classes_in_text(source_text):
+        if (match.group(3) or "") == "m" and _maybe_metres(text, match):
+            found.setdefault(_key(text, match), set()).add(METRES)
+            continue
+        if written_out and "$" in match.group(0) and len(_digits(match)) >= 5 and _digits(match).endswith("000") and not match.group(3):
+            kind = UNCLEAR
+        if written_out and (kind == AMOUNT or isinstance(kind, int)) and len(_digits(match)) >= 7 and "." not in _digits(match):
+            kind = UNCLEAR
         entry = base if kind == AMOUNT else kind or _SCALE_WORDS[match.group(3).lower()]
-        found.setdefault(_key(text, match), set()).add(entry)
+        entries = found.setdefault(_key(text, match), set())
+        entries.discard(UNREAD)
+        entries.add(entry)
     return found
 
 
@@ -809,9 +960,32 @@ def _unread_money(source_text):
     return {_digits(m) + "~": {UNCLEAR} for line in _lines(source_text) for m in _NUMBER_TOKEN_RE.finditer(line) if _money_with_unit(line, m)}
 
 
+_SIZE_NAMED_RE = _words(rf"\b(?:{_SPELLED}|hundreds?|mil|mio|mrd|bn|mn|mln|tsd|cr)\b|\b000s?\b|'000")
+_UNREAD_HEADING = "heading"  # a key no number has
+
+
+def _unread_heading(text):
+    """True if a heading names a size in words ``_declarations`` does not know: "(figures in thousand-millions)".
+    What a bare amount stands for is then not known either."""
+    lines = _lines(text)
+    for index, line in enumerate(lines):
+        if " | " in line and (index == 0 or " | " not in lines[index - 1]) and index + 1 < len(lines) and " | " in lines[index + 1]:
+            parts = line.split(" | ")
+        elif len(line) < 80 and re.match(r"\s*(?:\(.*\)\s*$|(?:all |figures|amounts|values|units?\b|in ))", line, re.IGNORECASE):
+            parts = [line]
+        else:
+            continue
+        for part in parts:
+            if _SIZE_NAMED_RE.search(part) and not any(True for _ in _declarations(part)) and not any(m.group(3) for m in _numbers(part)):
+                return True
+    return False
+
+
 def document_classes(source_text):
     """What ``supported_values`` needs to know about the document a citation came from."""
     classes = number_classes(source_text)
+    if _unread_heading(source_text):
+        classes = {**{k: {UNCLEAR if c == AMOUNT else c for c in v} for k, v in classes.items()}, _UNREAD_HEADING: {UNCLEAR}}
     return classes if detect_scale(source_text) != 1 else {**classes, **length_figures(source_text), **_unread_money(source_text)}
 
 
@@ -823,7 +997,7 @@ def _amount_class(text):
     for line in _lines(text):
         for match, size in _declarations(line):
             before, after = line[max(0, match.start() - _NEARBY):match.start()], line[match.end():match.end() + _NEARBY]
-            row = re.search(r"\d", after.split("(")[0]) and not re.search(r"\b(?:19|20)\d\d\b", after)
+            row = re.search(r"\d", _FISCAL_RE.sub(" ", after).split("(")[0]) and not re.search(r"\b(?:19|20)\d\d\b", after)
             if row or re.search(r"\bshares?\b[^,;()]{0,25}$", before, re.IGNORECASE):
                 continue
             scales.add(size)
@@ -845,16 +1019,21 @@ def supported_values(citation, doc_scale=1, classes=None):
         known, out = classes or {}, []
         for match in _numbers(citation):
             value, word, digits = match.value, match.group(3), _digits(match)
-            if value is None or (_touches_unit(citation, match) and UNCLEAR in known.get(digits + "~", ())):
+            touched = _touches_unit(citation, match)
+            if value is None or (touched and UNCLEAR in known.get(digits + "~", ())):
                 continue
+            if touched and known and digits + "~" not in known and any(isinstance(c, int) for c in known.get(digits, ())):
+                continue  # "85L" out of "\u20b985L"
             in_source = known.get(digits, set())
             sizes = {c for c in in_source if isinstance(c, int)}
-            if LENGTH in in_source:
+            if METRES in in_source or in_source == {UNREAD}:
+                out.append((value, False))
+            elif LENGTH in in_source:
                 out.append((value / _SCALE_WORDS["mm"] if word == "mm" and "$" not in match.group(0) else value, True))
             elif word:  # the document may print these digits without the word the citation adds
                 out.append((value, not in_source or _SCALE_WORDS[word.lower()] in sizes))
             elif not sizes or _key(citation, match) != digits:
-                out.append((value, True))
+                out.append((value, _UNREAD_HEADING not in known or _key(citation, match) != digits))
             else:  # the document prints a size the citation leaves out: "50" from "50 million"
                 printed = sizes != in_source
                 whole = bool(re.match(r"\s*[^\W\d_]", citation[match.end():]))  # "50 clinics" is not cut short
@@ -875,6 +1054,10 @@ def supported_values(citation, doc_scale=1, classes=None):
         numbers = [match.value]
         digits, key, word = _digits(match), _key(citation, match), match.group(3)
         plain, percent = (classes or {}).get(digits, set()), (classes or {}).get(digits + "%", set())
+        if METRES in plain or plain == {UNREAD} and not percent:
+            out.append((numbers[0], False))
+            continue
+        plain = plain - {UNREAD}
         if key.endswith("~"):
             in_source = (classes or {}).get(key, set())
         elif key != digits:

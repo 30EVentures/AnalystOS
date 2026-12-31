@@ -441,7 +441,7 @@ def quote_number_is_whole(quote, client_text):
         lead = before.rstrip()[-1:]
         if lead and unicodedata.category(lead) == "Sc" and ct.kind != "usd":
             continue  # "€12.2 million": the currency is not part of the number read
-        if (_FOREIGN_BEFORE_RE.search(before) or _FOREIGN_AFTER_RE.match(after)):
+        if (_FOREIGN_BEFORE_RE.search(before + ("$" if ct.text.startswith("$") else "")) or _FOREIGN_AFTER_RE.match(after)):
             continue  # "NOK 200 million", "C$40 million", "200 million euros": the same, written in letters
         if not re.search(r"[^\W\d_]", q[qt.end:]) and _UNIT_NEXT_RE.match(after):
             continue  # "spread is 25" from "spread is 25 bps"

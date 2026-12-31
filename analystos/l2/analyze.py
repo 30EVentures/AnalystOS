@@ -543,10 +543,9 @@ def _value_matches_text(value, exact_text, doc_scale=1, classes=None):
     """
     if value is None:
         return None
-    for candidate, certain in supported_values(exact_text, doc_scale, classes):
-        if certain and _close_enough(candidate, value):
-            return candidate
-    return None
+    # The nearest, not the first: a row may hold 1,842.0 and 1,835.0, and each is within 1% of the other.
+    return min((candidate for candidate, certain in supported_values(exact_text, doc_scale, classes)
+                if certain and _close_enough(candidate, value)), key=lambda c: abs(c - value), default=None)
 
 
 def _recompute(operation, values, total_value=None):
@@ -652,11 +651,13 @@ def _verify_quote(seg, match_document, doc_scale, classes=None, source=None):
     sentence = seg.get("sentence", "")
     if len(_PLACEHOLDER_RE.findall(sentence)) != 1:
         return None, f"quote sentence needs exactly one {{value}} placeholder: {sentence!r}"
+    if source and source.lost_minus(exact_text, canonical):
+        return None, f"the document prints a minus that the quote leaves out: {exact_text!r}"
     unit = measure.printed_unit(exact_text, canonical, seg.get("format"), source or measure.Source(exact_text))
     return {
         "type": "quote", "horizon": _horizon(seg), "gaap_status": _gaap_status(seg),
         "display": seg.get("display", "inline"),
-        "label": seg.get("label"), "sentence": _own_words(sentence, seg.get("label"), [exact_text]),
+        "label": measure.clean_label(seg.get("label")), "sentence": _own_words(sentence, measure.clean_label(seg.get("label")), [exact_text]),
         "value": canonical, "format": measure.stored_format(unit),
         "citation": exact_text,
         # The unit the document prints, for every renderer (Slice 160); never the model's.
@@ -741,7 +742,7 @@ def _verify_computed(seg, match_document, doc_scale, classes=None, source=None):
         "type": "computed", "horizon": _horizon(seg), "gaap_status": _gaap_status(seg),
         "operation": operation,
         "display": seg.get("display", "inline"),
-        "label": seg.get("label"), "sentence": _own_words(sentence, seg.get("label"), citations),
+        "label": measure.clean_label(seg.get("label")), "sentence": _own_words(sentence, measure.clean_label(seg.get("label")), citations),
         "value": recomputed, "format": measure.stored_format(unit),
         "citation": citations,
         "shown_as": measure.shown_as(unit),

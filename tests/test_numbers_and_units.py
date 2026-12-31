@@ -232,6 +232,79 @@ class ReviewFindingsTest(unittest.TestCase):
         for text in ("we spent $40 million there", "we spent US$40 million there", "we spent USD 40 million there"):
             self.assertTrue(quote_number_is_whole(text, text), text)
 
+    def test_sizes_joined_to_a_currency_or_said_in_two_words(self):
+        for text, value in (("\u20b9450 Cr", 4.5e9), ("\u20b985 lacs", 8.5e6), ("\u20b950L in fees", 5e6), ("$5 mil", 5e6), ("$5 Bil", 5e9), ("MSEK 412", 4.12e8), ("12.5 MEUR", 1.25e7),
+                            ("TEUR 450", 450e3), ("EURm 412", 4.12e8), ("$3 hundred million", 3e8), ("\u20b95 thousand crore", 5e10), ("\u20b91.2 lakh crore", 1.2e12),
+                            ("\u20ac12.5 milliard", 1.25e10), ("negative $12 million", -1.2e7), ("25 b.p.", 25)):
+            self.assertEqual(certain(text), [value], text)
+        for text in ("5 x 10^8 cells", "4,500 Cr", "a load of 5T"):
+            self.assertEqual(certain(text), [], text)
+
+    def test_headings_in_any_common_shape(self):
+        for heading, size in (("$ in MM", 1e6), ("($B)", 1e9), ("$ mil", 1e6), ("USDm", 1e6), ("(MEUR)", 1e6), ("TEUR", 1e3), ("in k\u20ac", 1e3), ("(in Mio. EUR)", 1e6),
+                              ("(000s omitted)", 1e3), ("(NOK 1,000)", 1e3), ("\u20b9 Cr", 1e7), ("\u20b9 in Lacs", 1e5), ("Unit: million yen", 1e6), ("(100 million yen)", 1e8),
+                              ("in hundreds of millions of yen", 1e8), ("tens of thousands of RMB", 1e4), ("(in units of 100 million yen)", 1e8), ("R million", 1e6)):
+            self.assertEqual(detect_scale(f"{heading}\nItem | 2026\nRevenue | 412.4"), size, heading)
+
+    def test_a_heading_that_cannot_be_read_leaves_its_amounts_out(self):
+        document = "(figures in the usual millions)\nItem | 2026\nRevenue | 412.4\nMargin | 40.3%"
+        self.assertIsNone(verify(document, "Revenue | 412.4", 412.4)[0])
+        self.assertEqual(shown(document, 40.3, "percent", "Margin | 40.3%"), "40.3%")
+
+    def test_the_nearest_number_in_a_row(self):
+        row = "Revenue | 1,842.0 | 1,835.0"
+        self.assertEqual(verify(f"(in millions)\nItem | 2026 | 2025\n{row}", row, 1.835e9)[0]["value"], 1.835e9)
+
+    def test_empty_cells_do_not_move_the_headings(self):
+        document = "($ in millions)\n | 2026 | 2025 | % Change\nGoodwill | 412.0 | 398.5 | 3.4\nLeases |  | 120.5 | 8.1"
+        self.assertEqual(shown(document, 398.5e6, "usd", "398.5"), "$398.5M")
+        self.assertEqual(shown(document, 3.4, "usd", "3.4"), "3.4%")
+        self.assertEqual(shown(document, 8.1, "usd", "8.1"), "8.1%")
+
+    def test_two_heading_rows(self):
+        document = "Results (in millions)\n | 2026 | 2025\n | $ | % | $ | %\nProduct sales | 812.4 | 65.2 | 701.0 | 63.9"
+        self.assertEqual(shown(document, 65.2, "usd", "65.2"), "65.2%")
+        self.assertEqual(verify(document, "65.2", 65.2e6)[0], None)
+
+    def test_a_currency_in_a_rows_name_is_not_its_currency(self):
+        document = "($ in millions)\nItem | 2026\nEuro senior notes | 812.4\nTerm loan | 200.0"
+        self.assertEqual(shown(document, 812.4e6, "usd", "Euro senior notes | 812.4"), "$812.4M")
+        document = "Sales by currency (CHF million) | 2026\nEUR | 412.2\nUSD | 310.8\nTotal sales | 723.0"
+        self.assertEqual(shown(document, 412.2e6, "usd", "EUR | 412.2"), "CHF 412.2M")
+
+    def test_a_minus_left_out_of_the_quote(self):
+        for document, quote, value in (("Item | 2026\nNet loss | (45.2)", "45.2", 45.2), ("Margin moved \u2212120 bps", "120 bps", 120), ("EBITDA was negative $12 million", "$12 million", 12e6)):
+            self.assertIsNone(verify(document, quote, value)[0], document)
+        self.assertIsNotNone(verify("Gross margin improved (45.2%)", "45.2%", 45.2)[0])
+
+    def test_written_out_dollars_under_in_millions(self):
+        document = "(in millions)\nItem | 2026\nRevenue | 4,210\nAudit fees | $4,118,250\nDirector fees | $95,000"
+        self.assertIsNone(verify(document, "$4,118,250", 4118250e6)[0])
+        self.assertIsNone(verify(document, "$95,000", 95e9)[0])
+
+    def test_metres_are_not_millions(self):
+        self.assertIsNone(verify("The hole was drilled to 350m depth", "350m", 350e6)[0])
+        self.assertIsNotNone(verify("Monthly users reached 2.1m", "2.1m", 2.1e6)[0])
+
+    def test_the_models_unit_needs_support(self):
+        for document, quote, value, claimed, expected in (
+                ("Subscribers (millions) | 48.2", "48.2", 48.2e6, "usd", "48,200,000"), ("Energy per bar | 210 kcal", "210 kcal", 210, "usd", "210"),
+                ("Pack of 12", "Pack of 12", 12, "usd", "12"), ("EPS (pence) | 38.9", "38.9", 38.9, "usd", "38.9 pence"),
+                ("Earnings per share | 4.15", "4.15", 4.15, "percent", "4.15")):
+            self.assertEqual(shown(document, value, claimed, quote), expected, document)
+
+    def test_calculations_across_units(self):
+        self.assertEqual(measure.result_unit("difference", ["percent", measure.POINTS]), "percent")
+        self.assertEqual(measure.result_unit("difference", ["percent", "percent"]), measure.POINTS)
+        self.assertIsNone(measure.result_unit("ratio", ["usd", "number cents"]))
+        self.assertIsNone(measure.result_unit("difference", ["number", "percent"]))
+
+    def test_words_the_model_adds_round_a_figure(self):
+        for text in ("-{value}", "negative {value}", "{value} bps", "{value}x", "{value} kg", "{value} hundred", "{value} Cr", "{value} (USD millions)"):
+            self.assertEqual(measure.clean_template(text).strip(), "{value}", text)
+        self.assertEqual(measure.clean_label("Revenue (EUR billions)"), "Revenue")
+        self.assertEqual(measure.clean_label("Revenue (restated)"), "Revenue (restated)")
+
     def test_dollars_in_words_are_dollars_in_a_deck(self):
         for text in ("USD 40 million", "40 million dollars", "40 million US dollars", "40 million USD", "US$40 million"):
             self.assertEqual((find_numbers(text)[0].kind, find_numbers(text)[0].value), ("usd", 4e7), text)

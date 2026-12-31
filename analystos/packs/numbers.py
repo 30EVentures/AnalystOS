@@ -82,6 +82,10 @@ _WORD_RE = re.compile(
 _DOLLARS_RE = re.compile(r"\s*(?:U\.?S\.?\s+|(?-i:USD)\b|)(?:(?<=USD)|dollars?\b)", re.IGNORECASE)
 
 
+_UNREAD_SIZE_RE = re.compile(r"\s?(?:hundred|mill?|bil|crs?|lacs?)\b|\s?(?-i:(?:[TKMk]|bn)(?:USD|EUR|GBP|CHF|SEK|NOK|DKK))\b", re.IGNORECASE)
+_JOINED_BEFORE_RE = re.compile(r"\b(?:[TKMk](?:USD|EUR|GBP|CHF|SEK|NOK|DKK)|(?:USD|EUR|GBP|CHF|SEK|NOK|DKK)(?:k|m|mn|bn))\s*$")
+
+
 def _mask(text, spans):
     chars = list(text)
     for start, end in spans:
@@ -126,6 +130,8 @@ def find_numbers(text):
             # "12 million-dollar contracts" (12) or "$3 billion-plus" (3e9)? A spelled-out scale joined to the next
             # word is ambiguous: no value, so a quote holding it is refused rather than read either way.
             value = None
+        if (not suf and _UNREAD_SIZE_RE.match(masked[end:])) or _JOINED_BEFORE_RE.search(masked[:start]):
+            value = None  # "$5 mil", "₹450 Cr", "MSEK 412": a size this reader does not apply
         if suf == "T" and not m.group("cur"):
             value = None  # trillion, tonnes or a name: "a load of 5T"
         kind = _KIND.get(suf.lower() if suf and suf not in ("M", "B", "K") else suf) if suf else None

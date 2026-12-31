@@ -454,18 +454,30 @@ pt pts pct percent usd eur gbp cad aud chf jpy 円 元 원`
 ### How a size is found (rule 10, since Slice 160)
 
 - *A size word* may touch the number, follow a space, follow a hyphen if it is spelled out
-  (`$200-million`), or follow the closing bracket of a negative (`(200) million`). A capital `T`
-  is trillion right after an amount with a currency before it; after any other number, that number is not read.
+  (`$200-million`), or follow the closing bracket of a negative (`(200) million`). `T`, `t`, `Cr`,
+  `lac(s)`, `mil` and `bil` are sizes only after a currency, and `L` only after rupees; otherwise a number before one is not read, except
+  tonnes (`t`) and litres (`L`). Two words multiply (`hundred million`, `lakh crore`), and `milliard` is a billion.
+- *A size joined to a currency code* counts, before or after the number: `MSEK 412`, `12.5 MEUR`, `EURm 412`, and `TEUR 450`,
+  where `T` is thousand.
 - *A range* shares its size: in `$200 to $250 million`, `1.2-1.4bn` and `between $5 and $6bn` both
   numbers have it. If the first number is the larger, it is not read.
-- *A sign* is a hyphen or `−` before the number and its currency, unless a letter, digit, `%` or `)` comes before
-  it (`10-20` is a range). An en dash counts at the start of a cell or after a word.
+- *A sign* is a hyphen or `−` touching the number or its currency, unless a letter, digit, `%` or `)` comes before it (`10-20` is a
+  range); with a space after it, only at the start of a table cell. An en dash counts at the start of a cell or after a word. Brackets
+  make a number negative only if they close right after it and its size or `%`; and if a size word is inside them, only at the start of a cell or a
+  line or after a word such as `of` or `was`, so `RMB 27.7 billion (US$3.8 billion)` is not below zero.
 - *Not read,* because they can be misread: a comma that does not separate groups (`12,5`), a second
   separator (`1.234,56`, `1.2.3`), an apostrophe group (`1'234`), and groups split by a no-break or thin space, or by a
-  space when a size word follows (`NOK 1 234 million`).
+  space when a size word follows (`NOK 1 234 million`); fractions (`5 1/8%`) and powers (`5 x 10^8`). A quote of only
+  such a number's digits is not read either.
+- *Not certain:* `350m` where the words near it speak of depth or distance, or of neither money nor a count; an amount with a `$` of seven or
+  more digits, or of five ending in `000`, under a scale of millions; `6.118` where the text writes thousands with a full stop, or declares thousands; and any bare amount if a heading names a size in words not listed here.
+- *`negative $12 million`* and `was minus $12 million` are below zero.
 - *A heading* declares a size as: `in [currency] thousands/millions/billions/trillions/crore/lakhs`; `in 000s`;
   `in million euros`; `millions of [currency]`; a currency sign and a short size with no number (`£m`, `$'000`); or,
-  alone in brackets, a cell or a line, a currency and a size (`(NOK million)`) or a plural size (`(millions)`).
+  alone in brackets, a cell or a line, a currency and a size (`(NOK million)`) or a plural size (`(millions)`); a currency, `in` and a size
+  (`$ in MM`); a joined code (`MSEK`, `USDm`, `TEUR`); `(000s omitted)`; `Unit: million yen`; and with a count, `(100 million yen)`, `in hundreds of
+  millions of yen`, `NOK 1,000` in a table's corner or in brackets on a line of its own.
+- *A table's headings* are all its rows above the first with a figure in it, dates and periods aside.
 - *A row* that declares its own size (`Revenue (£m) | 200`) uses that one.
 - *A citation that stops before the size word* has the text's size: `Revenue: 50` from `Revenue: 50 million`
   is 50 million. Where the text prints the same digits both with and without a size word, either is supported.

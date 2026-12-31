@@ -56,6 +56,7 @@ from analystos.l4.export import (
     format_number,
     format_shown,
     round_half_up,
+    worked_decimals,
     value_in,
 )
 from analystos.l4.headings import GAPS_HEADING, OUTLOOK_HEADING, QUESTIONS_HEADING, WATCH_HEADING
@@ -534,7 +535,7 @@ def _resolve_chart(chart, segments):
         labels.append(label)
         value = segment["value"]
         if segment["type"] == "computed" and shown_format(segment) in ("percent", "number"):
-            value = float(round_half_up(value, 1).replace(",", ""))  # as the prose prints it
+            value = float(round_half_up(value, worked_decimals(value)).replace(",", ""))  # as the prose prints it
         values.append(value)
     if len(values) < 2:
         return None

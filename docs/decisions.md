@@ -3991,5 +3991,14 @@ checker and its page to fix it, provided every number and unit in a report's out
 - **The seal keeps `format` within its closed list** and carries the printed unit in `shown_as`, an extra field, so the
   record's shape is unchanged. The seal rules do not check `shown_as`.
 - **Earlier seals that now fail:** those that sealed a figure at a size this slice corrects.
+- **Two independent reviews found what the first version missed.** On 459 documents of the second reviewer's own, 581 of 1,818 figures could be
+  shown wrong, 27 of them in ordinary documents even when the model behaved: a neighbouring figure within 1%, headings moved one column by an
+  empty corner cell, "Euro notes" in a dollar table shown in euros, a minus sign left out of the quote, and headings such as "MSEK" or
+  "Unit: million yen" that were passed over. All are fixed and are tests. The rule that came of it: a heading that names a size the reader does
+  not know leaves the document's bare amounts out.
+- **A third, blind review measured it.** 1,186 figures in 73 documents written before its author saw the code: with a model that behaved, 3 (0.25%)
+  were shown wrong and 320 left out; with one trying wrong sizes, signs and units, 50 (4.2%). Those are now 0 and a handful, but the
+  same documents have since been used for fixing, so 0.25% is the fairer figure for what new documents may bring. A full stop between
+  thousands ("6.118" in TEUR), brackets round an aside, and digits printed in two units in one document were among the causes.
 - **Known gaps.** Two tables in different scales in one document still have their bare amounts left out. "$" is shown
   as printed, whichever dollar is meant. "5 m" is still million, never metres.

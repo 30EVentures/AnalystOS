@@ -13,6 +13,7 @@ format for ``export.format_number``:
 """
 
 import re
+from bisect import bisect_left
 
 from analystos.l4 import seal_verify as sv
 from analystos.l4.units import canonical, unit_in
@@ -20,6 +21,7 @@ from analystos.l4.units import canonical, unit_in
 USD, PERCENT, NUMBER, OPEN_MONEY = "usd", "percent", "number", "money "
 COUNT = "count"  # a number of people, shares, sites...: shown as NUMBER, but never added to money
 POINTS = "number percentage points"
+_MANY_PLACES = 60
 
 _CODES = sv.CURRENCY_CODES
 _SIGN = rf"(?-i:[A-Z]{{1,3}})?\$|[{sv._SIGNS}]|(?-i:{_CODES}|Rs|RM|Rp|kr|R(?=\s?\d|\s?$))(?![A-Za-z])\.?"
@@ -32,8 +34,8 @@ _MONEY_BEFORE = re.compile(rf"(?<![A-Za-z])({_SIGN})\s*[(\-\u2212\u2013]?\s*$", 
 _MONEY_AFTER = re.compile(rf"\s*\)?[\s-]*(?:({_WORD})\b|((?-i:{_CODES}))\b|([€£¥]))", re.IGNORECASE)
 _CURRENCIES = re.compile(rf"(?<![A-Za-z])(?:{_SIGN})|\b(?:{_WORD})\b", re.IGNORECASE)
 _RATE = re.compile(
-    r"\s*\)?[\s-]*(?:(?P<pct>%(?![\s-]*(?:points?|pts?)\b)|per\s?cent\b(?!\s*points?\b)|pct\b(?!\s*(?:points?|pts?)\b))"
-    r"|(?P<points>(?:%|per\s?cent(?:age)?|pct)[\s-]*(?:points?|pts?)\b|ppts?\b|pp\b)"
+    r"\s*\)?[\s-]*(?:(?P<pct>%(?![\s-]*(?:points?|pts?)\b|p\b)|per\s?cent\b(?!\s*points?\b)|pct\b(?!\s*(?:points?|pts?)\b))(?!p\b)"
+    r"|(?P<points>%p\b|(?:%|per\s?cent(?:age)?|pct)[\s-]*(?:points?|pts?)\b|ppts?\b|pp\b)"
     r"|(?P<bps>bps?\b|b\.\s?p\.(?:\s?s\.)?|basis[\s-]+points?\b)|(?P<index>points?\b|pts\b)"
     r"|(?P<x>x\b(?!\s*\d))|(?P<times>times\b(?!\s+(?:a|per|each|every|in)\b))"
     r"|(?P<cents>(?:U\.?S\.?\s+)?cents?\b)|(?P<pence>pence\b|p\b(?!\.)))", re.IGNORECASE)
@@ -41,9 +43,11 @@ _THROUGH = re.compile(rf"[^\S\n]*(?:[-\u2010-\u2014]|\b(?:to|and)\b)[^\S\n]*(?:{
 _FROM = re.compile(rf"(?<![A-Za-z])({_SIGN})\s*\d[\d,.]*\s*(?:(?:{sv._SCALE})\b)?\s*(?:[-\u2010-\u2014]|\b(?:to|and)\b)\s*$", re.IGNORECASE)
 _COUNTED = re.compile(r"[^\S\n]+(?:(?!(?:in|of|for|at|and|or|to|from|by|on|with|as|than|per|a|an|the)\b)[a-z][a-z'-]*[^\S\n]+){0,2}?", re.IGNORECASE)
 _SHARES_AS_MONEY = re.compile(r"\b(?:repurchases|buy-?backs?|treasury (?:shares|stock)|(?:share|stock)-based|issuance|proceeds)\b", re.IGNORECASE)
+_TRAFFIC = re.compile(r"\b(?:passenger|seat|ton(?:ne)?)[ -](?:miles|kilomet(?:re|er)s|km)\b", re.IGNORECASE)
+_NEVER_MONEY = re.compile(r"\b(?:returns?|tenor|maturity|duration|rank|ranking|score|passengers?|miles|additions|volumes?|production|asms?|rpms?|asks?|rpks?|capacity|load factor|ratio|index|age|temperature|dose)\b", re.IGNORECASE)
 _LABEL_PERCENT = re.compile(r"%|\b(?:per\s?cent|pct|percentage(?! (?:rents?|leases?)\b))\b", re.IGNORECASE)
 _LABEL_CENTS = re.compile(r"\b(cents|pence)\b|\((p|c|\u00a2)\)", re.IGNORECASE)
-_LABEL_RATE = re.compile(r"\b(?:margins?|growth|rate|yields?|churn|occupancy|utili[sz]ation|retention|penetration|(?:market|wallet) share|share of|return on|roe|roa|roic|ratio|conversion)\b", re.IGNORECASE)
+_LABEL_RATE = re.compile(r"\b(?:margins?|growth|(?<!frequency )(?<!incident )(?<!accident )(?<!injury )(?<!exchange )(?<!hourly )(?<!day )(?<!pay )rate|yields?|churn|occupancy|utili[sz]ation|retention|penetration|(?:market|wallet) share|share of|return on|roe|roa|roic|(?:expense|combined|loss|cost|cost-income|payout|efficiency|capital|tier 1|cet1|npl|loan-to-value|equity) ratio|conversion)\b", re.IGNORECASE)
 
 
 def currency_spec(sign):
@@ -69,6 +73,16 @@ def currency_spec(sign):
 def currencies(text):
     """The formats of every currency ``text`` names."""
     return {currency_spec(m.group(0)) for m in _CURRENCIES.finditer(text)}
+
+
+_USED_BEFORE = re.compile(rf"(?:\d|\b(?:{sv._SCALE})|\b(?:in|of)|[(:|,])\s*(?:(?:{sv._PLURAL})\s+(?:of\s+)?)?$", re.IGNORECASE)
+_USED_AFTER = re.compile(rf"\s*(?:[(\-\u2212]?\s*\d|[)|:]|(?:in\s+)?(?:{sv._PLURAL}|million|billion|thousand)\b)", re.IGNORECASE)
+
+
+def _priced_in(text):
+    """The currencies ``text`` gives amounts in. "Revenue was 50 million and the euro fell" names one but uses none."""
+    return {currency_spec(m.group(0)) for m in _CURRENCIES.finditer(text)
+            if not m.group(0)[-1].isalpha() or _USED_BEFORE.search(text[max(0, m.start() - 30):m.start()]) or _USED_AFTER.match(text, m.end())}
 
 
 def is_money(spec):
@@ -136,9 +150,9 @@ class Source:
         self.scale = sv.detect_scale(self.text)
         self._money, self._sizes_of = {}, {}
         self.lines = [_folded(line) for line in sv._lines(self.text)]
-        self._read = {}
+        self._read, self._starts = {}, {}
         self.keys = [sv.match_key(line) for line in self.lines]
-        self.named = currencies(self.text)
+        self.named = _priced_in(self.text)
         self.declared = {spec for m, _ in sv._declarations(self.text) for spec in currencies(m.group(0))}
         self._tables, self._heads = {}, {}
 
@@ -166,24 +180,28 @@ class Source:
             self._read[line] = list(sv._numbers(line))
         return self._read[line]
 
-    def lost_minus(self, citation, value):
-        """True where ``value`` is positive and every place it is cited from prints it negative: "45.2"
-        out of "(45.2)" in a table, or out of "-45.2". A bracket in a sentence is an aside."""
-        if value <= 0:
-            return False
-        own = {m.group(2) for m in sv._numbers(citation) if m.value is not None and m.value > 0}
+    def near(self, line, start, length):
+        """The numbers of ``line`` inside a citation of ``length`` that begins at ``start``."""
+        numbers = self.numbers(line)
+        if line not in self._starts:
+            self._starts[line] = [m.start(2) for m in numbers]
+        starts = self._starts[line]
+        return numbers[bisect_left(starts, start - 3):bisect_left(starts, start + length)]
+
+    def other_sign(self, citation, value):
+        """True where every place ``citation`` comes from prints ``value`` with the other sign: "45.2"
+        out of "(45.2)" in a table or out of "-45.2", or "(US$3.8" out of "RMB 27.7 billion (US$3.8 billion)"."""
+        own = {m.group(2) for m in sv._numbers(citation) if m.value}
         signs = set()
         for index, line, start in self.places(citation):
-            for m in self.numbers(line):
-                if m.group(2) not in own or m.value is None or not _same(m, value if m.value > 0 else -value, self.sizes(line)):
-                    continue
-                if start is not None and not start - 3 <= m.start(2) < start + len(citation):
+            for m in (self.numbers(line) if start is None else self.near(line, start, len(citation))):
+                if m.group(2) not in own or m.value is None or not _same(m, abs(value) if m.value > 0 else -abs(value), self.sizes(line)):
                     continue
                 aside = re.search(rf"(?<![{sv._SIGNS}])\([^()]{{0,5}}$", line[max(0, m.start(2) - 7):m.start(2)]) and not (
                     " | " in line or (self.is_row(index) and len(self.numbers(line)) > 1) or re.match(r"\)\s?%", line[m.start(2) + len(m.group(2)):][:3])
                     or re.search(r"\b(?:of|was|were|is|to|at|from|by)\s+\([^()]{0,5}$", line[max(0, m.start(2) - 14):m.start(2)]))
-                signs.add(m.value > 0 or bool(aside))
-        return signs == {False}
+                signs |= {True, False} if aside and m.value < 0 else {m.value > 0}
+        return signs == {value < 0}
 
     def table(self, index):
         """``(first, last)`` line of the table or paragraph around line ``index``, with its heading."""
@@ -217,6 +235,13 @@ class Source:
                     self._money[block] = self._find_money(block)
                 self._money[index] = self._money[block]
         return self._money[index]
+
+    def corner(self, index):
+        """The heading over the labels: "Response (%) | 2025"."""
+        first, _ = self.table(index)
+        self.heading(index, self.lines[index], len(self.lines[index]))
+        head = self._heads.get(first)
+        return head[1][0] if head and head[1] and index >= first + head[0] else ""
 
     def priced(self, index):
         """True if the table around line ``index`` states a currency in its heading, or the line above does."""
@@ -287,9 +312,11 @@ def printed_unit(citation, value, claimed, source):
         if place in seen:
             continue
         seen.add(place)
+        if len(seen) > _MANY_PLACES:  # a figure printed this often is not told apart by its digits alone
+            return NUMBER
         numbers = source.numbers(line)
         # Only numbers of the citation itself; a folded match gives no position, so any equal one counts.
-        near = [m for m in numbers if start is None or start - 3 <= m.start(2) < start + len(citation)]
+        near = numbers if start is None else source.near(line, start, len(citation))
         for m in near:
             if not (_same(m, value, source.sizes(line)) or any(
                     m.group(2) == own.group(2) and _same(own, value, source.sizes(line)) for own in inside)):
@@ -301,6 +328,10 @@ def printed_unit(citation, value, claimed, source):
                 bare.append((index, line, m))
     if not marked and not bare:
         bare = [(None, citation, m) for m in inside if _same(m, value, source.sizes(citation))]
+    if marked and bare:  # "12" is a percentage in one place and a headcount in another: each place has its say
+        marked |= {_from_place(index, line, m, value, claimed, source) for index, line, m in bare}
+        if len(marked) > 1 and not all(map(is_money, marked)):
+            return NUMBER
     if len(marked) == 1 and "conflict" not in marked:
         spec = marked.pop()
         return _measured(citation, value, source, spec) if spec == COUNT else spec
@@ -334,6 +365,8 @@ def _from_place(index, line, number, value, claimed, source):
         cells = [cell.strip() for cell in line.split(" | ")]
         if value == number.value and place > 1:  # a "Unit" column: "Uptime | % | 99.95"
             at, cell = 1, cells[1]
+            if re.fullmatch(rf"(?:{sv._SPELLED}|'?000s?)\s+(?!of\b)[A-Za-z][^|]{{0,20}}", cell, re.IGNORECASE) and not currencies(cell):
+                return f"number {cell}"  # "Water used | thousand m3 | 1,204"
             unit = None if at in (0, place) else _RATE.fullmatch(cell)
             if unit and unit.lastgroup in ("pct", "points", "bps", "x"):
                 return {"pct": PERCENT, "points": POINTS, "bps": "number bps", "x": "number x"}[unit.lastgroup]
@@ -342,7 +375,7 @@ def _from_place(index, line, number, value, claimed, source):
         rate = f"{column} {sv._PERCENT_RE.sub(' ', label)}"
     else:
         # Only words that lead up to the number: "Margin (bps): 25", not "fell 25 basis points and we signed 60".
-        clause = re.split(r"[.;,]\s|\b(?:and|while|but|with|as|whereas)\b", line[:start])[-1]
+        clause = re.split(r"[.;,]\s|\b(?:and|while|but|with|as|whereas)\b", line[max(0, start - 300):start])[-1]
         label, column = " ".join(clause.split()[-8:]), ""
         rate = (re.search(r"(?:%|\bbps|\bbasis points|\bper\s?cent(?:age)?|\bpct)\W*(?:was|is|were|of|at|to)?\W*$", label, re.IGNORECASE) or [""])[0]
     size = value / number.value if number.value else 1
@@ -350,6 +383,16 @@ def _from_place(index, line, number, value, claimed, source):
     scaled = abs(size) != 1 and not rows_own  # the document's own scale applies to amounts, not to counts
     printed = value == number.value and not number.group(3)
     cents = _LABEL_CENTS.search(label) or _LABEL_CENTS.search(column)
+    if barred and small and printed and column:
+        if re.search(r"\bbps\b|basis points", column, re.IGNORECASE):
+            return "number bps"
+        if _LABEL_PERCENT.search(column):
+            return PERCENT  # "EPS (cents) | 512.4 | 468.0 | 9.5" under "% change"
+        if re.search(r"\b(?:change|chg|var|variance|growth|yoy|qoq)\b", column, re.IGNORECASE):
+            return PERCENT if claimed == PERCENT else NUMBER
+    if barred and small and printed and index is not None and not sv._COUNT_RE.search(label) and not currencies(column) \
+            and _LABEL_PERCENT.search(source.corner(index)):
+        return PERCENT  # "Performance (%) | 1 year | 3 years"
     if cents and printed:
         return "number pence" if (cents.group(1) or cents.group(2)).lower() in ("pence", "p") else "number cents"
     if small and printed:
@@ -367,6 +410,9 @@ def _from_place(index, line, number, value, claimed, source):
         return COUNT
     if not bought and not scaled and sv._COUNT_RE.search(label) and not sv._MONEY_RE.search(label) and not sv._PER_SHARE_LABEL_RE.search(label):
         return NUMBER  # "Buildings | 4,500": a count or an amount, and nothing says which
+    if (_NEVER_MONEY.search(label) and not sv._MONEY_RE.search(label) or _TRAFFIC.search(label)) and not currencies(column):
+        return NUMBER
+    scaled = scaled and bool(source.declared or source.money(index) != OPEN_MONEY)
     told = scaled or bought or sv._MONEY_RE.search(label) or sv._PER_SHARE_LABEL_RE.search(label) or sv._PAID_RE.search(label) or sv._PRICE_LABEL_RE.search(label) \
         or currencies(column) or (barred and index is not None and source.priced(index)) \
         or (not barred and sv._MONEY_RE.search(" ".join(re.findall(r"[A-Za-z]+", line[number.end():number.end() + 60])[:4])))
@@ -374,13 +420,16 @@ def _from_place(index, line, number, value, claimed, source):
     if not barred and sv._COUNT_RE.search(named) and not sv._MONEY_RE.search(named) and not scaled:
         return NUMBER  # "paid seats 340k"
     noun = re.match(r"\s([A-Za-z]{2,})", line[number.end():])
-    if noun and noun.group(1).lower() not in sv._PLAIN_WORD and not scaled and not sv._MONEY_RE.search(line[number.end():number.end() + 40]):
+    if noun and noun.group(1).lower() not in sv._PLAIN_WORD and not scaled and not sv._MONEY_RE.search(noun.group(1)):
         return NUMBER  # "210 kcal": it is said what they are, and it is not money
+    if not barred and small and printed and not source.is_row(index if index is not None else -1):
+        return NUMBER  # "not more than 3.00 to 1.00", "a 5-year loan": money this small is written with a sign
     if (claimed == USD and told) or ((sv._MONEY_RE.search(label) or bought) and not sv._VAGUE_LABEL_RE.search(label) and (scaled or claimed is None)):
         before = re.search(r"(?<![A-Za-z])([A-Za-z\u00c0-\u024f]{1,3})\s?$", line[:start])
         if before and before.group(1).lower() not in sv._PLAIN_WORD and not barred:
             return OPEN_MONEY  # "z\u0142 200 million": a mark that is not on any list here
-        return source.money(index)
+        over = currencies(column)  # "2025 US$" over a column of a table in RMB
+        return over.pop() if len(over) == 1 else source.money(index)
     return NUMBER
 
 

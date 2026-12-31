@@ -26,7 +26,7 @@ from analystos.l2.analyze import (
 )
 from analystos.l2.prompt_safety import neutralize
 from analystos.l3.engagement import validate_engagement
-from analystos.l4.seal_verify import CURRENCY_CODES
+from analystos.l4.seal_verify import CURRENCY_CODES, UNIT, detect_scale, document_classes
 from analystos.l4.units import canonical as unit_name, quoted_unit as unit_printed
 from analystos.packs import work as work_products
 from analystos.packs.numbers import SMALL_WORDS, find_numbers
@@ -525,6 +525,14 @@ def derived_units(op, units):
     return set()
 
 
+def _scaled_elsewhere(token, client_text):
+    """True for a bare number the client's text gives in a size said once ("All figures in $ millions")."""
+    if detect_scale(client_text) == 1:
+        return False
+    digits = re.sub(r"[^0-9.]", "", token.text).rstrip(".")
+    return document_classes(client_text).get(digits, {UNIT}) != {UNIT}
+
+
 def _units_clash(op, printed):
     """True if the units printed in the inputs' own quotes cannot go through ``op``: 180 g plus 6.5
     seconds, or anything multiplied by basis points as if they were a plain number."""
@@ -609,6 +617,12 @@ def _figure_problems(figures, client_text):
                 ok = False
             elif fig["unit"] not in _unit_from_quote(tokens[0]):
                 problems.append(f"{where}: the quote writes {tokens[0].text.strip()!r}, which is not unit {fig['unit']}")
+                ok = False
+            elif fig["unit"] == "months" and not re.search(r"\bmonth|\bmos?\b|\dm\b|\d m\b", quote, re.IGNORECASE):
+                problems.append(f"{where}: its quote does not say months")
+                ok = False
+            elif not re.search(r"[A-Za-z%]", tokens[0].text) and _scaled_elsewhere(tokens[0], client_text):
+                problems.append(f"{where}: the client states amounts in thousands, millions or billions, and the quote does not")
                 ok = False
             elif fig["unit"] == "months" and unit_name(unit_printed({**fig, "unit": "other"})) not in ("", "m", "mo", "mos", "month"):
                 problems.append(f"{where}: the quote states {unit_printed({**fig, 'unit': 'other'})}, not months")

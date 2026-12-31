@@ -82,6 +82,9 @@ _WORD_RE = re.compile(
 _DOLLARS_RE = re.compile(r"\s*(?:U\.?S\.?\s+|(?-i:USD)\b|)(?:(?<=USD)|dollars?\b)", re.IGNORECASE)
 
 
+_MINUS_WORD_RE = re.compile(r"\b(?:negative|(?:was|is|were|of|at|to|by)\s+minus)\s+$", re.IGNORECASE)
+_RANGE_TO_RE = re.compile(
+    r"\s?(?:[-\u2010-\u2014]|to\b|and\b)\s?\$?\d[\d,.]*[\s-]?(?:bn|bln|billions?|millions?|thousands?|trillions?|mm|mn|mln|mio|tn|trn|crores?|lakhs?|[kKmMbB])\b", re.IGNORECASE)
 _UNREAD_SIZE_RE = re.compile(r"\s?(?:hundred|mill?|bil|crs?|lacs?)\b|\s?(?-i:(?:[TKMk]|bn)(?:USD|EUR|GBP|CHF|SEK|NOK|DKK))\b", re.IGNORECASE)
 _JOINED_BEFORE_RE = re.compile(r"\b(?:[TKMk](?:USD|EUR|GBP|CHF|SEK|NOK|DKK)|(?:USD|EUR|GBP|CHF|SEK|NOK|DKK)(?:k|m|mn|bn))\s*$")
 
@@ -126,6 +129,15 @@ def find_numbers(text):
         before2 = masked[start - 2] if start > 1 else " "
         if before and before in "-−" and not before2.isalnum() and value is not None:
             value, start = -value, start - 1
+        lead, tail = masked[max(0, start - 24):start], masked[end:end + 24]
+        if value is not None and value > 0 and (_MINUS_WORD_RE.search(lead) or (
+                re.search(r"(?:^\s*|[:=]\s*|\b(?:of|was|were|is|are|to|at|from|by)\s+|\$)\($", lead) and re.match(r"\s?%?\)", tail))):
+            value = -value  # "minus 3.2%", "Net income: ($2.1 million)", "$(40,000)"
+        if re.search(r"\d[.,'\u2019]$", lead) or re.match(r"[.,'\u2019]\d", tail):
+            value = None  # "12,5 million", "1.250.000": digits written another way
+        ranged = _RANGE_TO_RE.match(tail) if not suf else None
+        if ranged:
+            value = None  # "$3-4 million": three of what is said only by the four
         if suf and suf.lower() in _SPELLED_SCALES and re.match(r"\s*[-\u2010\u2011\u2013]\s*[^\W\d_]", masked[end:]):
             # "12 million-dollar contracts" (12) or "$3 billion-plus" (3e9)? A spelled-out scale joined to the next
             # word is ambiguous: no value, so a quote holding it is refused rather than read either way.
@@ -135,7 +147,7 @@ def find_numbers(text):
         if suf == "T" and not m.group("cur"):
             value = None  # trillion, tonnes or a name: "a load of 5T"
         kind = _KIND.get(suf.lower() if suf and suf not in ("M", "B", "K") else suf) if suf else None
-        if m.group("cur") or (kind is None and (re.search(r"\bUSD?\s?$", masked[:start]) or _DOLLARS_RE.match(masked[end:]))):
+        if m.group("cur") or masked[max(0, m.start() - 2):m.start()] == "$(" or (kind is None and (re.search(r"\bUSD?\s?$", masked[:start]) or _DOLLARS_RE.match(masked[end:]))):
             kind = "usd"  # "$40", "USD 40 million", "40 million US dollars"
         tokens.append(Token(start, end, text[start:end], value, kind, 0.5 * 10 ** -places * scale + 1e-9))
         taken.append((start, end))

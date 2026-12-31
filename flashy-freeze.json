@@ -280,6 +280,24 @@
    "moved": [
     "file changed: analystos/l4/seal_verify.py"
    ]
+  },
+  {
+   "date": "2026-12-31",
+   "reason": "Slice 160, continued (owner approved the seal checker, its page and this record in chat, 2026-12-31): docs/seal.md describes the sizes, headings and refusals added after the independent review.",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py",
+    "file changed: docs/seal.md",
+    "file changed: site/docs/seal.md"
+   ]
+  },
+  {
+   "date": "2026-12-31",
+   "reason": "Slice 160, continued (owner approved the seal checker, its page and this record in chat, 2026-12-31): brackets round an aside are not a minus sign, thousands written with a full stop are not decimals, note columns are not figures. From the third, blind review.",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py",
+    "file changed: docs/seal.md",
+    "file changed: site/docs/seal.md"
+   ]
   }
  ],
  "files": {
@@ -310,7 +328,7 @@
   "analystos/api_v1/audit.py": "2fdccaca6360d550a727bd59bc92e7f24eada853abaaf30acc0a5a665fc9ac75",
   "analystos/l4/seal.py": "2f3a9b951a1d006f0aefbc5ad75f8b6322ac69a787e2016f97881184014b3250",
   "analystos/l4/seal_schema.py": "a817693c37951186f39298d948ce777eb00a6b2df6cfc2918d840e1894c393b1",
-  "analystos/l4/seal_verify.py": "6ba6b254afe17ea42e35d527ce75fbe000fd457e99d33ca18729d47b2bb7725b",
+  "analystos/l4/seal_verify.py": "9eb3a5f1f4172ee795ef52f84ab213d1105bfe740fe4ed32dce926749bf2060a",
   "analystos/l4/acceptance.py": "44d047c9dcdf4b1166b66a81ec83997e1ea35e7501dd837dc0685facb22b8cd3",
   "tools/build_flashyos_handshake.py": "f7a3867c99dad7da050643824cfe089a9d3c3ef0c296700a09ad0e4b8cf9d8a1",
   "tools/build_conformance_corpus.py": "eebf6659b48b666a8bc5bf1e34ccb8a711ac5cc447f6e753ed5968e046f578f0",
@@ -324,12 +342,12 @@
   "tools/flashy_freeze.py": "295d68958126d096121a49153f5f5e27278165104c7a165404d9950f6d96b0b7",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "62b3fee3e63c4a11b8d04471752ed3850703461bb3c55b0e74e6297575ffdc7e",
-  "docs/seal.md": "6ce537340fdf0a24790af0b205f0b0d3a0e1c87601b163de5f9fad1b916e28d4",
+  "docs/seal.md": "e8bb4427c946a62fce55ac8fc2ea849297c6f8a5b567dbf71d3b94a45a1f8fcb",
   "docs/flashyos-alignment-2026-09-25.md": "7c37b13892e9484e2088a7e102bb7772796e8a647c99f3ab4426e5a7e995b28c",
   "docs/flashyos-spec-notes-2026-09-25.md": "6aa7571b231840bc494f0c6f6568b1a7716dcabf52152e2f3ef89979160d2479",
   "site/docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "site/docs/mesh-identity.md": "62b3fee3e63c4a11b8d04471752ed3850703461bb3c55b0e74e6297575ffdc7e",
-  "site/docs/seal.md": "6ce537340fdf0a24790af0b205f0b0d3a0e1c87601b163de5f9fad1b916e28d4"
+  "site/docs/seal.md": "e8bb4427c946a62fce55ac8fc2ea849297c6f8a5b567dbf71d3b94a45a1f8fcb"
  },
  "dirs": {
   "analystos/aao": {

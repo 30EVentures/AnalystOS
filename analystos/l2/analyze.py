@@ -651,8 +651,8 @@ def _verify_quote(seg, match_document, doc_scale, classes=None, source=None):
     sentence = seg.get("sentence", "")
     if len(_PLACEHOLDER_RE.findall(sentence)) != 1:
         return None, f"quote sentence needs exactly one {{value}} placeholder: {sentence!r}"
-    if source and source.lost_minus(exact_text, canonical):
-        return None, f"the document prints a minus that the quote leaves out: {exact_text!r}"
+    if source and source.other_sign(exact_text, canonical):
+        return None, f"the document prints this with the other sign: {exact_text!r}"
     unit = measure.printed_unit(exact_text, canonical, seg.get("format"), source or measure.Source(exact_text))
     return {
         "type": "quote", "horizon": _horizon(seg), "gaap_status": _gaap_status(seg),
@@ -732,6 +732,8 @@ def _verify_computed(seg, match_document, doc_scale, classes=None, source=None):
     if operation == "percent_of_total":
         citations.append(seg["total_exact_text"])
     all_values = values + ([total_canonical] if total_canonical is not None else [])
+    if source and any(source.other_sign(c, v) for c, v in zip(citations, all_values)):
+        return None, f"the document prints an input of this {operation} with the other sign"
     claimed_unit = seg.get("format") if operation in ("sum", "difference", "remainder", "average") else None
     units = [measure.printed_unit(c, v, claimed_unit, source or measure.Source("\n".join(citations)))
              for c, v in zip(citations, all_values)]

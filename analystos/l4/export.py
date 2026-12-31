@@ -380,9 +380,14 @@ def display_value(segment, currency_unit="actual"):
     if "value" in segment:
         spec = shown_format(segment)
         if segment["type"] == "computed" and spec in ("percent", "number"):
-            return format_number(segment["value"], spec, currency_unit)  # worked out, not printed: one decimal
+            return format_number(segment["value"], spec, currency_unit, worked_decimals(segment["value"]))
         return format_shown(segment["value"], spec, currency_unit)
     return segment["text"]
+
+
+def worked_decimals(value):
+    """One decimal for a figure that was worked out, or two significant digits when one would print zero."""
+    return 1 if value == 0 or not math.isfinite(value) or abs(value) >= 0.05 else min(12, 1 - math.floor(math.log10(abs(value))))
 
 
 def bare_value(segment):

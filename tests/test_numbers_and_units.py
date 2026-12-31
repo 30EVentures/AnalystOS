@@ -203,6 +203,10 @@ class ReviewFindingsTest(unittest.TestCase):
         text = "Marketing spend was 20 million, of which €3 million was in Europe. Revenue was $90 million."
         self.assertEqual(shown(text, 2e7, "usd", "Marketing spend was 20 million"), "20.0M")
 
+    def test_a_currency_that_is_only_talked_about_is_not_the_documents(self):
+        self.assertEqual(shown("Revenue was 50 million and the euro fell against sterling", 5e7, "usd", "Revenue was 50 million"), "50.0M")
+        self.assertEqual(shown("Amounts are in euros. Revenue was 50 million", 5e7, "usd", "Revenue was 50 million"), "\u20ac50.0M")
+
     def test_a_unit_column(self):
         self.assertEqual(shown("Metric | Unit | 2026\nUptime | % | 99.95", 99.95, "number", "Uptime | % | 99.95"), "99.95%")
 
@@ -304,6 +308,83 @@ class ReviewFindingsTest(unittest.TestCase):
             self.assertEqual(measure.clean_template(text).strip(), "{value}", text)
         self.assertEqual(measure.clean_label("Revenue (EUR billions)"), "Revenue")
         self.assertEqual(measure.clean_label("Revenue (restated)"), "Revenue (restated)")
+
+    def test_the_same_digits_in_two_units(self):
+        document = "Prices rose 12%. The fee is $15 per seat.\nTeam | Staff\nSales | 12\nLegal | 15"
+        self.assertEqual(shown(document, 12, "number", "12"), "12")
+        self.assertEqual(shown(document, 15, "number", "15"), "15")
+
+    def test_a_column_says_more_than_the_row(self):
+        document = "(RMB in thousands)\nItem | 2024 RMB | 2025 RMB | 2025 US$\nRevenue | 25,110 | 27,700 | 3,390"
+        self.assertEqual(shown(document, 3.39e6, "usd", "3,390"), "$3.39M")
+        self.assertEqual(shown(document, 27.7e6, "usd", "27,700"), "RMB 27.7M")
+        document = "Item | 2025 | 2024 | % change\nHeadline earnings per share (cents) | 512.4 | 468.0 | 9.5"
+        self.assertEqual(shown(document, 9.5, "percent", "9.5"), "9.5%")
+        self.assertEqual(shown(document, 512.4, "usd", "512.4"), "512.4 cents")
+
+    def test_korean_points(self):
+        self.assertEqual(shown("Margin rose 4.7%p", 4.7, "percent"), "4.7 percentage points")
+
+    def test_thousands_written_with_a_full_stop(self):
+        self.assertIsNone(verify("in TEUR\nPosten | 2025\nEBIT | 6.118", "6.118", 6118, "usd")[0])
+        self.assertIsNone(verify("Umsatz 1.250.000 EUR\nKosten 640.000 EUR", "640.000 EUR", 640, "usd")[0])
+        self.assertIsNotNone(verify("The rate was 1.085 against the dollar", "1.085", 1.085, "number")[0])
+
+    def test_size_headings_in_other_languages_and_words(self):
+        for heading, size in (("(NOK 1 000)", 1e3), ("tNOK", 1e3), ("KRW in hundred millions", 1e8), ("RMB in ten thousands", 1e4)):
+            self.assertEqual(detect_scale(f"{heading}\nItem | 2026\nRevenue | 880"), size, heading)
+        for heading in ("in Tsd. EUR", "en milliers d'euros", "em milhares de reais"):
+            self.assertIsNone(verify(f"{heading}\nItem | 2026\nRevenue | 880", "880", 880)[0], heading)
+
+    def test_dashes_and_brackets_that_are_not_minus_signs(self):
+        for text, value in (("- 1,214 customers", 1214), ("$3.75 billion - $4.25 billion", 4.25e9), ("RMB 27.7 billion (US$3.8 billion)", 3.8e9), ("Margin (40.3% of revenue)", 40.3)):
+            self.assertIn(value, certain(text), text)
+            self.assertNotIn(-value, certain(text), text)
+        for text, value in (("Net loss | (45.2)", -45.2), ("Loss was ($4.2 million)", -4.2e6), ("Loss | - 45", -45), ("EBITDA of ($3.1m)", -3.1e6), ("fell (4.2)%", -4.2)):
+            self.assertEqual(certain(text), [value], text)
+
+    def test_a_calculation_cannot_lose_a_minus_sign(self):
+        document = "($ in millions)\nItem | 2026 | 2025\nNet income | (45.2) | 51.9"
+        segment = {"type": "computed", "operation": "sum", "format": "usd", "sentence": "{value}", "label": "Total", "display": "inline", "result": 97.1e6,
+                   "operands": [{"exact_text": "45.2", "value": 45.2e6}, {"exact_text": "51.9", "value": 51.9e6}]}
+        args = (analyze._match_key(document), analyze._detect_scale(document), document_classes(document), measure.Source(document))
+        self.assertIsNone(analyze._verify_segment(segment, *args)[0])
+
+    def test_small_bare_numbers_in_a_sentence_are_not_dollars(self):
+        text = "Total debt to EBITDA shall not exceed 3.00 to 1.00 under the 5-year loan. Fees are $2 million."
+        self.assertEqual(shown(text, 3.0, "usd", "3.00 to 1.00"), "3")
+        self.assertEqual(shown("Item | 2026\nRevenue passenger miles (millions) | 14,820\nPassenger revenue ($m) | 90", 14.82e9, "usd", "14,820"), "14,820,000,000")
+
+    def test_a_percent_heading_over_a_whole_table(self):
+        document = "Fund (USD)\nPerformance (%) | 1 year | 3 years\nFund (net) | 16.7 | 11.3"
+        self.assertEqual(shown(document, 16.7, "usd", "16.7"), "16.7%")
+
+    def test_a_note_column_does_not_spoil_its_table(self):
+        document = "(\u00a3 million)\nItem | Note | 2025 | 2024\nRevenue | 4 | 1,842.0 | 1,700.5\nOperating profit | 5 | 212.4 | 198.1"
+        self.assertEqual(shown(document, 1842e6, "usd", "Revenue | 4 | 1,842.0"), "\u00a31.842B")
+        self.assertIsNone(verify(document, "4", 4e6)[0])
+
+    def test_ratios_and_returns_are_neither_percent_nor_dollars(self):
+        self.assertEqual(shown("Item | 2026\nCurrent ratio | 1.8", 1.8, "percent", "1.8"), "1.8")
+        self.assertEqual(shown("Fund ($) | 2026\nAnnual returns | 1.8", 1.8, "usd", "1.8"), "1.8")
+
+    def test_client_numbers_that_need_more_than_their_digits(self):
+        for text, value in (("Net income: ($2.1 million)", -2.1e6), ("Margin was (3.2%)", -3.2), ("Growth was minus 3.2%", -3.2), ("Loss of $(40,000)", -40_000),
+                            ("Capex is $3-4 million", None), ("between 5 and 7 million units", None), ("1.250.000 euros", None), ("12,5 million", None), ("a small fee ($5 million)", 5e6)):
+            self.assertEqual(find_numbers(text)[0].value, value, text)
+        self.assertEqual(find_numbers("Loss of $(40,000)")[0].kind, "usd")
+        from analystos.packs.consulting import _scaled_elsewhere
+        self.assertTrue(_scaled_elsewhere(find_numbers("Revenue 412")[0], "All figures in $ millions. Revenue 412"))
+        self.assertFalse(_scaled_elsewhere(find_numbers("340 staff")[0], "Revenue was $4 million. We have 340 staff"))
+
+    def test_a_small_result_is_not_printed_as_zero(self):
+        self.assertEqual(display_value({"type": "computed", "format": "percent", "shown_as": "percent", "value": 0.0333}), "0.033%")
+
+    def test_a_figure_printed_hundreds_of_times_is_read_quickly(self):
+        import time
+        start = time.monotonic()
+        verify("Region had 1,204 " * 2000, "1,204", 1204, "number")
+        self.assertLess(time.monotonic() - start, 3)
 
     def test_dollars_in_words_are_dollars_in_a_deck(self):
         for text in ("USD 40 million", "40 million dollars", "40 million US dollars", "40 million USD", "US$40 million"):

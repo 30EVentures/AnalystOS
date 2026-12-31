@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-30T21:51:24.190Z",
+  "generated": "2026-12-31T01:44:14.428Z",
   "entries": [
+    {
+      "id": "ship/analystos/9f8afda6d32f",
+      "repo": "repo/analystos",
+      "at": "2026-12-30T20:44:02-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #141 from 30EVentures/slice-157-scale-by-number",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2026-12-31",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "\"In millions\" applies to amounts, not to every number",
+      "refs": {
+        "commit": "9f8afda6d32f72e5171384a669985a4611d27aa3",
+        "pr": "https://github.com/30EVentures/analystos/pull/141"
+      },
+      "digest": "37bc2655dc76db182a07b308865af47cb5d0c8cdb078414ec0938554e8c2ab59"
+    },
     {
       "id": "ship/analystos/155fecfab557",
       "repo": "repo/analystos",

@@ -5,6 +5,7 @@ _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconc
 
 ## 2026-12-30
 
+- Merge pull request #141 from 30EVentures/slice-157-scale-by-number ([`9f8afda6d32f`](https://github.com/30EVentures/analystos/commit/9f8afda6d32f72e5171384a669985a4611d27aa3))
 - Merge pull request #140 from 30EVentures/slice-158-report-gaps-and-units ([`155fecfab557`](https://github.com/30EVentures/analystos/commit/155fecfab55745bd0c466a1acbb02708e46d7661))
 - Merge pull request #139 from 30EVentures/slice-157-outlook-comment ([`84d089fea32d`](https://github.com/30EVentures/analystos/commit/84d089fea32dfcef00bd411a5bc10bee1ff8a4ad))
 - Merge pull request #138 from 30EVentures/slice-157-institutional-output ([`fbc1ab2ff1c9`](https://github.com/30EVentures/analystos/commit/fbc1ab2ff1c96d38ba089130460f81563f55afba))

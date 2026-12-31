@@ -302,6 +302,67 @@ class SecondReviewCasesTest(unittest.TestCase):
         self.assertFalse(accepted(doc, quote("Net promoter score: 47", 47, "Churn was {value}.")))
 
 
+class BlindReviewCasesTest(unittest.TestCase):
+    def judge(self, document, *cases):
+        for cite, value, sentence, verdict in cases:
+            with self.subTest(cite=cite, sentence=sentence):
+                self.assertEqual(accepted(document, quote(cite, value, sentence)), verdict)
+
+    def test_whatever_the_first_column_is_called(self):
+        for head in "Product Plan Tier Package Department Team Location City Office Hotel Channel Category Project Contractor Drug Bank School Service".split():
+            with self.subTest(head=head):
+                self.judge(f"{head} | Monthly cost | Headcount\nAlder | $4,100 | 25\nBirch | $9,300 | 60\nCedar | $2,700 | 14",
+                           ("$4,100", 4100, "Birch has a monthly cost of {value}.", False), ("$4,100", 4100, "Alder has a monthly cost of {value}.", True), ("60", 60, "Birch employs {value} people.", True))
+        self.judge("Category | 2025\nRevenue | 1,842\nNet income | 480", ("480", 480, "Revenue grew and earnings reached {value}.", True), ("480", 480, "Revenue was {value}.", False))
+
+    def test_a_total_row_does_not_make_the_segments_measures(self):
+        doc = "Segment | FY2024 | FY2025\nCloud | 1,240.0 | 1,515.0\nDevices | 640.0 | 602.0\nServices | 355.0 | 398.0\nTotal revenue | 2,235.0 | 2,515.0"
+        self.judge(doc, ("602.0", 602, "Services revenue reached {value}.", False), ("602.0", 602, "Devices slipped to {value}.", True), ("2,515.0", 2515, "Total revenue was {value}.", True), ("2,515.0", 2515, "Cloud made {value}.", False))
+
+    def test_fields_that_share_a_word(self):
+        doc = " | 2025 | 2024\nRevenue | 94,300 | 81,200\nCost of revenue | 41,700 | 37,900\nOperating income | 11,100 | 5,700\nNet income | 9,000 | 4,000"
+        self.judge(doc, ("41,700", 41700, "Revenue was {value}.", False), ("41,700", 41700, "The cost of revenue was {value}.", True), ("94,300", 94300, "Total revenue was {value}.", True), ("9,000", 9000, "Operating income was {value}.", False),
+                   ("11,100", 11100, "Operating profit was {value}.", True))
+        doc = "Test | Result\nLDL cholesterol | 121\nHDL cholesterol | 58"
+        self.judge(doc, ("58", 58, "LDL cholesterol was {value}.", False), ("58", 58, "HDL cholesterol was {value}.", True))
+        self.judge("Item | 2025\nTotal revenue | 900\nProduct revenue | 700", ("900", 900, "Revenue was {value}.", True))
+
+    def test_street_numbers(self):
+        doc = "14 Dockside Road\nAnnual rent: $188,000\nKestrel Park\nAnnual rent: $151,000"
+        self.judge(doc.replace("Kestrel Park", "Unit 7, Kestrel Park"), ("$151,000", 151000, "The Kestrel Park unit earns {value} a year.", True), ("$188,000", 188000, "Kestrel Park earns {value} a year.", False))
+        self.judge(doc, ("$188,000", 188000, "Kestrel Park earns {value} a year.", False), ("$151,000", 151000, "Kestrel Park earns {value} a year.", True))
+
+    def test_ordinary_words_are_not_short_names(self):
+        doc = "The Mill\nRooms: 32\n\nCastle Court\nRooms: 126"
+        self.judge(doc, ("126", 126, "The largest property has {value} rooms.", True), ("126", 126, "The Mill has {value} rooms.", False), ("126", 126, "Mill has {value} rooms.", False), ("32", 32, "The Mill has {value} rooms.", True))
+        self.assertTrue(accepted(doc, difference(("32", 32), ("126", 126), 158, "The portfolio has {value} rooms.", operation="sum")))
+        self.judge("Retailer | Revenue\nHome Depot | 900\nConrad | 700".replace("Retailer", "Company"), ("700", 700, "Home sales were strong at {value}.", True), ("700", 700, "Home Depot made {value}.", False))
+        self.assertTrue(accepted("Company | Revenue\nBest Buy | 900\nConrad | 700", quote("900", 900, "It was {value}.", "Best revenue")))
+
+    def test_two_cells_under_a_heading(self):
+        doc = "Kestrel House\nAsking price | $2,350,000\nAnnual rent | $188,000\n\nHeron House\nAsking price | $1,720,000\nAnnual rent | $151,000\nYear built | 2007"
+        self.judge(doc, ("$2,350,000", 2350000, "Heron House's asking price is {value}.", False), ("$2,350,000", 2350000, "Kestrel House's asking price is {value}.", True), ("$188,000", 188000, "Kestrel House's asking price is {value}.", False))
+
+    def test_columns_with_everyday_or_bracketed_names(self):
+        self.judge("Item | Budget | Actual | Variance\nCatering | $42,000 | $46,500 | $4,500\nVenue | $30,000 | $29,000 | $1,000",
+                   ("$46,500", 46500, "Catering's budget was {value}.", False), ("$46,500", 46500, "Catering came to {value}, over budget.", True), ("$42,000", 42000, "Catering's budget was {value}.", True), ("$4,500", 4500, "Catering's budget overrun was {value}.", True))
+        self.judge("Plant | Capacity (MW) | Output (GWh)\nAshcombe | 840 | 4,310\nBrent | 500 | 2,200", ("840", 840, "Ashcombe's output was {value}.", False), ("840", 840, "Ashcombe's capacity is {value}.", True), ("4,310", 4310, "Ashcombe's output was {value}.", True))
+        self.judge("Company | Sales\nJohnson & Johnson | 900\nRoche | 700", ("700", 700, "Johnson & Johnson sold {value}.", False), ("900", 900, "Johnson & Johnson sold {value}.", True))
+        self.judge("Fund | Return\nCore Bond Fund | 4%\nGlobal Equity Fund | 9%", ("9%", 9, "Core Bond returned {value}.", False), ("4%", 4, "Core Bond returned {value}.", True))
+
+    def test_sums_of_parts(self):
+        doc = "Segment | Revenue\nCloud | 900\nInfrastructure | 500\nPlatform | 400\nDevices | 200\nServices | 100"
+        for a, b, total, sentence, verdict in [(("200", 200), ("100", 100), 300, "Non-Cloud revenue was {value}.", True), (("500", 500), ("400", 400), 900, "Together, the Cloud units brought in {value}.", True),
+                                               (("200", 200), ("100", 100), 300, "Cloud revenue was {value}.", False)]:
+            with self.subTest(sentence=sentence):
+                self.assertEqual(accepted(doc, difference(a, b, total, sentence, operation="sum")), verdict)
+
+    def test_the_same_part_under_two_parents(self):
+        doc = "North America\nTractors\nUnits sold: 4,120\nHarvesters\nUnits sold: 800\nEurope\nTractors\nUnits sold: 2,870\nHarvesters\nUnits sold: 650"
+        self.judge(doc, ("4,120", 4120, "Europe sold {value} tractors.", False), ("4,120", 4120, "North America sold {value} tractors.", True), ("4,120", 4120, "Tractors sold {value}.", True), ("4,120", 4120, "Harvesters sold {value}.", False),
+                   ("2,870", 2870, "Europe sold {value} tractors.", True))
+
+
 class ReadingTest(unittest.TestCase):
     def test_folding_matches_the_checkers_and_keeps_positions(self):
         rng = random.Random(161)

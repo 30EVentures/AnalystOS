@@ -27,7 +27,7 @@ _MOST_NAMES = 80  # a list longer than this is data, not a set of things being c
 
 _WORD_RE = re.compile(r"[^\W_]+(?:[.&+/-][^\W_]+)*")
 _FIELD_RE = re.compile(r"\s*(?:[-*\u2022\u00b7]\s*)?([^\W\d_][^:|=\t]{0,60}?)\s*(?:[:=\t]|\s[\u2013\u2014-]\s)\s*(\S.*)?$")
-_SPACED_FIELD_RE = re.compile(r"\s*(?:[-*\u2022\u00b7]\s*)?([^\W\d_][^:|=\d]{1,40}?)\s+(?:[$\u20ac\u00a3\u00a5]\s?\d[\d,.]*\S*|\d[\d,.]*\s?(?:%|[^\W\d_]\S*)(?:\s\S+)?)\s*$")
+_SPACED_FIELD_RE = re.compile(r"\s*(?:[-*\u2022\u00b7]\s*)?([^\W\d_][^:|=\d]{1,40}?)\s+(?:[$\u20ac\u00a3\u00a5]\s?\d[\d,.]*\S*|\d(?:[\d,.]*\d)?\s?(?:%|[^\W\d_]\S*)(?:\s\S+)?)\s*$")
 _LISTED_FIELD_RE = re.compile(r"(?:^\s*[:=\t\u2013\u2014-]|[,;])\s*([^\W\d_][^\d,;:|]{1,40}?)\s+[$\u20ac\u00a3\u00a5]?\d")
 _VALUE_LINE_RE = re.compile(r"\s*[(\-$\u20ac\u00a3\u00a5]*\d")
 _LETTERED_RE = re.compile(r"\b([A-Z][a-z]+|[A-Z]{2,})[ \u00a0-]([A-Z])\b(?!['\u2019]?[a-z])")
@@ -38,7 +38,15 @@ _NOT_ITEMS = frozenset((
     "actual forecast plan target average median source sources introduction background conclusion details description comments "
     "company group board bank management issuer borrower lender buyer seller parent registrant corporation fund partnership trust "
     "value values amount amounts unit units figure figures number data table contents quarter year month half period date").split())
-_ITEM_HEADERS = frozenset("product products item model name label brand company business region country segment division site store plant vendor supplier customer option device version variant sku fund entity".split())
+_ITEM_HEADERS = frozenset((
+    "product products item model name label brand company business region country segment division site store plant vendor supplier "
+    "customer option device version variant sku fund entity plan tier package department team location city state office hotel branch "
+    "channel category project contractor drug treatment arm bank school university hospital service client employee person asset property "
+    "building facility warehouse market sector industry programme program course route airline portfolio security stock ticker holding "
+    "candidate borrower tenant venue unit group class type system machine vehicle destination area district").split())
+_MONEY_ROWS = frozenset((  # rows such as these make a list of measures, whatever the column is called
+    "revenue revenues sales income profit loss earnings ebitda ebit margin cost costs expense expenses tax taxes assets liabilities equity "
+    "cash debt depreciation amortization dividends capex").split())
 _TITLES = _ITEM_HEADERS | {"property", "location", "department", "team", "project", "plan"}
 _FIELD_HEADERS = frozenset("spec specs specification feature features metric metrics measure attribute property field characteristic parameter criterion criteria".split())
 _CONTRAST_RE = re.compile(r"(?:\b(?:than|unlike|versus|vs|against|beside|besides|excluding|except|without|outside|minus|instead of|over|ahead of|behind|apart from|aside from)|\b(?:compared|relative|next|contrast|opposed)\s+(?:to|with))\.?\s+(?:the\s+|that\s+of\s+|for\s+|an?\s+|one\s+)*$", re.IGNORECASE)
@@ -62,6 +70,17 @@ _WINDOW = 600  # characters either side of a number that can say whose it is
 _AFTER_A_RE = re.compile(r"['\u2019]s\b|\s+(?:is|has|was|had|weighs|lasts|costs|runs|gives|lists|states|offers|and|or|vs|versus|to)\b|\s*(?:$|[,;:()|/])")
 _ALL_OF_THEM_RE = re.compile(r"\b(?:both|each|every|all|either|neither|together|combined|respectively|other)\b", re.IGNORECASE)
 _LISTED_RE = re.compile(r"\s*(?:(?:,|and|or|to|from|over|/|-|\u2013|\()\s*)*", re.IGNORECASE)
+_ORDINARY = frozenset((
+    "the a an and of for best new old first last next great good big little top one two our your my all pure true real fresh simple smart "
+    "super general national international united royal public open home free fast easy high low full general central main other more most "
+    "american modern classic green blue red black white gold silver early late long short large small major minor prime premier core global").split())
+_OPENS_RE = re.compile(r"(?:^|[.!?:;]\s+)$")
+_DOES_RE = re.compile(r"['\u2019]s?\b|\s+(?:is|was|has|had|have|were|are|will|can|sold|sells|made|makes|earned|earns|lasts|lasted|weighs|weighed|costs|cost|holds|held|leads|led|"
+                      r"gives|gave|offers|offered|lists|states|reached|reaches|posted|reported|brought|generated|grew|fell|rose|runs|ran|measures|carries|draws|delivers|delivered|"
+                      r"returned|returns|gained|lost|added|adds|spent|spends|paid|pays|employs|charges|shipped|produced|took|takes|got|came|comes|stands|stood|accounts|accounted|"
+                      r"contributed|contributes|bid|bids|asked|asks|quoted|needs|plus|versus|vs|minus|beat|beats|outsold|trails|trailed|and|or)\b|\s*(?:$|[&/+,:(\u2013\u2014{-])", re.IGNORECASE)
+_KIN_RE = re.compile(r"\s+(?:sub-?segments?|segments|sub-?units|units|divisions|brands|lines|businesses|subsidiaries|entities|parts|family)\b", re.IGNORECASE)
+_QUALIFIERS = {w[:5] for w in "total net gross adjusted reported overall consolidated annual quarterly current".split()}
 _SMALL = frozenset("the and for per with from that this its was were are has had net total average".split())
 _VALUE_RE = re.compile(r"\{value\}")
 _FACT_RE = re.compile(r"\{\{(\d+)\}\}")
@@ -111,11 +130,22 @@ class _Axis:
         words = {n: set(_fold(n).split()) for n in self.names}
         whole, self.named, self.aliases = {}, {_fold(n): n for n in self.names}, {}
         for name in self.names:
-            whole[name] = r"[\s_-]+".join(re.escape(w) for w in _WORD_RE.findall(name))
-            if items and len(words[name]) > 1 and len(words) > 1:
+            plain = re.sub(r"\s*\([^)]*\)", "", name)  # "Output (GWh)"
+            if _fold(plain) and sum(_fold(re.sub(r"\s*\([^)]*\)", "", n)) == _fold(plain) for n in self.names) == 1:
+                self.named[_fold(plain)] = name
+            else:
+                plain = name
+            whole[name] = r"[\s_&+/.,'\u2019()-]+".join(re.escape(w) for w in _WORD_RE.findall(plain))
+            proper = all(w[0].isupper() or w[0].isdigit() or len(w) < 4 for w in _WORD_RE.findall(name))
+            if items and proper and len(words[name]) > 1 and len(words) > 1:
                 shared = set().union(*(w for n, w in words.items() if n != name))
+                parts = _WORD_RE.findall(name)
+                while parts and parts[-1].lower() in shared:
+                    parts.pop()
+                if 1 < len(parts) < len(_WORD_RE.findall(name)):  # "Core Bond" for "Core Bond Fund"
+                    self.aliases.setdefault(" ".join(parts), name)
                 for word in _WORD_RE.findall(name):  # "B" for "Label B", "Heron" for "Heron X2"
-                    if word.lower() not in shared and not word.isdigit() and word[0].isupper() and word.lower() not in _NOT_ITEMS:
+                    if word.lower() not in shared and not word.isdigit() and word[0].isupper() and word.lower() not in _NOT_ITEMS | _ORDINARY:
                         self.aliases.setdefault(word, name)
         names = "|".join(sorted(whole.values(), key=len, reverse=True))
         short = "|".join(re.escape(a) for a in sorted(self.aliases, key=len, reverse=True))
@@ -131,9 +161,12 @@ class _Axis:
                 name = self.aliases.get(said)
                 if name is None or said in ("A", "I") and not _AFTER_A_RE.match(text, m.end()):
                     continue  # "A 200 g pack"
+                if len(said) > 1 and " " not in said and _OPENS_RE.search(text[max(0, m.start() - 4):m.start()]) and not _DOES_RE.match(text, m.end()):
+                    continue  # "Home sales": any word has a capital there, so only "Heron lasts" is the Heron
             elif self.items and not any(w[0].isupper() or w[0].isdigit() for w in _WORD_RE.findall(said)):
                 continue  # "the heron" is a bird; "Heron" is the product
-            found.append((m.start(), m.end(), name))
+            if not re.search(r"\bnon[ -]$", text[max(0, m.start() - 5):m.start()], re.IGNORECASE):  # "Non-Cloud revenue"
+                found.append((m.start(), m.end(), name))
         return found
 
     def names_any(self, text, own):
@@ -211,7 +244,8 @@ class _Axis:
 class _Place:
     """What one printed number stands under: ``(axis, own names)`` pairs, and every item its line names."""
 
-    def __init__(self, stands, nearby=(), total=False):
+    def __init__(self, stands, nearby=(), total=False, rows=()):
+        self.rows = rows
         self.nearby = frozenset(nearby)
         self.stands = [(axis, frozenset(own)) for axis, own in stands if own and len(axis.names) > 1]
         self.total = total and not any(axis.items for axis, _ in self.stands)
@@ -233,18 +267,31 @@ class Owners:
     # --- the document's own structure ---
 
     def _tables(self):
-        self.table_at, tables, i = {}, [], 0
+        self.table_at, self.plain, tables, i = {}, {}, [], 0
         while i < len(self.lines):
             j = i
             while j < len(self.lines) and "|" in self.lines[j] and self.lines[j].count("|") == self.lines[i].count("|") \
                     and not (j > i and self._opens_table(self.lines[j])):
                 j += 1
-            if j - i >= 2:
+            plain = [self._plain_field(line) for line in self.lines[i:j]]
+            if plain[:1] and plain[0] and sum(map(bool, plain)) * 2 > len(plain):  # "Year built | 1998" may be among them
+                plain = [name or self.lines[i + k].split("|")[0].strip() for k, name in enumerate(plain)]
+            if plain and all(plain):
+                self.plain.update(zip(range(i, j), plain))
+            elif j - i >= 2:
                 tables.append((i, [[c.strip() for c in line.split("|")] for line in self.lines[i:j]]))
             i = max(j, i + 1)
         self.table_items = []
         for start, rows in tables:
             self._table(start, rows)
+
+    @staticmethod
+    def _plain_field(line):
+        """The field of an "Asking price | $2,350,000" line: two cells and no header above them."""
+        cells = [c.strip() for c in line.split("|")]
+        if len(cells) == 2 and re.search(r"[^\W\d_]", cells[0]) and _VALUE_LINE_RE.match(cells[1]) and not _is_period(cells[0]) and not _is_period(cells[1]):
+            return cells[0]
+        return None
 
     @staticmethod
     def _opens_table(line):
@@ -259,9 +306,10 @@ class Owners:
         corner = _fold(head[0]).split()
         columns = [h for h in head[max(first, 1):] if h]
         columns = [h for h in columns if not _is_total(h)]
-        named_columns = len(columns) > 1 and not any(_is_period(h) for h in columns) and all(_can_be_item(h) for h in columns)
-        rows_are_items = bool(corner) and corner[-1] in _ITEM_HEADERS
-        columns_are_items = named_columns and not rows_are_items and (
+        named_columns = len(columns) > 1 and not any(_is_period(h) for h in columns)
+        measures = any(_fold(r[0]).split()[-1:] and _fold(r[0]).split()[-1] in _MONEY_ROWS and not _is_total(r[0]) for r in body)
+        rows_are_items = bool(corner) and corner[-1] in _ITEM_HEADERS and not measures
+        columns_are_items = named_columns and not rows_are_items and all(_can_be_item(h) for h in columns) and (
             bool(corner) and corner[-1] in _FIELD_HEADERS
             or all(_differ_by_name(columns[0], h) for h in columns[1:]) or self._units_by_row(body, first))
         axes = {}  # text column -> its axis
@@ -270,7 +318,7 @@ class Owners:
             names = _unique(names)
             if 1 < len(names) <= _MOST_NAMES:
                 title = _fold(head[c]).split()
-                items = bool(title) and title[-1] in _ITEM_HEADERS or c == 0 and not columns_are_items and all(_differ_by_name(names[0], n) for n in names[1:])
+                items = bool(title) and title[-1] in _ITEM_HEADERS and not (c == 0 and measures) or c == 0 and not columns_are_items and all(_differ_by_name(names[0], n) for n in names[1:])
                 axes[c] = _Axis(names, items)
                 if items:
                     axes[c] = _Axis([n for n in names if not _is_total(n)], True)
@@ -303,7 +351,7 @@ class Owners:
     def _field(self, i):
         """The field a "Weight: 200 g" line states, or that a lone "Weight:" gives the next line."""
         if "|" in self.lines[i]:
-            return None
+            return self.plain.get(i)
         m = _FIELD_RE.match(self.lines[i])
         if m and m.group(2) and re.search(r"[^\W_]", m.group(2)):
             return m.group(1).strip()
@@ -318,6 +366,9 @@ class Owners:
     def _blocks(self):
         fields = [self._field(i) for i in range(len(self.lines))]
         heads = [None if fields[i] else self._heading(i) for i in range(len(self.lines))]
+        for i, line in enumerate(self.lines):
+            if not heads[i] and not fields[i] and re.fullmatch(r"\s*\d+ [A-Z][a-z]+(?: [A-Z][a-z]+){1,4}\s*", line) and self._next(i) is not None and fields[self._next(i)]:
+                heads[i] = line.strip()  # "14 Dockside Road"
         titled = {}
         for i, field in enumerate(fields):
             if field and ":" in self.lines[i] and _fold(field).split()[-1:] and _fold(field).split()[-1] in _TITLES:
@@ -332,7 +383,7 @@ class Owners:
         for i, line in enumerate(self.lines):
             if not line.strip():
                 continue
-            if heads[i] and not (i and _VALUE_LINE_RE.match(line)):
+            if heads[i] and not (i and _VALUE_LINE_RE.match(line) and " " not in heads[i]):
                 current = i if _can_be_item(heads[i]) else None
                 if current is not None:
                     blocks[current] = set()
@@ -346,6 +397,16 @@ class Owners:
                     break
             if len(blocks) > 400:
                 break
+        # "North America" and "Europe", each over a "Tractors" of its own
+        lines = [i for i, line in enumerate(self.lines) if line.strip()]
+        parents, self.parents = {}, set()
+        for i, j in zip(lines, lines[1:]):
+            if heads[i] and heads[j] and _can_be_item(heads[i]):
+                parents.setdefault(_fold(heads[j]), []).append(heads[i])
+        for names in parents.values():
+            if len(_unique(names)) > 1:
+                items += names
+                self.parents.update(names)
         # "Label A: weight 200 g, battery 8 hours" - a name, not a field, before the colon.
         lettered = {}
         for m in _LETTERED_RE.finditer(self.text):
@@ -363,7 +424,7 @@ class Owners:
         for i, h in enumerate(heads):
             if h:
                 repeated[_fold(h)] = repeated.get(_fold(h), 0) + 1
-        self.block_of, self.field_of, owner, field = {}, {}, None, None
+        self.block_of, self.field_of, owner, parent, field = {}, {}, (), (), None
         shared = {f for i, mine in blocks.items() for j, theirs in blocks.items() if i < j for f in mine & theirs} if len(blocks) <= 400 else set()
         spaced = begun = ended = False  # blank line under the heading; a field seen; blank line after it
         for i, line in enumerate(self.lines):
@@ -372,10 +433,13 @@ class Owners:
                 continue
             if heads[i] and not re.match(r"Table \d+:?$", line.strip()):
                 name = known.get(_fold(heads[i]))
+                once = repeated[_fold(heads[i])] < 2
+                if once:
+                    owner = parent = (name,) if name else ()
+                elif name:
+                    owner = (*parent, name)
                 if name:
-                    owner, spaced, begun, ended = name, False, False, False
-                elif repeated[_fold(heads[i])] < 2:
-                    owner = None
+                    spaced, begun, ended = False, False, False
                 field = None
                 continue
             if fields[i]:
@@ -386,7 +450,7 @@ class Owners:
             else:  # prose or a table: only what follows the heading, or plainly goes on about it
                 field = None
                 mine = not ended and (not begun or bool(re.match(r"\s*(?:[-*\u2022\u00b7]|It\b|Its\b)", line)))
-            if "|" not in line:
+            if "|" not in line or i in self.plain:
                 begun = True
             if owner and mine and not _ALL_OF_THEM_RE.search(line):
                 self.block_of[i] = owner
@@ -468,15 +532,16 @@ class Owners:
                 if across and c < len(head) and _fold(head[c]) in map(_fold, across.names):
                     stands.append((across, [head[c]]))
             named = self._as_items([n for axis, own in stands if axis.items for n in own])
-            stands.append((self.items, named + [block] * bool(block)))
+            stands.append((self.items, named + list(block or ())))
             total = row is not None and (any(_is_total(row[k]) for k in axes if k != c) or c < len(head) and _is_total(head[c]))
-            return _Place([] if total else stands, {m[2] for m in self.items.mentions(line[:4 * _WINDOW])}, total)
+            rows = [row[k] for k in axes if k != c and row[k]] if row is not None else []
+            return _Place([] if total else stands, {m[2] for m in self.items.mentions(line[:4 * _WINDOW])}, total, rows)
         low = max(0, inside - _WINDOW)
         begin = max((low + m.end() for m in re.finditer(r"[.!?]\s+", line[low:inside])), default=low)
         stop = re.compile(r"[.!?](?:\s|$)").search(line, inside, inside + _WINDOW)
         text = line[begin:stop.start() if stop else inside + _WINDOW]
         named = {m[2] for m in self.items.mentions(text)}
-        stands.append((self.items, self._told(text, inside - begin, named) if named else [block] if block else []))
+        stands.append((self.items, self._told(text, inside - begin, named) if named else block or ()))
         if i in self.field_of:
             told = [m for m in self.fields.mentions(line[low:inside]) if re.match(r"\s*(?:[:=\t]|[\u2013\u2014-]\s|$)", line[low + m[1]:inside]) or low + m[0] == len(line) - len(line.lstrip())]
             stands.append((self.fields, [told[-1][2]] if told else [self.field_of[i]]))
@@ -527,7 +592,8 @@ class Owners:
         for place in places:
             mine, is_item = next((p for text, at in texts for p in [self._clash(text, at, place)] if p), (None, False))
             if mine is None:
-                if place.total or any(axis.items for axis, _ in place.stands) or said & place.nearby:
+                if place.total or any(axis.items for axis, _ in place.stands) or said & place.nearby or \
+                        any(re.search(rf"(?<!\w){re.escape(r)}(?!\w)", text) for r in place.rows for text, _ in texts):
                     return None
                 silent = True
             problem = problem or mine
@@ -541,11 +607,12 @@ class Owners:
         for axis, own in place.stands:
             if axis.items:
                 said, sure = (self._label_names(axis, text), False) if at is None else axis.credits(text, at)
-                if said and not said & own and self._wrong(axis, text, own, sure):
+                level = {n for n in own if (n in self.parents) == bool(said & self.parents)}  # "Europe sold 4,120 tractors": the region is judged
+                if said and not said & own and self._wrong(axis, text, level or own, sure):
                     return f"credits it to {_list(said)}, but the document gives it for {_list(own)}", True
             else:
                 said = self._field_said(axis, text, at)
-                if said and not said & own and not self._names_own(text, own):
+                if said and not said & own and not self._names_own(text, own, said):
                     return f"credits it to {_list(said)}, but the document gives it for {_list(own)}", False
         return None
 
@@ -567,17 +634,25 @@ class Owners:
         return said if sure and len(said) == 1 and before and len(text[before[-1][1]:at].split()) <= 2 + (text[before[-1][1]:at][:1] in "'\u2019") else set()
 
     @staticmethod
-    def _names_own(text, own):
+    def _names_own(text, own, said):
+        """True if the text has a word of the number's own field that the field it names does not share."""
         words = _fold(text).split()
-        stems = {w[:5] for w in words}
-        return any(_content(n) & stems if _content(n) else set(_fold(n).split()) & set(words) for n in own)
+        stems, theirs = {w[:5] for w in words}, set().union(*(_content(n) for n in said))
+        for name in own:
+            mine = _content(name)
+            apart = {w for w in mine - theirs if w not in _QUALIFIERS} if mine & theirs else mine
+            if not apart and theirs - mine - _QUALIFIERS:
+                continue  # "operating income" does not name net income
+            if apart & stems if apart else mine or set(_fold(name).split()) & set(words):
+                return True
+        return False
 
     def _field_said(self, axis, text, at):
         mentions = axis.mentions(text if at is None else text[:at])
         if not mentions:
             return set()
         start, end, name = mentions[-1]
-        if re.search(r"\b(?:of|on|per|to|from|in|by|for|with|over|before|after|as|than|and|or)\s+(?:the\s+)?$", text[:start], re.IGNORECASE):
+        if re.search(r"\b(?:of|on|per|to|from|in|by|for|with|over|before|after|as|than|and|or|against|under|above|below|versus|vs)\s+(?:the\s+)?$", text[:start], re.IGNORECASE):
             return set()  # "share of revenue", "profit on sales"
         gap = text[end:] if at is None else text[end:at]
         for m in reversed(self.items.mentions(gap)):
@@ -592,6 +667,8 @@ class Owners:
         and say "lighter" only of the lower one. A total given to one item must be all that item's, and one
         given to several may not name an item that is not in it."""
         label, sentence = label[:_WINDOW], sentence[:4 * _WINDOW]
+        if operation not in _COMPARES and any(_KIN_RE.match(text, m[1]) for text in (label, sentence) for m in self.items.mentions(text)):
+            return None  # "the Cloud units" are the rows under Cloud, by other names
         inputs = [self._item_of(c, v) for c, v in zip(citations, values)]
         if not inputs or any(not own for own in inputs):
             return None

@@ -4019,11 +4019,13 @@ document, "Label B's battery life is 8 hours" verified from Label A's line. The 
 - **Only a plain mistake is refused.** The first version credited a number to the nearest name and an independent review
   showed it refusing true sentences ("Product A outsold Product B, with 500"). Losing a true fact is worse than keeping
   today's gap, so a sentence that names both products is meant to be refused only when it plainly gives the number to the
-  wrong one. A second review of 413 true claims found 34 refused; after its fixes, none of those are.
+  wrong one. Two more reviews, the last written before its author saw the code, tried 687 true claims and found 37 refused;
+  after the fixes none of those are. Of their 212 plainly false ones, 174 are refused. Most of the rest are in the gaps below.
   A total row belongs to nobody, and neither does closing text after the last product's block.
 - **Known gaps, judged as before by the quote and the number alone.** A sentence that names both products and does not
   say plainly whose number it is ("Product B beat Product A with 500"); products named only in running text ("Maple sold
   500 units. Cedar sold 300."), unless the names are lettered or read "The Maple weighs"; a product described in prose under its heading, or
   by "It" in the next sentence; "Heron: 8 hours. Kestrel: 10 hours." on one line; a name in lower case or the plural; one
-  name inside another ("Pro", "Pro Max"); tables not separated by "|"; a period (2022 for 2023); two fields that share a word (LDL and HDL cholesterol); and a claim with no
+  name inside another ("Pro", "Pro Max"); tables not separated by "|"; a period (2022 for 2023); a part named with its region ("Tractors in
+  Europe") when only one of the two is wrong; and a claim with no
   number ("B lasts longer"). The memo, workbook and deck do not use this path.

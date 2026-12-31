@@ -34,6 +34,7 @@ _MEASURE_WORDS = _MONEY_ROWS | frozenset((
     "capacity output occupancy volume volumes distance duration score return returns yield share area amount balance limit deductible excess age "
     "time hours days employees staff customers users orders units visits enrollment enrolment attendance spend salary salaries overtime bonus rating "
     "mean median total average count calories fat sugar sugars protein sodium fibre fiber temperature speed power range life storage memory").split())
+_MONTHS = frozenset("january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec".split())
 _PERIOD_PART_RE = re.compile(r"\b(?:FY ?'?\d{2,4}|Q[1-4](?: ?'?\d{2,4})?|H[12](?: ?'?\d{2,4})?|(?:19|20)\d\d)\b[,:]?", re.IGNORECASE)
 _WORD_RE = re.compile(r"[^\W_]+(?:[.&+/-][^\W_]+)*")
 _FIELD_RE = re.compile(r"\s*(?:[-*\u2022\u00b7]\s*)?([^\W\d_][^:|=\t]{0,60}?)\s*(?:[:=\t]|\s[\u2013\u2014-]\s)\s*(\S.*)?$")
@@ -104,7 +105,12 @@ def _content(name):
 
 
 def _is_period(name):
-    return bool(period_token(name) or _OTHER_PERIOD_RE.search(name))
+    token = period_token(name)
+    if token and token[0].isalpha() and re.match(r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", token, re.IGNORECASE):
+        month = re.match(r"[^\W\d_]+", token).group(0).lower()
+        if month not in _MONTHS and not re.search(r"\b(?:19|20)\d\d\b", token):
+            token = None  # "Marlow 210" is not a day in March
+    return bool(token or _OTHER_PERIOD_RE.search(name))
 
 
 def _is_measure(name):
@@ -355,7 +361,8 @@ class Owners:
         columns = _unique(h for h in columns if h and not _is_total(h) and not _is_period(h))
         named_columns = len(columns) > 1
         filled = [r[0] for r in body if r[0] and any(re.search(r"\d", c) for c in r[1:]) and not _is_total(r[0]) and not _is_period(r[0])]
-        measures = any(_fold(n).split()[-1:] and _fold(n).split()[-1] in _MONEY_ROWS for n in filled) or _mostly_measures(filled)
+        measures = any(_fold(n).split()[-1:] and _fold(n).split()[-1] in _MONEY_ROWS for n in filled) or \
+            _mostly_measures(filled) and not (corner and corner[0] in _ITEM_HEADERS - {"item"})  # "Office supplies" under "Product"
         by_field = bool(corner) and corner[0] in _FIELD_HEADERS
         rows_are_items = len(filled) > 1 and not measures and not by_field and (
             bool(corner) or _mostly_measures(columns) or any(self.row_names[_fold(n)] > 1 for n in filled))

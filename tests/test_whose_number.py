@@ -398,6 +398,15 @@ class ShapeNotWordsTest(unittest.TestCase):
         doc = "Fund | Net assets | 1-year return | Expense ratio\nCore Bond Fund | $5.6 billion | 4.3% | 0.35%\nGlobal Equity Fund | $8.4 billion | 14.2% | 0.65%"
         self.judge(doc, ("14.2%", 14.2, "The Core Bond Fund returned {value}.", False), ("14.2%", 14.2, "Global Equity returned {value}.", True), ("0.35%", 0.35, "The Global Equity Fund has an expense ratio of {value}.", False))
 
+    def test_products_in_sentence_case(self):
+        for head in ("Product", "Segment", "Division", "Portfolio"):
+            self.judge(f"{head} | Sales | Margin\nCloud services | $420 | 12%\nOffice supplies | $260 | 3%\nField repair | $310 | 7%",
+                       ("$420", 420, "Office supplies sales were {value}.", False), ("$260", 260, "Office supplies sales were {value}.", True), ("$420", 420, "Sales of cloud services were {value}.", True))
+
+    def test_a_name_that_starts_like_a_month(self):
+        self.assertIsNotNone(Owners("Marlow 210\nWeight: 9 kg\nMaytag 500\nWeight: 7 kg").quote_problem("Maytag 500 weight", "It is {value}.", "9 kg", 9))
+        self.assertIsNone(Owners("March 2026\nWeight: 9 kg\nMay 2026\nWeight: 7 kg").quote_problem("May weight", "It is {value}.", "9 kg", 9))
+
     def test_a_total_may_be_named_last(self):
         doc = "Plant | Generation (GWh)\nCedar Ridge | 562\nTolland | 2,870\nFleet total | 3,950"
         facts = Facts([dict(type="quote", label="", sentence="{value}", citation=c, value=v) for c, v in (("562", 562), ("2,870", 2870), ("3,950", 3950))], doc)

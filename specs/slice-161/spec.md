@@ -35,8 +35,8 @@ One document, two labels: A is 200 g and 8 hours, B is 180 g with no battery lif
 
 ## Done when
 
-- [ ] the false claim above is refused with both labels in one document, and every true claim is accepted;
-- [ ] the same holds for tables either way round, one-line labels, prose, and names with no word in common;
-- [ ] no claim the existing tests, samples and replay runs accept is newly refused, unless it is wrong;
-- [ ] both Everywear label runs still give the full report in replay;
-- [ ] an independent review finds nothing blocking; full suite OK.
+- [x] the false claim above is refused with both labels in one document, and every true claim is accepted;
+- [x] the same holds for tables either way round, one-line labels, prose, and names with no word in common;
+- [x] no claim the existing tests, samples and replay runs accept is newly refused, unless it is wrong;
+- [x] both Everywear label runs still give the full report in replay;
+- [x] an independent review finds nothing blocking; full suite OK.

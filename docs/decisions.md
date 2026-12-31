@@ -4023,7 +4023,10 @@ document, "Label B's battery life is 8 hours" verified from Label A's line. The 
 - **Shape, not a word list.** Rows were first taken for products only under a heading such as "Product" or "Plan". A review
   on fresh documents caught 74 of 126 false credits that way and missed the same swap under "Policy" or "KPI". A list, a
   table row or a table column is now read from its shape: labels that repeat over the same fields, names against measures.
-- **Totals and closing text belong to nobody**: a total row, and what follows the last product's block.
+- **Measured on documents it was not tuned on**, at ad639aa: 0 of 423 true claims refused; 102 of 166 false credits refused
+  (54 of 62 on product labels, 10 of 54 where names appear only in running text).
+- **Totals and closing text belong to nobody**: a total row, and prose or a new kind of line after the last product's
+  block. Where every line has a blank line after it, a closing "Shipping: $15" still reads as the last product's.
 - **Known gaps, judged as before by the quote and the number alone.**
   - A sentence that names both products and does not say plainly whose number it is ("Product B beat Product A with 500").
   - Products named only in running text ("Maple sold 500 units. Cedar sold 300."), unless they are lettered or read "The

@@ -3,6 +3,10 @@
 _This is the changelog. "Devlog" and "changelog" name the same document here —_
 _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconciling._
 
+## 2026-12-31
+
+- Merge pull request #142 from 30EVentures/slice-160-numbers-and-units ([`78802aa92868`](https://github.com/30EVentures/analystos/commit/78802aa92868818f9a8d182f6004fdd8aefa4dd1))
+
 ## 2026-12-30
 
 - Merge pull request #141 from 30EVentures/slice-157-scale-by-number ([`9f8afda6d32f`](https://github.com/30EVentures/analystos/commit/9f8afda6d32f72e5171384a669985a4611d27aa3))

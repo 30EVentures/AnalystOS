@@ -16,10 +16,9 @@ derive the same unit from the same citation.
 import math
 import re
 
-from analystos.l4.seal_verify import is_length
-
-# One canonical name per unit, then its spellings. "m" and "mm" count only where the
-# number parser reads them as a length, not as million. Left out on purpose: "in" (a word), "min" (also "minimum"), a bare "degrees" (of which scale?), and
+# One canonical name per unit, then its spellings. "mm" can only match where the
+# verifier read it as a length: as million, the value would not equal the number beside it.
+# Left out on purpose: "in" (a word), "m" (always read as million), "min" (also "minimum"), a bare "degrees" (of which scale?), and
 # basis/percentage points, which the reports already word for themselves.
 _UNITS = """
 gram: g gram grams gm gms gramme grammes
@@ -38,7 +37,7 @@ day: day days
 week: week weeks
 month: month months
 year: yr yrs year years
-metre: m metre metres meter meters
+metre: metre metres meter meters
 centimetre: cm centimetre centimetres centimeter centimeters
 millimetre: mm millimetre millimetres millimeter millimeters
 kilometre: km kms kilometre kilometres kilometer kilometers
@@ -170,8 +169,6 @@ def _unit_after(citation, start, end, number):
     if not m or not _one(m.group(2)):
         return ""
     space, word, _per, below = m.groups()
-    if word in ("m", "mm") and not is_length(citation, start, word, m.end(2)):
-        return ""
     rest = citation[m.end():]
     ends = bool(_ENDS_RE.match(rest))
     if _MORE_RATE_RE.match(rest) or _NEXT_NUMBER_RE.match(rest) or _LATER_RATE_RE.match(rest):

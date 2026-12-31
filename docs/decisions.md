@@ -3954,10 +3954,15 @@ verified as 20 and refused as 200. Slice 158 recorded this and left it for the o
   repo's own fixtures.
 - **Unknown letters mean no number.** "50mn", "5tn" and "2024E" are refused. "50mn" is fifty million to a
   person, and reading it as 50 would mark a figure a million times too small as verified.
-- **"m" and "mm" stay million unless the words beside them say length**, and always do in a document that
-  declares a scale. "long" and "high" are not on that list: "net 5m long" and "a 5m high" are trading terms.
+- **"mm" is a length only on the document's own evidence.** Every line that prints a number in "mm" must start by
+  naming a length and hold only numbers. One other use ("Revenue | 20mm") and all of them stay millions.
+- **"m" stays million, always.** The first version read "Width: 5 m" as metres from the words in the quote. An
+  independent review showed it verified "Market depth: 5m shares" as 5 metres, and that a quote could drop the "$"
+  to get there. "Length: 5 m" is therefore still refused at 5: a lost length is a smaller fault than lost money.
+- **Money with a unit touching it is not read.** "$45m in 2023" often loses its space and becomes "$45min".
 - **One reader.** The analyzer kept its own copy of the pattern, used only by tests; it now imports the verifier's.
-- **One kind of earlier seal now fails**, rightly: one that sealed a cut-short number (20 for "200g"), or a
-  length as millions.
-- **Known gaps, unchanged:** "50 mn" and "5 trillion" with a space read as 50 and 5; "Range: 5 m" is still
-  five million; a difference between two different units is accepted.
+- **Earlier seals that now fail:** one that sealed a cut-short number (20 for "200g"), or a millimetre line as millions.
+- **Known gaps, not changed here.** A quote may stop before the size word: from "Revenue: 50mn" or "$50 million", the
+  quote "Revenue: 50" verifies as 50. "50 mn" and "5 trillion" with a space read as 50 and 5. "50L" is fifty litres,
+  not lakh, unless a currency comes before it. "500 m²" is read as million. A difference between two different units is
+  accepted.

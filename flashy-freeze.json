@@ -251,7 +251,7 @@
   },
   {
    "date": "2026-12-30",
-   "reason": "Slice 159 (owner asked for this fix 2026-12-30; approval of the fence move is at merge): the seal verifier reads a number with an attached unit whole or not at all (\"200g\" was read as 20, \"9.5x\" as 9), and reads m/mm as a length where the words beside it say so. docs/seal.md rule 10 and its served copy say so.",
+   "reason": "Slice 159 (owner asked for this fix 2026-12-30; approval of the fence move is at merge): the seal verifier reads a number with an attached unit whole or not at all (\"200g\" was read as 20, \"9.5x\" as 9), and reads mm as millimetres only where every line of the document that uses it names a length. docs/seal.md rule 10 and its served copy say so and print the unit list.",
    "moved": [
     "file changed: analystos/l4/seal_verify.py",
     "file changed: docs/seal.md",
@@ -287,7 +287,7 @@
   "analystos/api_v1/audit.py": "2fdccaca6360d550a727bd59bc92e7f24eada853abaaf30acc0a5a665fc9ac75",
   "analystos/l4/seal.py": "2f3a9b951a1d006f0aefbc5ad75f8b6322ac69a787e2016f97881184014b3250",
   "analystos/l4/seal_schema.py": "a817693c37951186f39298d948ce777eb00a6b2df6cfc2918d840e1894c393b1",
-  "analystos/l4/seal_verify.py": "eea514cbe9da4b9a856fd0e45b9935b45909c8c17d132ed1c9845d3fcaa28663",
+  "analystos/l4/seal_verify.py": "fa72cae0c39310e565c583995c27475013dd0da5ce3d97247a35bac5b3184428",
   "analystos/l4/acceptance.py": "44d047c9dcdf4b1166b66a81ec83997e1ea35e7501dd837dc0685facb22b8cd3",
   "tools/build_flashyos_handshake.py": "f7a3867c99dad7da050643824cfe089a9d3c3ef0c296700a09ad0e4b8cf9d8a1",
   "tools/build_conformance_corpus.py": "eebf6659b48b666a8bc5bf1e34ccb8a711ac5cc447f6e753ed5968e046f578f0",
@@ -301,12 +301,12 @@
   "tools/flashy_freeze.py": "295d68958126d096121a49153f5f5e27278165104c7a165404d9950f6d96b0b7",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "62b3fee3e63c4a11b8d04471752ed3850703461bb3c55b0e74e6297575ffdc7e",
-  "docs/seal.md": "8573f6c9218d7e427b7011e3976f2bb1ab067270165e606ef33f2eda963f1f5a",
+  "docs/seal.md": "ecbe04c0ba8fb86d6adc4ea9fdee7c3c0912f113470c140810bab52e90b832e9",
   "docs/flashyos-alignment-2026-09-25.md": "7c37b13892e9484e2088a7e102bb7772796e8a647c99f3ab4426e5a7e995b28c",
   "docs/flashyos-spec-notes-2026-09-25.md": "6aa7571b231840bc494f0c6f6568b1a7716dcabf52152e2f3ef89979160d2479",
   "site/docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "site/docs/mesh-identity.md": "62b3fee3e63c4a11b8d04471752ed3850703461bb3c55b0e74e6297575ffdc7e",
-  "site/docs/seal.md": "8573f6c9218d7e427b7011e3976f2bb1ab067270165e606ef33f2eda963f1f5a"
+  "site/docs/seal.md": "ecbe04c0ba8fb86d6adc4ea9fdee7c3c0912f113470c140810bab52e90b832e9"
  },
  "dirs": {
   "analystos/aao": {

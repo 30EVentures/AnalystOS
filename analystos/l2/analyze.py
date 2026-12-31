@@ -78,7 +78,7 @@ from threading import Lock
 import anthropic
 
 from analystos.l2.prompt_safety import sanitize_title
-from analystos.l4.seal_verify import number_classes, parse_numbers as _parse_numbers, supported_values  # noqa: F401
+from analystos.l4.seal_verify import document_classes, parse_numbers as _parse_numbers, supported_values  # noqa: F401
 from analystos.models import model_name
 
 # A dense filing (four tables, dozens of figures) makes the model want to
@@ -551,7 +551,7 @@ def _value_matches_text(value, exact_text, doc_scale=1, classes=None):
     bare literal already is the real size.
 
     Slice 157 follow-up: the scale applies to amounts only. ``classes``
-    (``seal_verify.number_classes`` of the document) says what each number is
+    (``seal_verify.document_classes`` of the document) says what each number is
     where it appears: "40.3%", "$0.10 per share" and "7,840 people" keep
     their printed size, and a number the document leaves open is refused. The
     rule lives in the seal verifier, which has to reach the same verdict
@@ -1017,7 +1017,7 @@ def analyze_document(document_text, title, client=None, stats=None):
     client = _resolve_client(client)
     match_document = _match_key(document_text)
     doc_scale = _detect_scale(document_text)
-    classes = number_classes(document_text) if doc_scale != 1 else None
+    classes = document_classes(document_text)
 
     scale_note = ""
     if doc_scale != 1:

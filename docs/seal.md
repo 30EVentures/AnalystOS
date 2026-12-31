@@ -169,12 +169,13 @@ reads; unknown extra properties are allowed and ignored.
     number a citation spells (optional `(` or `-` makes it negative; optional `$`;
     digits with commas and a decimal point; an optional scale word `k thousand m mm
     million b bn billion` multiplies it). A number is read whole or not at all: if
-    letters touch its last digit, it is read only when they are a scale word or a
-    unit on the verifier's fixed list (`200g`, `12.5x`, `25bps`), so `50mn` and
-    `2024E` give no number, and never `5` or `202`. In a document with no declared
-    scale, a lower-case `m` or `mm` with no currency sign multiplies nothing when
-    the words right beside it make it a length or an area (`Width: 200 mm`,
-    `5 m wide`, `500 m²`). The document's *declared scale* is the
+    a letter of any alphabet touches its last digit, it is read only when the
+    letters are a scale word, or a unit or currency code on the list below this
+    section (`200g`, `12.5x`, `25bps`). So `50mn` and `2024E` give no number, and
+    never `5` or `202`. Money with a listed unit touching it (`$45min`) gives none
+    either. In a text with no declared scale, `mm` multiplies nothing if every line
+    of the text that prints a number in `mm` starts by naming a length and
+    otherwise holds only numbers (`Width: 200 mm`). The document's *declared scale* is the
     largest of "in thousands/millions/billions" or "thousands/millions/billions of
     [U.S.] dollars" found in the text, else 1. A quote's `value`, and each
     calculation operand's value (`citation[i]` is operand `i`; a `percent_of_total`
@@ -184,6 +185,20 @@ reads; unknown extra properties are allowed and ignored.
     first minus the rest; `average`; `ratio` = first / second; `growth_percent` =
     (second - first) / first x 100 (either operand order); `percent_of_total` =
     operand / total x 100 - within relative 1e-9.
+
+### Units and codes that may touch a number (rule 10)
+
+Any case, except that `h` must be lower case and `min` may not be followed by a
+number. `x` may be followed by a digit (`200x100`); the others may not.
+
+<!-- attached units -->
+`g gm gms gram grams kg kgs mg mcg µg μg lb lbs oz s sec secs ms min mins h hr
+hrs hour hours d day days wk wks yr yrs cm km kms nm µm μm in inch inches ft
+yd mi miles sqm sqft ha l ml cl dl gal bbl w mw kw gw wh kwh mwh gwh twh j kj
+mj kcal cal hp v mv kv ma mah ah n kn pa kpa mpa psi hz khz mhz ghz kb mb gb
+tb kbps mbps gbps db dba lm rpm mph kph kmh ppm px fps dpi x fold bp bps pp
+ppt pt pts pct percent usd eur gbp cad aud chf jpy`
+<!-- attached units -->
 
 ### Worked vector
 

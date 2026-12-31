@@ -2,11 +2,14 @@
 
 import contextlib
 import io
+import time
 import unittest
+from pathlib import Path
 
 from analystos.l2 import analyze
 from analystos.l2.analyze import analyze_document
-from analystos.l4.seal_verify import number_classes, parse_numbers, value_supported
+from analystos.l4 import seal_verify
+from analystos.l4.seal_verify import document_classes, number_classes, parse_numbers, supported_values, value_supported
 from analystos.l4.units import shown_unit
 from analystos.packs.replay import ReplayClient
 
@@ -88,24 +91,89 @@ class WholeNumberTest(unittest.TestCase):
 
 
 class LengthTest(unittest.TestCase):
-    def test_beside_a_word_for_length_m_and_mm_are_lengths(self):
-        for text, value in [("Width: 200 mm", 200), ("Width | 200mm", 200), ("The height is 5 m.", 5), ("Diameter of 12.5 mm", 12.5),
-                            ("Cable length: 5m", 5), ("a board 5 m wide", 5), ("It is 200 mm deep, and black", 200), ("Floor area: 500 m\u00b2", 500),
-                            ("Thickness 8 mm", 8)]:
-            with self.subTest(text=text):
-                self.assertEqual(parse_numbers(text), [value])
-        self.assertEqual(parse_numbers("Dimensions: 200 x 100 x 50 mm"), [200, 100, 50])
+    """"mm" is million in a financial document. It is millimetres only where the document's own
+    lines say so, never on the word of the citation a model wrote."""
 
-    def test_everywhere_else_they_are_millions(self):
-        for text, value in [("Revenue: 5m", 5e6), ("5 m users", 5e6), ("Width: $5m", 5e6), ("Length: 5M", 5e6), ("WIDTH 200 MM", 2e8),
-                            ("depth of market 5m", 5e6), ("a 5m long position", 5e6), ("They are net 5m long.", 5e6), ("Revenue: \u00a35m\u00b2", 5e6), ("5m long-term debt", 5e6), ("5m high yield notes", 5e6),
-                            ("Width: USD 5m", 5e6), ("Width: \u20ac5m", 5e6), ("at length, revenue reached 5m", 5e6),
-                            ("12 mm", 1.2e7), ("deal size 5 x 10m", None)]:
-            with self.subTest(text=text):
-                self.assertEqual(parse_numbers(text)[-1], value or 1e7)
+    def reads(self, document, citation):
+        classes = document_classes(document)
+        return [v for v, _ in supported_values(citation, 1, classes)]
+
+    def test_a_line_that_names_a_length_makes_mm_millimetres(self):
+        for line, cite, values in [
+            ("Width: 200 mm", "Width: 200 mm", [200]), ("Width: 200mm", "200mm", [200]), ("Width | 200 mm | 180 mm", "Width | 200 mm | 180 mm", [200, 180]),
+            ("Dimensions: 200 x 100 x 50 mm", "Dimensions: 200 x 100 x 50 mm", [200, 100, 50]), ("Depth (mm): 12.5 mm", "12.5 mm", [12.5]),
+            ("Dimensions: 200mm (W) x 100mm (H)", "Dimensions: 200mm (W) x 100mm (H)", [200, 100]), ("The height is 90 mm.", "90 mm", [90]),
+        ]:
+            with self.subTest(line=line):
+                self.assertEqual(self.reads(f"Label A\n{line}\nPrice: $20\n", cite), values)
+
+    def test_money_and_counts_stay_millions(self):
+        for line in ["Market depth: 5mm shares", "Market depth: 5mm", "Order book depth was 5mm shares", "Backlog length: 5mm", "Width: $5mm", "Width: 5mm EUR",
+                     "Depth ($): 5mm", "Width: USD 5mm", "The height of 5mm users", "Class B tranche thickness: 5mm", "Revenue: 5mm", "WIDTH: 5MM",
+                     "They are 5mm wide", "5mm long"]:
+            with self.subTest(line=line):
+                self.assertEqual(self.reads(f"Update\n{line}\n", line), [5e6])
+
+    def test_one_money_use_of_mm_anywhere_settles_it(self):
+        self.assertEqual(self.reads("Depth | 5mm\nRevenue | 20mm\n", "Depth | 5mm"), [5e6])
+
+    def test_m_is_always_million(self):
+        for line in ["Length: 5 m", "Market depth: 5m shares", "The app reached a height of 12m users", "Adjusted EBITDA: 45m\u00b2", "SEK 45m\u00b2", "Length of 5m pounds"]:
+            with self.subTest(line=line):
+                self.assertTrue(all(v >= 5e6 for v in self.reads(f"Update\n{line}\n", line)))
+
+    def test_the_citation_cannot_supply_the_evidence(self):
+        for line, cite in [("Market depth: $5mm", "Market depth: 5mm"), ("Width (in): 200", "Width (in): 200 mm"), ("Distance: 12 miles", "Distance: 12 mm")]:
+            with self.subTest(line=line):
+                self.assertTrue(all(v >= 5e6 for v in self.reads(f"Update\n{line}\n", cite)))
+
+    def test_through_the_analyzer(self):
+        doc = "Label A\nWidth: 200 mm\n"
+        self.assertEqual([s["value"] for s in verified(doc, segment(exact_text="Width: 200 mm", value=200))], [200])
+        self.assertEqual(verified(doc, segment(exact_text="Width: 200 mm", value=2e8)), [])
+        self.assertEqual(verified("Trading\nMarket depth: 5m shares\n", segment(exact_text="Market depth: 5m shares", value=5)), [])
 
     def test_a_document_with_a_declared_scale_is_unchanged(self):
-        self.assertFalse(value_supported(5, "Length: 5 m", M, number_classes("In millions of U.S. dollars\nLength: 5 m\n")))
+        doc = "In millions of U.S. dollars\nLength: 5 mm\n"
+        self.assertFalse(value_supported(5, "Length: 5 mm", M, document_classes(doc)))
+
+
+class ReviewCasesTest(unittest.TestCase):
+    def test_a_currency_with_a_physical_unit_is_not_read(self):
+        for text in ["$45min 2023", "$45min", "$5min 2023", "\u20ac120min", "\u00a345min", "$45ms", "\u20b950L in fees", "Rs 50L", "SEK 45min", "45min 2023"]:
+            with self.subTest(text=text):
+                self.assertEqual([n for n in parse_numbers(text) if n != 2023], [])
+        self.assertEqual(parse_numbers("$50USD"), [50])
+
+    def test_letters_of_any_alphabet_count(self):
+        for text in ["50\u043c\u043b\u043d", "5\u4e07", "\u58f2\u4e0a1,842\u5104\u5186"]:
+            with self.subTest(text=text):
+                self.assertEqual(parse_numbers(text), [])
+        self.assertEqual(parse_numbers("40\u00b0C and 50\u20ac and 12\u00b5g"), [40, 50, 12])
+
+    def test_a_full_stop_before_a_scale_word(self):
+        self.assertEqual(parse_numbers("$5.million and $5.m"), [5e6, 5e6])
+
+    def test_points_and_attached_units_never_take_the_declared_scale(self):
+        for text in ["25bp", "25 bp", "12pp", "12ppt", "20g", "45MW"]:
+            doc = f"In millions of U.S. dollars\nRevenue was $1,842. The spread widened {text}."
+            n = float(text[:2])
+            with self.subTest(text=text):
+                self.assertTrue(value_supported(n, f"The spread widened {text}", M, number_classes(doc)))
+                self.assertFalse(value_supported(n * M, f"The spread widened {text}", M, number_classes(doc)))
+
+    def test_hostile_text_is_read_in_linear_time(self):
+        for text in ["1," * 60_000 + "1z", "1" * 60_000 + "z", "1.1" * 40_000 + "z", "1,,," * 30_000 + "z", "Width: " + "1 mm x " * 20_000, "1 " + " " * 60_000 + "z", "Width: " + "1" * 300 + " mm z", "Width: " + "1 mm 1," * 50 + "z"]:
+            with self.subTest(text=text[:8]):
+                start = time.monotonic()
+                parse_numbers(text)
+                document_classes(text)
+                self.assertLess(time.monotonic() - start, 3)
+
+    def test_the_seal_doc_prints_the_list(self):
+        doc = (Path(__file__).resolve().parents[1] / "docs" / "seal.md").read_text()
+        listed = set(doc.split("<!-- attached units -->")[1].replace("`", " ").split())
+        self.assertEqual(listed, set(seal_verify.ATTACHED_UNITS + seal_verify.ATTACHED_CODES))
 
 
 class ShownUnitTest(unittest.TestCase):
@@ -114,12 +182,12 @@ class ShownUnitTest(unittest.TestCase):
 
     def test_an_attached_unit_is_shown_as_printed(self):
         for citation, value, unit in [("Weight: 200g", 200, "g"), ("Battery life: 8h", 8, "h"), ("Storage: 128GB", 128, "GB"),
-                                      ("Width: 200 mm", 200, "mm"), ("Length: 5m", 5, "m"), ("Volume: 1.8L", 1.8, "L")]:
+                                      ("Width: 200 mm", 200, "mm"), ("Volume: 1.8L", 1.8, "L")]:
             with self.subTest(citation=citation):
                 self.assertEqual(self.shown(citation, value), unit)
 
     def test_a_decade_a_name_and_a_million_are_not_units(self):
-        for citation, value in [("since the 1990s", 1990), ("Revenue: 5m", 5e6), ("12x leverage", 12), ("a 747s fleet", 747)]:
+        for citation, value in [("since the 1990s", 1990), ("Revenue: 5m", 5e6), ("Length: 5m", 5), ("12x leverage", 12), ("a 747s fleet", 747)]:
             with self.subTest(citation=citation):
                 self.assertEqual(self.shown(citation, value), "")
 

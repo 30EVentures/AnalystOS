@@ -4002,3 +4002,37 @@ checker and its page to fix it, provided every number and unit in a report's out
   thousands ("6.118" in TEUR), brackets round an aside, and digits printed in two units in one document were among the causes.
 - **Known gaps.** Two tables in different scales in one document still have their bare amounts left out. "$" is shown
   as printed, whichever dollar is meant. "5 m" is still million, never metres.
+
+## Slice 161 - a number is credited to the product the document gives it for (2026-12-31)
+
+The checker proved that a quote was real and its number right, not whose number it was: with two labels in one
+document, "Label B's battery life is 8 hours" verified from Label A's line. The owner asked for the fix.
+
+- **The document is the only evidence.** `analystos/l2/owners.py` reads headings, table rows and columns, "Field: value"
+  lines and the names in the number's own sentence. The model's label is what is judged.
+- **Products are strict, fields are lenient.** A product must be the right one. A field has synonyms ("profit" for "net
+  income"), so a claim is refused only when it names another field of the document and nothing of its own.
+- **No evidence, no opinion.** Refusing whatever cannot be placed would lose true claims from ordinary prose.
+- **The report writer is held to it too.** Its sentences only cite facts, so a right fact beside the wrong name was
+  another way in. A headline or chart label that names the wrong product is replaced by the fact's own.
+- **Not in the seal.** The seal verifier still checks quotes and arithmetic only.
+- **Only a plain mistake is refused.** The first version credited a number to the nearest name and an independent review
+  showed it refusing true sentences ("Product A outsold Product B, with 500"). Losing a true fact is worse than keeping
+  today's gap, so a sentence that names both products is meant to be refused only when it plainly gives the number to the
+  wrong one.
+- **Shape, not a word list.** Rows were first taken for products only under a heading such as "Product" or "Plan". A review
+  on fresh documents caught 74 of 126 false credits that way and missed the same swap under "Policy" or "KPI". A list, a
+  table row or a table column is now read from its shape: labels that repeat over the same fields, names against measures.
+- **Measured on documents it was not tuned on**, at ad639aa: 0 of 423 true claims refused; 102 of 166 false credits refused
+  (54 of 62 on product labels, 10 of 54 where names appear only in running text).
+- **Totals and closing text belong to nobody**: a total row, and prose or a new kind of line after the last product's
+  block. Where every line has a blank line after it, a closing "Shipping: $15" still reads as the last product's.
+- **Known gaps, judged as before by the quote and the number alone.**
+  - A sentence that names both products and does not say plainly whose number it is ("Product B beat Product A with 500").
+  - Products named only in running text ("Maple sold 500 units. Cedar sold 300."), unless they are lettered or read "The
+    Maple weighs"; a product described in prose under its heading, or by "It" in the next sentence.
+  - "Heron: 8 hours. Kestrel: 10 hours." on one line, and tables not separated by "|".
+  - A one-word name in lower case ("placebo"), a plural, or one name inside another ("Pro", "Pro Max").
+  - A period (2022 for 2023); a segment's figure called the total; which of two measures a table splits by a line of its
+    own ("Operating income:" over the segments); a part named with its region when only one of the two is wrong.
+  - A claim with no number ("B lasts longer"). The memo, workbook and deck do not use this path.

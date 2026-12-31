@@ -77,6 +77,7 @@ from threading import Lock
 
 import anthropic
 
+from analystos.l2.owners import Owners
 from analystos.l2.prompt_safety import sanitize_title
 from analystos.l4 import measure
 from analystos.l4.seal_verify import detect_scale as _detect_scale, document_classes, parse_numbers as _parse_numbers, supported_values  # noqa: F401
@@ -1021,6 +1022,7 @@ def analyze_document(document_text, title, client=None, stats=None):
     doc_scale = _detect_scale(document_text)
     classes = document_classes(document_text)
     source = measure.Source(document_text)
+    owners = Owners(document_text)
 
     scale_note = ""
     if doc_scale != 1:
@@ -1073,6 +1075,9 @@ def analyze_document(document_text, title, client=None, stats=None):
     reasons = []
     for seg in raw_segments:
         result, reason = _verify_segment(seg, match_document, doc_scale, classes, source)
+        if result is not None:  # the quote is real and the number right: is it that product's? (Slice 161)
+            reason = owners.problem(result)
+            result = None if reason else result
         if result is not None:
             verified.append(result)
         elif reason:

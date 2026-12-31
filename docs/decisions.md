@@ -3968,5 +3968,7 @@ verified as 20 and refused as 200. Slice 158 recorded this and left it for the o
 - **Earlier seals that now fail:** one that sealed a cut-short number (20 for "200g"), or a millimetre line as millions.
 - **Known gaps, not changed here.** A quote may stop before the size word: from "Revenue: 50mn" or "$50 million", the
   quote "Revenue: 50" verifies as 50. "50 mn" and "5 trillion" with a space read as 50 and 5. "50L" is fifty litres,
-  not lakh, unless the document prints a currency before it. A footnote "x" ("1,842x") is read as a multiple. "500 m²" is read as million. A difference between two different units is
+  not lakh, unless the document prints a currency before it. That check misses
+  "Rs.50L", "₹40-50L" and a currency in the row's label. A footnote "x" ("1,842x", "$1,842x") is read as a multiple.
+  "450EUR Millionen" is read as 450. "500 m²" is read as million. A difference between two different units is
   accepted.

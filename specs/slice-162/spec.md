@@ -11,7 +11,7 @@ the blind test at ad639aa, 10 of 54 such false claims were refused, against 92 o
 
 ## Goal
 
-1. **Names are read from sentences**: capitalised names, and hyphenated ones ("mid-market") beside them.
+1. **Names are read from sentences**: capitalised names, and hyphenated or lower-case ones that stand in the same place.
 2. **Only names the document compares are judged against each other.** Two names are compared when the document
    gives each a figure in the same way ("Velden averages 33 and Aldersea averages 24", "41% at Velden and 18% at
    Aldersea"). A company and its own unit, a bidder and its target, or a person and a company are not.

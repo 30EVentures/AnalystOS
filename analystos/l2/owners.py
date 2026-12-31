@@ -19,7 +19,7 @@ import re
 from collections import Counter
 
 from analystos.l4.seal_verify import _digit_after, _digit_before, _numbers, _TRAILING_SCALE_RE, match_key
-from analystos.l2.spoken import Spoken, leads_to
+from analystos.l2.spoken import Spoken, has_it, is_place, leads_to
 from analystos.l4.two_items import _OTHER_PERIOD_RE, period_token
 
 LESS = "less|lower|lighter|fewer|smaller|shorter|cheaper"
@@ -43,7 +43,6 @@ _SPACED_FIELD_RE = re.compile(r"\s*(?:[-*\u2022\u00b7]\s*)?([^\W\d_][^:|=\d]{1,4
 _LISTED_FIELD_RE = re.compile(r"(?:^\s*[:=\t\u2013\u2014-]|[,;])\s*([^\W\d_][^\d,;:|]{1,40}?)\s+[$\u20ac\u00a3\u00a5]?\d")
 _VALUE_LINE_RE = re.compile(r"\s*[(\-$\u20ac\u00a3\u00a5]*\d")
 _LETTERED_RE = re.compile(r"\b([A-Z][a-z]+|[A-Z]{2,})[ \u00a0-]([A-Z])\b(?!['\u2019]?[a-z])")
-_THE_NAME_RE = re.compile(r"\b[Tt]he ([A-Z][\w-]+(?: (?:[A-Z]|\d)[\w-]*){0,4}) (?:weighs|lasts|costs|runs|measures|holds|carries|draws|delivers|has|is|was)\b")
 _NOT_LETTERED = frozenset("table figure fig note notes appendix exhibit schedule section part item annex page chapter form rule vitamin".split())
 _NOT_ITEMS = frozenset((
     "total totals subtotal other others change changes result results outlook guidance summary overview highlights notes note budget "
@@ -317,6 +316,7 @@ class Owners:
         self._places = {}
         self.spoken = Spoken(self.text, self.lines, self.starts, _can_be_item, _MEASURE_WORDS, _MOST_NAMES, self.items.names)
         self.groups = [_Axis(names, True, self.spoken.short[k]) for k, names in enumerate(self.spoken.groups)]
+        self.everyone = _Axis(self.spoken.names, True, self.spoken.also)
 
     # --- the document's own structure ---
 
@@ -489,8 +489,7 @@ class Owners:
             if len(names) > 1:
                 items += names.values()
         items += self._listed_items(fields)
-        spoken = _unique(n for n in _THE_NAME_RE.findall(self.text) if _can_be_item(n) and not set(_fold(n).split()) & _NOT_ITEMS)
-        items = _unique(items + self.table_items + (spoken if len(spoken) > 1 else []))
+        items = _unique(items + self.table_items)
         self.items = _Axis(items[:_MOST_NAMES] if len(items) <= _MOST_NAMES else [], True)
         known = {_fold(n): n for n in self.items.names}
         repeated = {}
@@ -672,7 +671,7 @@ class Owners:
                 own, beside = place.spoken.get(k, ((), ()))
                 problem = next((f"credits it to {_list(said)}, but the document gives it for {_list(own)}" for text, at in texts if own
                                 for said, sure in [(self._label_names(axis, text), False) if at is None else self._said_of(axis, text, at)]
-                                if said and not said & (own | beside) and self._wrong(axis, text, own, sure)), None)
+                                if said and not said & (own | beside) and self._plainly(axis, text, own, sure, at)), None)
                 if not problem:
                     break
             if problem:
@@ -680,7 +679,34 @@ class Owners:
         return None
 
     @staticmethod
-    def _said_of(axis, text, at):
+    def _plainly(axis, text, own, sure, at):
+        """The text credits another name. If it names the owner too, the owner must be there only to be compared
+        ("more than Granite") or with a figure of its own."""
+        if not axis.names_any(text, own):
+            return True
+        mine = [m for m in axis.mentions(text) if m[2] in own]
+        if at is None or not sure or not mine:
+            return False
+        for m in mine:
+            after = min((n[0] for n in axis.mentions(text) if n[0] >= m[1]), default=len(text))
+            before = re.search(r"(?:\{+\w+\}+|\d[\d.,]*)([^{}\d]*)$", text[:m[0]])
+            if not (_CONTRAST_RE.search(text[max(0, m[0] - 40):m[0]]) or re.search(r"\b(?:like|as)\s+(?:the\s+)?$", text[:m[0]]) or re.search(r"\{\{\d", text[m[1]:after]) or before and leads_to(before.group(1))):
+                return False
+        return True
+
+    def _said_of(self, axis, text, at):
+        """``_said_in``, unless a name that is not compared with these stands nearer to the number."""
+        said, sure = self._said_in(axis, text, at)
+        if said:
+            named = [m for m in self.everyone.mentions(text) if m[2] not in axis.names and not is_place(text[max(0, m[0] - 12):m[0]])]
+            mine = [m for m in axis.mentions(text) if m[2] in said]
+            stop = at + len(re.match(r"(?:\{+\w+\}+)?", text[at:]).group(0))
+            if any(m[1] <= at and m[0] > max((n[0] for n in mine if n[1] <= at), default=-1) or m[0] >= stop and leads_to(text[stop:m[0]]) for m in named):
+                return set(), False
+        return said, sure
+
+    @staticmethod
+    def _said_in(axis, text, at):
         """``credits`` for names that only sentences give: a name right behind the number has it ("the decline to 40
         in Desktop"), and one further on without a link to it is only mentioned ("40, twice that of the Customer")."""
         mark = re.match(r"\{+\w+\}+", text[at:])
@@ -691,6 +717,9 @@ class Owners:
             before = [m for m in axis.mentions(text) if m[1] <= at]
             taken = before and (figures and figures[-1].start() >= before[-1][1] or any(f.end() <= before[-1][0] and leads_to(text[f.end():before[-1][0]]) for f in figures[-1:]))
             return {behind[2]}, bool(not before or taken)
+        last = next((m for m in reversed(axis.mentions(text)) if m[1] <= at), None)
+        if last and has_it(text[last[1]:at]):
+            return {last[2]}, True  # "ahead of Ridewell with 27"
         said, sure = axis.credits(text, at)
         return (said, sure) if sure or any(m[1] <= at for m in axis.mentions(text)) else (set(), False)
 

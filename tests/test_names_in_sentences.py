@@ -58,6 +58,44 @@ class SentenceTest(unittest.TestCase):
                "The Castell Pro was the fastest at 48 pages per minute. Its running cost was 1.4 cents per page. The Finch Duo is the cheapest to buy.")
         self.judge(doc, ("1.4 cents", 1.4, "The Finch Duo costs {value} cents a page to run.", False), ("1.4 cents", 1.4, "The Castell Pro costs {value} cents a page to run.", True))
 
+    def test_names_that_differ_by_a_number(self):
+        doc = "The Model 10 weighs 425 g. The Model 30 weighs 610 g. The Model 10 lasts 8 hours."
+        for label, cite, value, right in (("Model 30 weight", "425 g", 425, False), ("Model 10 weight", "425 g", 425, True), ("Model 10 weight", "610 g", 610, False)):
+            with self.subTest(label=label, cite=cite):
+                self.assertEqual(Owners(doc).quote_problem(label, "It is {value}.", cite, value) is None, right)
+
+    def test_a_middle_word_is_the_same_name(self):
+        doc = ("The Pellham Slate 14 is new. The Slate lasted 17 hours. The Norvik Air lasted 14 hours. Norvik gave us $310 for an old machine, better than the $225 "
+               "Pellham offered.")
+        self.judge(doc, ("17 hours", 17, "The Norvik Air lasted {value}.", False), ("17 hours", 17, "The Pellham lasted {value}.", True),
+                   ("$310", 310, "Pellham offered {value}.", False), ("$225", 225, "Norvik offered {value}.", False), ("$225", 225, "Pellham offered {value}.", True))
+
+    def test_an_aside_after_the_name(self):
+        doc = ("Pureline, the business that Castellan acquired in 2022, generated $318 million. Verity, which sells to shipyards, generated $204 million. "
+               "\"Ironclad Dawn,\" released by Titan Studios, earned $39.8 million. \"Paper Lanterns\" earned $47.2 million.")
+        self.judge(doc, ("$318 million", 318e6, "Verity generated {value}.", False), ("$318 million", 318e6, "Pureline generated {value}.", True),
+                   ("$39.8 million", 39.8e6, "Paper Lanterns earned {value}.", False), ("$39.8 million", 39.8e6, "Ironclad Dawn earned {value}.", True))
+
+    def test_the_same_kind_of_thing_counted(self):
+        doc = ("Port news.\n\nVessmouth handled 2.84 million containers, up 11 percent. Rotterby, still the largest port, handled 9.6 million but grew by just 2 percent. "
+               "At Rotterby the wait is 31 hours, and at Sankt Olaf, 12 hours. The regulator received 9,800 complaints about Rotterby and 2,150 about Vessmouth.")
+        self.judge(doc, ("2.84 million containers", 2.84e6, "Rotterby handled {value}.", False), ("9.6 million", 9.6e6, "Vessmouth handled {value}.", False),
+                   ("9.6 million", 9.6e6, "Rotterby handled {value}.", True), ("12 hours", 12, "Ships wait {value} at Rotterby.", False),
+                   ("9,800 complaints", 9800, "Vessmouth drew {value}.", False), ("2 percent", 2, "Vessmouth grew by {value}.", False))
+        doc = "Mapping took the Pilot 9 minutes. The Rove needed 14 minutes. Denise Okafor scored 34 points. Lena Strand added 19 points."
+        self.judge(doc, ("9 minutes", 9, "The Rove mapped the flat in {value}.", False), ("34 points", 34, "Lena Strand scored {value}.", False),
+                   ("19 points", 19, "Strand scored {value}.", True))
+
+    def test_lower_case_names_in_the_same_place(self):
+        doc = ("The decline was 2.1 units with ravotinib and 3.6 units with enalor. Swelling was reported by 13.8 percent of patients on ravotinib. "
+               "Discontinuation was 8.9 percent in the ravotinib group and 7.7 percent in the enalor group.")
+        self.judge(doc, ("2.1 units", 2.1, "The decline was {value} with enalor.", False), ("2.1 units", 2.1, "The decline was {value} with ravotinib.", True),
+                   ("7.7 percent", 7.7, "Discontinuation was {value} on ravotinib.", False), ("13.8 percent", 13.8, "Swelling affected {value} on enalor.", False))
+
+    def test_a_first_line_that_runs_on_is_no_title(self):
+        doc = "Skylark carried 14.7 million passengers last year, the regulator said on\nWednesday. Transvale carried 38.2 million passengers."
+        self.judge(doc, ("38.2 million", 38.2e6, "Skylark carried {value} passengers.", False), ("38.2 million", 38.2e6, "Transvale carried {value} passengers.", True))
+
     def test_an_abbreviation_does_not_end_a_sentence(self):
         self.assertIsNotNone(Owners(SITES).quote_problem("St. Brigid's inpatients", "It is {value}.", "31,700", 31700))
         self.assertIsNone(Owners(SITES).quote_problem("St. Brigid's inpatients", "It is {value}.", "48,200", 48200))
@@ -120,6 +158,37 @@ class NotComparedTest(unittest.TestCase):
     def test_everyone_together(self):
         doc = "Velden handled 4 ships. Aldersea handled 3 ships. Together Velden and Aldersea handled 90 ships in May, and each has 2 cranes."
         self.right(doc, ("90 ships", 90, "The ports handled {value} ships."), ("2 cranes", 2, "Velden has {value} cranes."), ("2 cranes", 2, "Aldersea has {value} cranes."))
+
+    def test_a_third_name_beside_the_number(self):
+        doc = ("Tennick had sales of $870 million. Harrow had sales of $3.6 billion. The offer values Tennick at $1.38 billion and is 9 percent above a "
+               "proposal from Ostrander Capital, the New York firm, which had bid 378 pence a share.\n\nHarrow agreed to buy Tennick on Monday.")
+        self.right(doc, ("378 pence", 378, "Harrow beat a rival bid of {value}."), ("$1.38 billion", 1.38e9, "Harrow is paying {value}."),
+                   ("9 percent", 9, "Harrow's offer is {value} above the rival bid."))
+
+    def test_a_buyer_and_what_it_buys(self):
+        doc = ("Brightwell agreed to acquire Corvus on Monday. Brightwell had sales of $4.1 billion last year. Corvus had sales of $620 million. "
+               "The offer values Corvus at $1.3 billion.")
+        self.right(doc, ("$1.3 billion", 1.3e9, "Brightwell agreed to a deal worth {value}."))
+
+    def test_a_short_and_a_long_name_are_one(self):
+        doc = ("The Aerin Swift weighed 187 grams. The Tempo weighed 241 grams. The Swift looked worn, while the Dunmore looked new at 640 kilometres. "
+               "The Dunmore Tempo costs $150. The Aerin Swift costs $240.")
+        self.right(doc, ("241 grams", 241, "The Dunmore Tempo came in at {value}, heavier than the Swift."), ("640 kilometres", 640, "The Tempo looked new after {value}."),
+                   ("$150", 150, "The Tempo costs {value}."))
+        self.assertFalse(accepted(doc, quote("241 grams", 241, "The Aerin Swift weighed {value}.")))
+        self.assertFalse(accepted(doc, quote("$240", 240, "The Dunmore Tempo costs {value}.")))
+
+    def test_a_name_behind_a_comparison_has_the_next_number(self):
+        doc = "Ridewell grew 27 percent. Marsten grew 31 percent."
+        facts = Facts([dict(type="quote", label="", sentence="{value}", citation=c, value=v) for c, v in (("31 percent", 31), ("27 percent", 27))], doc)
+        for join in ("ahead of Ridewell with", "ahead of Ridewell on", "ahead of Ridewell at", "faster than Ridewell with", "beating Ridewell's"):
+            with self.subTest(join=join):
+                self.assertIsNone(facts.owners.text_problem(f"Marsten grew {{{{0}}}}, {join} {{{{1}}}}.", facts))
+                self.assertIsNotNone(facts.owners.text_problem(f"Marsten grew {{{{1}}}}, {join} {{{{0}}}}.", facts))
+
+    def test_a_change_made_to_one_to_match_the_other(self):
+        doc = "The Pellham Slate costs $1,099. The Norvik Air costs $1,249. Upgrading the Pellham to match adds $180."
+        self.right(doc, ("$180", 180, "Matching the Air's memory adds {value} to the price of the Pellham."))
 
     def test_ordinary_words_are_not_names(self):
         doc = "Revenue was $5 million. Profit was $2 million. In March sales reached 40 units. In April sales reached 60 units. Headcount was 90."

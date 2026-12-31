@@ -169,6 +169,12 @@
       "at": "2026-12-30T14:27:12Z",
       "verdict": "checked",
       "url": "https://analystos.dev/witness/flashyos/office-2026-12-30.json"
+    },
+    {
+      "observance": "office-2026-12-31",
+      "at": "2026-12-31T14:39:30Z",
+      "verdict": "checked",
+      "url": "https://analystos.dev/witness/flashyos/office-2026-12-31.json"
     }
   ]
 }

@@ -41,7 +41,7 @@ import sys
 from analystos.l2.gaps import contradicted, covered, gap_sentences, reported_gaps
 from analystos.l2.narrate import _comparison_problem, _consecutive_count_problem, _direction_problem
 from analystos.l4.two_items import period_token, two_items
-from analystos.l4.units import unit_key
+from analystos.l4.units import canonical, shown_unit, unit_key
 
 _MAX_KPIS = 5
 _MAX_BENCHMARK_SENTENCES = 6
@@ -391,7 +391,8 @@ def _undated_comparisons(segments):
                 known = set(pair) in differences or seg["value"] == 0
                 out.setdefault(less, []).append((None if known else f"{low} was {{{{{less}}}}}, less than {high} ({{{{{more}}}}}).", j))
             continue
-        if seg.get("format") == "percent" or any(segments[i].get("format") != seg.get("format") for i in pair):
+        if seg.get("format") == "percent" or canonical(shown_unit(seg)) == "percentage-point" \
+                or any(segments[i].get("format") != seg.get("format") or unit_key(segments[i]) != unit_key(seg) for i in pair):
             continue
         less, more = sorted(pair, key=lambda i: segments[i]["value"])
         subject, other = segments[less]["label"].strip(), segments[more]["label"].strip()

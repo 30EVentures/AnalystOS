@@ -23,7 +23,7 @@ def is_figure(segment):
 _CALENDAR_RE = re.compile(
     r"\b(?:[1-4]Q|[12]H|Q[1-4]|H[12]|FY)\s*'?\s*(?:FY\s*'?\s*)?(?:\d{4}|\d{2})?\b|\b(?:19|20)\d{2}\b|\b\d{1,2}(?:st|nd|rd|th)\b"
     r"|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b", re.IGNORECASE)
-_NUMBER_RE = re.compile(r"\$?\s?\d[\d,]*(?:\.\d+)?\s?%?")
+_NUMBER_RE = re.compile(r"[$\u20ac\u00a3\u00a5\u20b9]?\s?\d[\d,]*(?:\.\d+)?\s?%?")
 
 
 def _numbers(text):
@@ -107,7 +107,12 @@ def prepared(segments):
     for s in segments:
         s = {**s, "format": "number"} if s.get("format") == "text" else dict(s)
         operands, cited = s.get("operands") or [], s.get("citation")
-        if operands:
+        if operands and len(s.get("inputs_shown_as") or []) >= len(operands):
+            units = s["inputs_shown_as"]
+            s["operand_formats"], s["total_format"] = units[:len(operands)], units[-1]
+            if s.get("operation") == "growth_percent" and two_items(segments, s):
+                s["between_items"] = True
+        elif operands:
             cited = cited if isinstance(cited, list) else [cited]
             values = [*operands, *([s["total"]] if s.get("total") is not None else [])]
             units = [_unit(segments, cited[i] if i < len(cited) else "", v) for i, v in enumerate(values)]

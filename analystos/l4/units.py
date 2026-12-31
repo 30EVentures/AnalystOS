@@ -16,8 +16,9 @@ derive the same unit from the same citation.
 import math
 import re
 
-# One canonical name per unit, then its spellings. Left out on purpose: "in" (a word), "m" and
-# "mm" (the number parser reads them as million), "min" (also "minimum"), a bare "degrees" (of which scale?), and
+# One canonical name per unit, then its spellings. "mm" can only match where the
+# verifier read it as a length: as million, the value would not equal the number beside it.
+# Left out on purpose: "in" (a word), "m" (always read as million), "min" (also "minimum"), a bare "degrees" (of which scale?), and
 # basis/percentage points, which the reports already word for themselves.
 _UNITS = """
 gram: g gram grams gm gms gramme grammes
@@ -38,7 +39,7 @@ month: month months
 year: yr yrs year years
 metre: metre metres meter meters
 centimetre: cm centimetre centimetres centimeter centimeters
-millimetre: millimetre millimetres millimeter millimeters
+millimetre: mm millimetre millimetres millimeter millimeters
 kilometre: km kms kilometre kilometres kilometer kilometers
 inch: inch inches
 foot: ft foot feet
@@ -112,6 +113,10 @@ for _line in _UNITS.strip().splitlines():
 _WORDS = {spelling: name for spelling, name in _CANONICAL.items() if len(spelling) > 3 and spelling.islower()}
 # "30 year", "2025 second": before a noun, or as an ordinal, the singular is rarely the unit of
 # the number, so it needs a value of one.
+# Rates have no plural or article to be careful of; ``measure`` finds them.
+_RATES = {"bps": "basis-point", "bp": "basis-point", "basis points": "basis-point", "basis point": "basis-point",
+          "percentage points": "percentage-point", "percentage point": "percentage-point", "x": "multiple", "times": "multiple",
+          "points": "point", "cents": "cent", "pence": "penny"}
 _SINGULAR = {w for w in _CANONICAL if w.islower() and w.isalpha() and (len(w) > 3 or w == "day")
              and (w + "s" in _CANONICAL or w + "es" in _CANONICAL)} | {"foot"}
 _TIME = {"second", "millisecond", "minute", "hour", "day", "week", "month", "year"}
@@ -154,6 +159,8 @@ def _split(text):
 def canonical(text):
     """A comparable name for a unit's text ("hrs" and "hours" match), or "" if it is not one.
     A rate needs a recognised unit on top only: "8 g/serving", "40 L/min"."""
+    if (text or "").strip().lower() in _RATES:
+        return _RATES[text.strip().lower()]
     parts = _split(text)
     top = _one(parts[0])
     if not top or len(parts) > 2:
@@ -186,7 +193,7 @@ def _unit_after(citation, start, end, number):
         return ""  # "3 bar areas"
     if below and not _one(below) and not ends:
         return ""  # "hours per working day" cut short
-    if len(word) == 1 and (not space or _NEXT_NAME_RE.match(rest)):
+    if len(word) == 1 and ((not space and word in "sNJ") or _NEXT_NAME_RE.match(rest)):
         return ""  # "the 1990s", "200 W Main Street"
     if word[0].isupper() and word not in _CANONICAL and not ends:
         return ""  # "Employees 1,240 Hours worked 5,000": the next label
@@ -230,6 +237,9 @@ def operand_units(segment):
 
 def shown_unit(segment):
     """The unit to show after a verified segment's value, or ""."""
+    if segment.get("shown_as"):  # settled against the whole document (``analystos.l4.measure``)
+        kind, _, unit = segment["shown_as"].partition(" ")
+        return unit if kind == "number" else ""
     if segment.get("format") != "number" or segment.get("value") is None:
         return ""
     if segment.get("type") == "quote":
@@ -243,12 +253,31 @@ def shown_unit(segment):
 
 def shown_format(segment):
     """``segment``'s format for ``format_number``, with its unit: "number g"."""
+    if segment.get("shown_as"):
+        return segment["shown_as"]
     unit = shown_unit(segment)
     return f"number {unit}" if unit else segment.get("format")
 
 
 def unit_key(segment):
-    return canonical(shown_unit(segment))
+    """What two figures must share to stand on one axis, beyond their format; "" if nothing."""
+    if str(segment.get("shown_as") or "").startswith("money"):
+        return segment["shown_as"]
+    return canonical(shown_unit(segment)) or shown_unit(segment)
+
+
+_RATE_AGAIN_RE = re.compile(r"[\s*_(\-\u2013]*(basis[\s-]points?|bps?|percentage[\s-]points?|points?|pts|pp|times|x|cents?|pence)\b", re.IGNORECASE)
+
+
+def repeats_rate(text, segment):
+    """True if ``text``, what follows a figure, names its rate again: "points" after "1.8 percentage points"."""
+    named = _RATE_AGAIN_RE.match(text)
+    if canonical(shown_unit(segment)) not in set(_RATES.values()) or not named:
+        return False
+    word = re.sub(r"[\s-]+", " ", named.group(1).lower())
+    said = {"pts": "point", "pp": "percentage-point", "cent": "cent", "point": "point"}.get(word) or canonical(word)
+    own = canonical(shown_unit(segment))
+    return said == own or (said == "point" and own in ("percentage-point", "basis-point"))
 
 
 _NAMED_AGAIN_RE = re.compile(rf"[\s(\[\-–]*({_WORD})")
@@ -267,3 +296,21 @@ def starts_with_unit(text, segment):
     if named and _one(re.split("-", named.group(1))[0]) == top:
         return True
     return bool(below and rate) and (_one(rate.group(1)) or rate.group(1).lower()) == below
+
+
+_QUOTED_UNIT_RE = re.compile(r"[\d.](?:\s?(?:thousand|million|billion|trillion|bn|mn|mm|[kKmMbB])\b)?\s?(bps?|basis points?|times|cents?|pence|kg|km|[MGk]Wh?|[GTM]B|tonnes?)(?![\w/\u00b2\u00b3])(?:(?<=cent)|(?<=cents)|(?<=pence)|(?!\s+(?:a|per|each|every)\b))", re.IGNORECASE)
+
+
+def quoted_unit(figure, figures=None):
+    """The unit a client's own words print beside a plain figure ("25 bps", "180 g"), or "". A sum,
+    difference or average of ``figures`` that all have one unit has it too."""
+    if figures and figure.get("basis") == "computed" and figure.get("unit") in ("count", "other") \
+            and figure.get("operation") in ("sum", "difference", "remainder", "average"):
+        units = [quoted_unit(figures[i], figures) if i in figures else "" for i in figure.get("inputs") or []]
+        if units and all(units) and len({canonical(u) for u in units}) == 1:
+            return max(units, key=len)
+    if figure.get("unit") not in ("count", "other") or figure.get("basis") != "client":
+        return ""
+    quote = str(figure.get("quote") or "")
+    found = _QUOTED_UNIT_RE.search(quote)
+    return found.group(1) if found else unit_in(quote, figure["value"])

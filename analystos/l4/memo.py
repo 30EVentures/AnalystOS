@@ -55,7 +55,7 @@ def _rich(paragraph, text, figures, size=None, bold=None, italic=None, color=Non
         if m.start() > pos:
             _run(paragraph, text[pos:m.start()], size, bold, italic, color)
         # The space before the reference cannot break, so a value and its source stay together.
-        _run(paragraph, deck.format_value(figures[m.group(1)]), size, bold, italic, color)
+        _run(paragraph, deck.format_value(figures[m.group(1)], figures), size, bold, italic, color)
         ref = _run(paragraph, f"\u00a0{m.group(1)}", size, False, False, MUTED)
         ref.font.superscript = True
         pos = m.end()
@@ -66,7 +66,7 @@ def _rich(paragraph, text, figures, size=None, bold=None, italic=None, color=Non
 
 def _plain(text, figures):
     """``text`` with tags as "value (F#)", for alternative text and the sources table."""
-    return _TAG_RE.sub(lambda m: f"{deck.format_value(figures[m.group(1)])} ({m.group(1)})", text or "")
+    return _TAG_RE.sub(lambda m: f"{deck.format_value(figures[m.group(1)], figures)} ({m.group(1)})", text or "")
 
 
 def source_text(fig, figures):
@@ -290,7 +290,7 @@ def _headline_figures(doc, content, figures):
         fig = figures[fid]
         p = cell.paragraphs[0]
         p.paragraph_format.space_after = Pt(1)
-        _run(p, deck.format_value(fig), 17 if len(ids) < 4 else 15, True, False, ACCENT)
+        _run(p, deck.standing_value(fig, figures), 17 if len(ids) < 4 else 15, True, False, ACCENT)
         p = cell.add_paragraph()
         p.paragraph_format.space_after = Pt(0)
         p.paragraph_format.line_spacing = 1.05
@@ -334,12 +334,12 @@ def _exhibit(doc, number, chart, figures):
         _run(note, "Source: figures " + ", ".join(f["id"] for f in charted) + ", listed in the appendix.", 8, None, None, MUTED)
         return
     png, height = house.bar_chart_png(chart["labels"], [f["value"] for f in charted],
-                                      [deck.format_value(f) for f in charted], assumed, TEXT_W)
+                                      [deck.standing_value(f, figures) for f in charted], assumed, TEXT_W)
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(2)
     p.paragraph_format.keep_with_next = True
     picture = p.add_run().add_picture(io.BytesIO(png), width=Inches(TEXT_W), height=Inches(height))
-    values = "; ".join(f"{label}: {deck.format_value(f)} ({f['id']})" for label, f in zip(chart["labels"], charted))
+    values = "; ".join(f"{label}: {deck.standing_value(f, figures)} ({f['id']})" for label, f in zip(chart["labels"], charted))
     picture._inline.docPr.set("descr", f"Bar chart. {_plain(chart['title'], figures)} {values}.")
     picture._inline.docPr.set("title", "Exhibit")
     note = doc.add_paragraph()
@@ -509,7 +509,7 @@ def render_memo(spec, engagement, catalog=None):
         doc.add_paragraph("Each number in this memorandum carries a reference to a row below: the client's own words, "
                           "a stated calculation, or a labelled assumption.")
         _table(doc, ["Ref", "Figure", "Value", "Basis", "Where it comes from"],
-               [[f["id"], f["label"], deck.value_cell(f), BASIS[f["basis"]], source_text(f, figures)]
+               [[f["id"], f["label"], deck.value_cell(f, figures), BASIS[f["basis"]], source_text(f, figures)]
                 for f in content["figures"]], figures, (0.45, 1.8, 1.05, 0.85, 2.35), 8, right=(2,), plain=True)
         foot = doc.add_paragraph()
         _run(foot, f"Engagement {spec['engagement_id']} · spec sha256 {deck.spec_digest(spec)}", 7, None, None, MUTED)

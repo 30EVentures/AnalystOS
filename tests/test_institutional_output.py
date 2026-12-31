@@ -316,7 +316,6 @@ class SecondReviewTest(unittest.TestCase):
     def test_a_number_with_a_text_format_still_prints(self):
         page, _ = self.both([usd(1200.0, format="text", label="Staff")], executive_summary=[{"text": "It was {{0}}."}])
         self.assertIn("It was 1,200", page)
-        self.assertEqual(analyze._number_format({"format": "text"}), "number")
 
     def test_a_label_or_heading_cannot_state_an_unverified_number(self):
         fact = usd(4e6, label="Revenue doubled to $9.9 billion", citation="revenue of $4.0 million")

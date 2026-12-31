@@ -248,6 +248,56 @@
    "moved": [
     "file changed: analystos/l4/seal_verify.py"
    ]
+  },
+  {
+   "date": "2026-12-30",
+   "reason": "Slice 159 (owner asked for this fix 2026-12-30; approval of the fence move is at merge): the seal verifier reads a number with an attached unit whole or not at all (\"200g\" was read as 20, \"9.5x\" as 9), never applies a declared scale to a rate, and reads mm as millimetres only where every line of the document that uses it names a length. docs/seal.md rule 10 and its served copy give the rule and the unit list.",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py",
+    "file changed: docs/seal.md",
+    "file changed: site/docs/seal.md"
+   ]
+  },
+  {
+   "date": "2026-12-31",
+   "reason": "Slice 160 (owner approved changing the seal checker, its documentation page and this record in chat, 2026-12-31): the seal verifier reads every size word (trillion, mn, bln, crore...), ranges, bracketed negatives and heading styles such as (NOK million), and refuses digits that could be misread. docs/seal.md rule 10 says so. Builds on Slice 159, whose own fence move is approved with it.",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py",
+    "file changed: docs/seal.md",
+    "file changed: site/docs/seal.md"
+   ]
+  },
+  {
+   "date": "2026-12-31",
+   "reason": "Slice 160, continued (owner approved the seal checker change in chat, 2026-12-31): more currency codes, and a number followed by a fraction is not read.",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py"
+   ]
+  },
+  {
+   "date": "2026-12-31",
+   "reason": "Slice 160, continued (owner approved the seal checker change in chat, 2026-12-31): sizes joined to a currency, more heading shapes, metres, two heading rows, and headings it cannot read leave their amounts out. From the independent review.",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py"
+   ]
+  },
+  {
+   "date": "2026-12-31",
+   "reason": "Slice 160, continued (owner approved the seal checker, its page and this record in chat, 2026-12-31): docs/seal.md describes the sizes, headings and refusals added after the independent review.",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py",
+    "file changed: docs/seal.md",
+    "file changed: site/docs/seal.md"
+   ]
+  },
+  {
+   "date": "2026-12-31",
+   "reason": "Slice 160, continued (owner approved the seal checker, its page and this record in chat, 2026-12-31): brackets round an aside are not a minus sign, thousands written with a full stop are not decimals, note columns are not figures. From the third, blind review.",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py",
+    "file changed: docs/seal.md",
+    "file changed: site/docs/seal.md"
+   ]
   }
  ],
  "files": {
@@ -278,7 +328,7 @@
   "analystos/api_v1/audit.py": "2fdccaca6360d550a727bd59bc92e7f24eada853abaaf30acc0a5a665fc9ac75",
   "analystos/l4/seal.py": "2f3a9b951a1d006f0aefbc5ad75f8b6322ac69a787e2016f97881184014b3250",
   "analystos/l4/seal_schema.py": "a817693c37951186f39298d948ce777eb00a6b2df6cfc2918d840e1894c393b1",
-  "analystos/l4/seal_verify.py": "f14e608c656ccd9aae284be280947590e37baf253fac39f9f159c7a16b970707",
+  "analystos/l4/seal_verify.py": "9eb3a5f1f4172ee795ef52f84ab213d1105bfe740fe4ed32dce926749bf2060a",
   "analystos/l4/acceptance.py": "44d047c9dcdf4b1166b66a81ec83997e1ea35e7501dd837dc0685facb22b8cd3",
   "tools/build_flashyos_handshake.py": "f7a3867c99dad7da050643824cfe089a9d3c3ef0c296700a09ad0e4b8cf9d8a1",
   "tools/build_conformance_corpus.py": "eebf6659b48b666a8bc5bf1e34ccb8a711ac5cc447f6e753ed5968e046f578f0",
@@ -292,12 +342,12 @@
   "tools/flashy_freeze.py": "295d68958126d096121a49153f5f5e27278165104c7a165404d9950f6d96b0b7",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "62b3fee3e63c4a11b8d04471752ed3850703461bb3c55b0e74e6297575ffdc7e",
-  "docs/seal.md": "b29b19f9c77608b8ac20d70f876dbbc0554186cce1196127a4c04916e0ca856f",
+  "docs/seal.md": "e8bb4427c946a62fce55ac8fc2ea849297c6f8a5b567dbf71d3b94a45a1f8fcb",
   "docs/flashyos-alignment-2026-09-25.md": "7c37b13892e9484e2088a7e102bb7772796e8a647c99f3ab4426e5a7e995b28c",
   "docs/flashyos-spec-notes-2026-09-25.md": "6aa7571b231840bc494f0c6f6568b1a7716dcabf52152e2f3ef89979160d2479",
   "site/docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "site/docs/mesh-identity.md": "62b3fee3e63c4a11b8d04471752ed3850703461bb3c55b0e74e6297575ffdc7e",
-  "site/docs/seal.md": "b29b19f9c77608b8ac20d70f876dbbc0554186cce1196127a4c04916e0ca856f"
+  "site/docs/seal.md": "e8bb4427c946a62fce55ac8fc2ea849297c6f8a5b567dbf71d3b94a45a1f8fcb"
  },
  "dirs": {
   "analystos/aao": {
@@ -412,6 +462,7 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "5d76d581065c6243dbb7ebd82f6230e1f19bfdcfa7ca36ccdf88e2bb7ddf3215",
     "aa662c09e309fb86698ca548a521336a66fbf282597e69012a284db267126412",
     "24a9a601fad61fe4ec7aa9cf11d5373dd2e37ae19c40bdef5c7193a9848201b0",
     "129c8fcc89e0bd1e17b82391d9773fe208e191e7f82d1b17cf7903cac3135650",
@@ -492,6 +543,7 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "3416d0e5f8b8ccfa5b188532bb25f121d3763056aab5c7358674e10a97b686b2",
     "3f15ade541ec5d4f92c96e135014200ac95a23bda17a29595378c7ff9aabdef2",
     "20af634a6742f3744a7410ef8cd048d72716f5feadb7505f52a467640071509b",
     "bdd630312020b376ff9a94e2087ecc132e02987697f44dc15ae958f98db2d258",

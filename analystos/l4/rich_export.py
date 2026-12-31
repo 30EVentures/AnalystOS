@@ -55,6 +55,9 @@ from analystos.l4.export import (
     display_value,
     format_number,
     format_shown,
+    round_half_up,
+    worked_decimals,
+    value_in,
 )
 from analystos.l4.headings import GAPS_HEADING, OUTLOOK_HEADING, QUESTIONS_HEADING, WATCH_HEADING
 from analystos.l4.units import shown_format, unit_key
@@ -214,7 +217,7 @@ def _substitute(text, segments, source_hash, currency_unit, footnote_number, foo
         # May" expects a short phrase, not the whole timeline dumped inline.
         # Found live 2026-09-11: the full string leaking into 6+ places,
         # verbatim, with "next:" showing through as a raw artifact.
-        rendered = plain(segment["what"] if segment.get("type") == "event" else display_value(segment, currency_unit))
+        rendered = plain(segment["what"] if segment.get("type") == "event" else value_in(match.string[match.end():], segment, currency_unit))
         horizon = segment.get("horizon", "reported")
         h_tag = f" ⟦{horizon}⟧" if horizon in _FORWARD_HORIZONS else ""
         # A non-GAAP figure carries its own visible tag the same way a
@@ -271,7 +274,7 @@ def _operand_fmt(value, currency_unit, decimals=1, spec=None):
 
 
 _COMPACT_NUM_RE = re.compile(r"-?[\d,]*\.?\d+")
-_COMPACT_SCALE = {"B": 1_000_000_000, "M": 1_000_000, "K": 1_000}
+_COMPACT_SCALE = {"T": 10 ** 12, "B": 1_000_000_000, "M": 1_000_000, "K": 1_000}
 
 
 def _parse_compact_usd(rendered):
@@ -329,11 +332,11 @@ def _arithmetic(segment, currency_unit):
     total = segment.get("total")
     specs = segment.get("operand_formats") or [None] * len(ops)
 
-    escalate = op in ("difference", "remainder", "sum") and fmt == "usd" and len(ops) >= 1
+    escalate = op in ("difference", "remainder", "sum") and (fmt == "usd" or fmt.startswith("money ")) and len(ops) >= 1
     # First each number exactly as the report prints it; more decimals only if that does not add up.
     for decimals in ((None, 2, 3) if escalate else (None,)):
         o = [_operand_fmt(v, currency_unit, decimals, spec) for v, spec in zip(ops, specs)]
-        result = _fmt(result_val, fmt, currency_unit, decimals)
+        result = _fmt(result_val, fmt, currency_unit, 1 if fmt in ("percent", "number") else decimals)
         if not escalate or _ties_out(op, o, result):
             expr = _build_expr(op, o, result, segment, currency_unit, decimals, total)
             if expr:
@@ -526,9 +529,14 @@ def _resolve_chart(chart, segments):
     rendering it would suggest a shape the data doesn't actually have.
     """
     labels, values = [], []
+    if len({(s.get("format"), unit_key(s)) for _, s in chart_points(chart, segments) if s.get("shown_as")}) > 1:
+        return None  # dollars and percentages, or euros and dollars, on one axis
     for label, segment in chart_points(chart, segments):
         labels.append(label)
-        values.append(segment["value"])
+        value = segment["value"]
+        if segment["type"] == "computed" and shown_format(segment) in ("percent", "number"):
+            value = float(round_half_up(value, worked_decimals(value)).replace(",", ""))  # as the prose prints it
+        values.append(value)
     if len(values) < 2:
         return None
     return labels, values
@@ -552,6 +560,9 @@ def chart_points(chart, segments):
 def chart_format(chart, segments):
     """The format for a chart's printed values, with the points' unit when they share one."""
     points = [segment for _label, segment in chart_points(chart, segments)]
+    specs = {segment.get("shown_as") for segment in points}
+    if len(specs) == 1 and None not in specs:
+        return specs.pop()  # what the document prints, whatever the model called the axis
     if points and unit_key(points[0]) and len({unit_key(p) for p in points}) == 1:
         return max(map(shown_format, points), key=len)  # "years" fits one year and two
     return chart.get("format", "number")

@@ -3944,3 +3944,61 @@ too large. Each number is now classed from its own surroundings as a unit, an am
   sizes went from 732 of 1,550 figures to none; 536 are left out. Their cases are now tests.
   On a last unseen set of 904: 440 wrong before, 4 after (since fixed), and about half left out.
 - **Known gap, unchanged.** A scale written "NOK million" or "EUR million" is not recognised.
+
+## 2026-12-30 — Slice 159: a number with its unit attached is read whole
+
+The number reader gave digits back until the letters after them fitted its pattern, so "200g" was
+verified as 20 and refused as 200. Slice 158 recorded this and left it for the owner, who asked for the fix.
+
+- **It was not only product labels.** "9.5x EBITDA" was read as 9 and "at least 1.25x" as 1.2, both in this
+  repo's own fixtures.
+- **Unknown letters mean no number.** "50mn", "5tn" and "2024E" are refused. "50mn" is fifty million to a
+  person, and reading it as 50 would mark a figure a million times too small as verified.
+- **"mm" is a length only on the document's own evidence.** Every line that prints a number in "mm" must be only a
+  length's name and numbers. One other use ("Revenue | 20mm", a "($mm)" heading) and all of them stay millions.
+- **"m" stays million, always.** The first version read "Width: 5 m" as metres from the words in the quote. An
+  independent review showed it verified "Market depth: 5m shares" as 5 metres, and that a quote could drop the "$"
+  to get there. "Length: 5 m" is therefore still refused at 5: a lost length is a smaller fault than lost money.
+- **Under a declared scale only a rate ("x", "bps") may touch a number.** A second review showed "1,842d", a footnote
+  letter in a table in millions, verified as 1,842: a million times too small. So "200g" is not read there.
+  A rate never takes the scale, even after "A", "US" or "USD": "A 10x multiple" is 10, not 10 million.
+- **Money with a unit touching it is not read, and "min" is not on the list.** "$45m in 2023" often loses its space
+  and becomes "$45min".
+- **One reader.** The analyzer kept its own copy of the pattern, used only by tests; it now imports the verifier's.
+- **Earlier seals that now fail:** one that sealed a cut-short number (20 for "200g"), or a millimetre line as millions.
+- **Known gaps, not changed here.** A quote may stop before the size word: from "Revenue: 50mn" or "$50 million", the
+  quote "Revenue: 50" verifies as 50. "50 mn" and "5 trillion" with a space read as 50 and 5. "50L" is fifty litres,
+  not lakh, unless the document prints a currency before it. That check misses
+  "Rs.50L", "₹40-50L" and a currency in the row's label. A footnote "x" ("1,842x", "$1,842x") is read as a multiple.
+  "450EUR Millionen" is read as 450. "500 m²" is read as million. A difference between two different units is
+  accepted.
+
+## 2026-12-31 — Slice 160: every number and unit is read, and shown, as the document prints it
+
+The owner asked whether numbers and units were read correctly every time, and approved changing the sealed
+checker and its page to fix it, provided every number and unit in a report's output is right.
+
+- **They were not.** Of about 3,100 written forms, 826 were read at a wrong size on `main`: no trillions, no "mn" or
+  "bln", and headings such as "($ millions)", "£m" or "EUR million" were ignored, so amounts stayed a thousand to a billion times too small.
+- **The shown unit was worse, because nothing checked it.** The model chose `usd`, `percent` or `number`, and "£5bn" was
+  printed as "$5.0B" and "25 bps" as "25.0%", both marked verified. `analystos/l4/measure.py` now takes the unit from the
+  document. The model's choice stands only where the row, column or heading supports it.
+- **No currency is better than a wrong one.** Money in a document that names no currency, or several with nothing
+  to say which, is shown without a sign ("4.2M"). A bare spreadsheet therefore loses its "$".
+- **Refuse rather than guess.** European and Swiss number styles, "5T" with no currency, and the low end of
+  "from $900 to $1.2 million" are left out.
+- **Units must match to be combined.** "$50 million minus €20 million" is dropped. Two percentages differ by percentage points.
+- **The seal keeps `format` within its closed list** and carries the printed unit in `shown_as`, an extra field, so the
+  record's shape is unchanged. The seal rules do not check `shown_as`.
+- **Earlier seals that now fail:** those that sealed a figure at a size this slice corrects.
+- **Two independent reviews found what the first version missed.** On 459 documents of the second reviewer's own, 581 of 1,818 figures could be
+  shown wrong, 27 of them in ordinary documents even when the model behaved: a neighbouring figure within 1%, headings moved one column by an
+  empty corner cell, "Euro notes" in a dollar table shown in euros, a minus sign left out of the quote, and headings such as "MSEK" or
+  "Unit: million yen" that were passed over. All are fixed and are tests. The rule that came of it: a heading that names a size the reader does
+  not know leaves the document's bare amounts out.
+- **A third, blind review measured it.** 1,186 figures in 73 documents written before its author saw the code: with a model that behaved, 3 (0.25%)
+  were shown wrong and 320 left out; with one trying wrong sizes, signs and units, 50 (4.2%). Those are now 0 and a handful, but the
+  same documents have since been used for fixing, so 0.25% is the fairer figure for what new documents may bring. A full stop between
+  thousands ("6.118" in TEUR), brackets round an aside, and digits printed in two units in one document were among the causes.
+- **Known gaps.** Two tables in different scales in one document still have their bare amounts left out. "$" is shown
+  as printed, whichever dollar is meant. "5 m" is still million, never metres.

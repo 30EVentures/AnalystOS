@@ -128,7 +128,7 @@ class EachNumberIsReadFromItsSurroundingsTest(unittest.TestCase):
         rows = "Item | 2026\nTotal revenue | 212,419\nARR (in millions) | 912"
         classes = number_classes("(in thousands)\n" + rows)
         self.assertEqual([v for v, sure in supported_values("212,419", M, classes) if sure], [212_419_000.0])
-        self.assertEqual([v for v, sure in supported_values("912", M, classes) if sure], [])
+        self.assertEqual([v for v, sure in supported_values("912", M, classes) if sure], [912e6])  # the row's own scale (Slice 160)
         both = number_classes("(in thousands)\n" + rows + "\n\nAll figures below are in millions.\nCosts | 5")
         self.assertEqual([v for v, sure in supported_values("212,419", M, both) if sure], [])
         shares = number_classes("(in millions, shares in thousands)\n" + rows.split("\nARR")[0])

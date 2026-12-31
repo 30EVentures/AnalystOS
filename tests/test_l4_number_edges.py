@@ -43,7 +43,7 @@ class UnitRolloverTest(unittest.TestCase):
         self.assertEqual(format_number(999.95, "usd", "millions"), "$1.0B")
 
     def test_the_largest_unit_does_not_roll_over_further(self):
-        self.assertEqual(_compact_usd(1_000_000_000_000), "$1,000.0B")
+        self.assertEqual(_compact_usd(10 ** 15), "$1,000.0T")
         self.assertEqual(format_number(-999_999, "usd"), "($1.0M)")
 
 

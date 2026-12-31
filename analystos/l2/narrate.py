@@ -76,6 +76,7 @@ from analystos.l2.gaps import covered, gap_sentences, repeats, same_gap
 from analystos.l2.prompt_safety import neutralize, sanitize_title, wrap_fact
 from analystos.l2.proofread import _report_text
 from analystos.l4.export import display_value
+from analystos.l4.measure import adds_unit
 from analystos.l4.two_items import two_items
 from analystos.l4.units import starts_with_unit, unit_key
 from analystos.l4.report_data import label_of, unsourced_number
@@ -703,7 +704,7 @@ def _consecutive_count_problem(text, segments):
 
 
 _REDUNDANT_UNIT_RE = re.compile(
-    r"\{\{(\d+)\}\}\s*(million|billion|thousand|percent)\b", re.IGNORECASE
+    r"\{\{(\d+)\}\}\s*(million|billion|trillion|thousand|percent|dollars?|euros?|bn|mn)\b", re.IGNORECASE
 )
 
 
@@ -1045,6 +1046,14 @@ def _number_word_problem(text):
     return None
 
 
+def _added_unit_problem(text):
+    """A currency, size or percent mark written against a placeholder, which would print it twice."""
+    for match in _PLACEHOLDER_RE.finditer(text):
+        if adds_unit(text[:match.start()], text[match.end():]):
+            return f"fact {match.group(1)} has a currency, size or percent mark beside it - its rendered value already includes its own unit"
+    return None
+
+
 def _validate_paragraph(text, segments):
     """``None`` if the paragraph is trustworthy - every {{N}} is a real
     manifest index (never a fake, non-numeric placeholder) pointing to
@@ -1076,7 +1085,7 @@ def _validate_paragraph(text, segments):
     problem = _direction_problem(text, segments)
     if problem:
         return problem
-    problem = _number_word_problem(text)
+    problem = _number_word_problem(text) or _added_unit_problem(text)
     if problem:
         return problem
     problem = _endpoint_problem(text, segments) or _comparison_problem(text, segments)

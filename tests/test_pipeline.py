@@ -291,7 +291,7 @@ class PipelineTest(unittest.TestCase):
         # never apply here, no matter what the caller passes in.
         job = self.tmp / "narrated-currency-job"
         job.mkdir()
-        (job / "data.csv").write_text("period,revenue\nFY2024,18400000\n", encoding="utf-8")
+        (job / "data.csv").write_text("period,revenue (USD)\nFY2024,18400000\n", encoding="utf-8")
 
         tool_use = SimpleNamespace(type="tool_use", input={"segments": [{
             "type": "quote", "display": "inline", "label": "Revenue",
@@ -319,7 +319,7 @@ class PipelineTest(unittest.TestCase):
         # flat per-segment fallback.
         job = self.tmp / "narrative-success-job"
         job.mkdir()
-        (job / "data.csv").write_text("period,revenue\nFY2024,18400000\n", encoding="utf-8")
+        (job / "data.csv").write_text("period,revenue (USD)\nFY2024,18400000\n", encoding="utf-8")
 
         report_response = SimpleNamespace(content=[SimpleNamespace(type="tool_use", input={
             "segments": [{
@@ -371,7 +371,7 @@ class PipelineTest(unittest.TestCase):
         # renderer's output and not a duplicate pipeline run.
         job = self.tmp / "want-pdf-job"
         job.mkdir()
-        (job / "data.csv").write_text("period,revenue\nFY2024,18400000\n", encoding="utf-8")
+        (job / "data.csv").write_text("period,revenue (USD)\nFY2024,18400000\n", encoding="utf-8")
 
         report_response = SimpleNamespace(content=[SimpleNamespace(type="tool_use", input={
             "segments": [{
@@ -422,7 +422,7 @@ class PipelineTest(unittest.TestCase):
         # no attempt to fix the actual flagged sentence.
         job = self.tmp / "gate2-repair-job"
         job.mkdir()
-        (job / "data.csv").write_text("period,revenue\nFY2024,18400000\n", encoding="utf-8")
+        (job / "data.csv").write_text("period,revenue (USD)\nFY2024,18400000\n", encoding="utf-8")
 
         report_response = SimpleNamespace(content=[SimpleNamespace(type="tool_use", input={
             "segments": [{
@@ -589,7 +589,7 @@ class PipelineTest(unittest.TestCase):
         # above, but only one verifiable fact exists at all.
         job = self.tmp / "true-bare-text-job"
         job.mkdir()
-        (job / "data.csv").write_text("metric,value\nsolo_fact,777000000\n", encoding="utf-8")
+        (job / "data.csv").write_text("metric,value (USD)\nsolo_fact,777000000\n", encoding="utf-8")
 
         report_response = SimpleNamespace(content=[SimpleNamespace(type="tool_use", input={
             "segments": [{

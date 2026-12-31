@@ -71,6 +71,7 @@ from analystos.models import model_name
 from analystos.l4.deterministic_report import build_deterministic_report
 from analystos.l2.analyze import analyze_document
 from analystos.l2.answer import answer_growth, answer_lookup, answer_ratio
+from analystos.l2.owners import Facts
 from analystos.l2.narrate import repair_language_issues, write_narrative
 from analystos.l2.proofread import clean_gaps, proofread_report
 from analystos.l4.export import (
@@ -196,6 +197,7 @@ def build_report(
         analysis_stats = {}
         segments = analyze_document(document_text, title, client=llm_client, stats=analysis_stats)  # L2 (verified)
         segments = tag_image_sourced_segments(segments, document_text)       # L1 (image provenance)
+        segments = Facts(segments, document_text)  # whose number each is, for the report's sentences (Slice 161)
         # currency_unit ("thousands"/"millions") means "the source data is
         # pre-scaled by this factor" - true of a CSV/Excel table whose
         # header says "figures in thousands," never of a quoted number

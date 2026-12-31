@@ -4002,3 +4002,28 @@ checker and its page to fix it, provided every number and unit in a report's out
   thousands ("6.118" in TEUR), brackets round an aside, and digits printed in two units in one document were among the causes.
 - **Known gaps.** Two tables in different scales in one document still have their bare amounts left out. "$" is shown
   as printed, whichever dollar is meant. "5 m" is still million, never metres.
+
+## Slice 161 - a number is credited to the product the document gives it for (2026-12-31)
+
+The checker proved that a quote was real and its number right, not whose number it was: with two labels in one
+document, "Label B's battery life is 8 hours" verified from Label A's line. The owner asked for the fix.
+
+- **The document is the only evidence.** `analystos/l2/owners.py` reads headings, table rows and columns, "Field: value"
+  lines and the names in the number's own sentence. The model's label is what is judged.
+- **Products are strict, fields are lenient.** A product must be the right one. A field has synonyms ("profit" for "net
+  income"), so a claim is refused only when it names another field of the document and nothing of its own.
+- **No evidence, no opinion.** Refusing whatever cannot be placed would lose true claims from ordinary prose.
+- **The report writer is held to it too.** Its sentences only cite facts, so a right fact beside the wrong name was
+  another way in. A headline or chart label that names the wrong product is replaced by the fact's own.
+- **Not in the seal.** The seal verifier still checks quotes and arithmetic only.
+- **Only a plain mistake is refused.** The first version credited a number to the nearest name and an independent review
+  showed it refusing true sentences ("Product A outsold Product B, with 500"). Losing a true fact is worse than keeping
+  today's gap, so a sentence that names both products is meant to be refused only when it plainly gives the number to the
+  wrong one. A second review of 413 true claims found 34 refused; after its fixes, none of those are.
+  A total row belongs to nobody, and neither does closing text after the last product's block.
+- **Known gaps, judged as before by the quote and the number alone.** A sentence that names both products and does not
+  say plainly whose number it is ("Product B beat Product A with 500"); products named only in running text ("Maple sold
+  500 units. Cedar sold 300."), unless the names are lettered or read "The Maple weighs"; a product described in prose under its heading, or
+  by "It" in the next sentence; "Heron: 8 hours. Kestrel: 10 hours." on one line; a name in lower case or the plural; one
+  name inside another ("Pro", "Pro Max"); tables not separated by "|"; a period (2022 for 2023); two fields that share a word (LDL and HDL cholesterol); and a claim with no
+  number ("B lasts longer"). The memo, workbook and deck do not use this path.

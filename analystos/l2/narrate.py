@@ -73,6 +73,7 @@ from analystos.l2.analyze import (
     coverage_summary,
 )
 from analystos.l2.gaps import covered, gap_sentences, repeats, same_gap
+from analystos.l2.owners import LESS as _LESS, MORE as _MORE
 from analystos.l2.prompt_safety import neutralize, sanitize_title, wrap_fact
 from analystos.l2.proofread import _report_text
 from analystos.l4.export import display_value
@@ -744,8 +745,6 @@ def _redundant_unit_problem(text, segments=()):
     return None
 
 
-_LESS = "less|lower|lighter|fewer|smaller|shorter|cheaper"
-_MORE = "more|higher|heavier|greater|larger|bigger|longer|dearer"
 # From "than" to the figure it is compared with, in the same breath: not "than expected but ... {{b}}".
 _TO_FIGURE = r"(?:(?!\b(?:but|while|whereas|though|although|and|with|expected|planned|forecast|usual|normal|average)\b)[^{},;:.])*"
 _COMPARISON_RE = re.compile(
@@ -1091,7 +1090,17 @@ def _validate_paragraph(text, segments):
     problem = _endpoint_problem(text, segments) or _comparison_problem(text, segments)
     if problem:
         return problem
+    owners = getattr(segments, "owners", None)
+    problem = owners.text_problem(text, segments) if owners else None
+    if problem:
+        return problem
     return _consecutive_count_problem(text, segments)
+
+
+def _right_name(label, segment, segments):
+    """A headline figure's or chart bar's label, or the fact's own if it names another product (Slice 161)."""
+    label, owners = str(label or ""), getattr(segments, "owners", None)
+    return label_of(segment) if owners and owners.label_problem(label, segment) else label
 
 
 def _validate_chart(chart, segments):
@@ -1119,7 +1128,7 @@ def _validate_chart(chart, segments):
         segment = segments[index]
         if segment["type"] == "prose" or segment.get("value") is None:
             continue
-        series.append({"label": str(point.get("label") or ""), "fact_index": index})
+        series.append({"label": _right_name(point.get("label"), segment, segments), "fact_index": index})
     if len(series) < 2:
         return None
     if len({unit_key(segments[p["fact_index"]]) for p in series} - {""}) > 1:
@@ -1261,7 +1270,7 @@ def _resolve_kpis(raw_kpis, segments):
             di = -1
         if not (0 <= di < len(segments)) or segments[di].get("type") != "computed":
             di = -1
-        label = str(k.get("label") or "")
+        label = _right_name(k.get("label"), segments[vi], segments)
         if unsourced_number(label, segments):
             label = label_of(segments[vi])
         out.append({"label": label, "value_fact": vi, "delta_fact": di})

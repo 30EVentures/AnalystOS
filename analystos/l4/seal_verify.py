@@ -177,6 +177,25 @@ _BETWEEN_RE = re.compile(rf"\bbetween\s+(?:[A-Z]{{0,3}}[{_SIGNS}]|[A-Z]{{3}}\b)?
 _GROUPED_RE = re.compile(r"\d+(?:\.\d*)?|\.\d+|\d{1,3}(?:,\d{2,3})*,\d{3}(?:\.\d*)?")
 
 
+_MISREAD = [re.compile(p, re.IGNORECASE) for p in (
+    r"\s?[\u00bc-\u00be\u2150-\u215e]|/\d|\s\d/\d",
+    r"\d/$",
+    r"\s?[x\u00d7*]\s?10(?:\s?\^|[\u2070-\u209f\u00b2\u00b3\u00b9]|\*\*)|\s?\^|\*\*\d",
+    r"\^-?$",
+    r"[\u2070-\u209f\u00b2\u00b3\u00b9]",
+    r"\d[.,'\u2019]$",
+    r"['\u2019]\d{3}(?!\d)|[.,]\d",
+    r"(?<![\d.,])\d{1,3}[\u00a0\u202f\u2009]$",
+    r"\d{3}(?!\d)",
+    r"\d{1,3}",
+    r"[\u00a0\u202f\u2009]\d{3}(?!\d)",
+    r"(?<![\d.,])\d{1,3} $",
+    r"\d{3}(?!\d)",
+    r"\d{1,3}",
+    rf"(?: \d{{3}})+(?:[.,]\d+)?\s*(?:{_SPELLED}|bn|mn|mln|mio|bln)(?!{_LETTER})",
+)]
+
+
 def _misreadable(text, match):
     """True where the digits may be part of a number written another way: "12,5", "1.234,56",
     "1'234", "NOK 1 234 million". Such a number is not read."""
@@ -185,25 +204,24 @@ def _misreadable(text, match):
     if not _GROUPED_RE.fullmatch(digits.rstrip(",")):
         return True
     before, after = text[max(0, start - 5):start], text[end:end + 5]
-    if re.match(r"\s?[\u00bc-\u00be\u2150-\u215e]|/\d|\s\d/\d", after) or re.search(r"\d/$", before):
+    if _MISREAD[0].match(after) or _MISREAD[1].search(before):
         return True  # "5\u215b%", "5 1/8%"
-    if re.match(r"\s?[x\u00d7*]\s?10(?:\s?\^|[\u2070-\u209f\u00b2\u00b3\u00b9]|\*\*)|\s?\^|\*\*\d", text[end:end + 9]) or re.search(r"\^-?$", before):
+    if _MISREAD[2].match(text[end:end + 9]) or _MISREAD[3].search(before):
         return True  # "5 x 10^8"
-    if digits == "10" and re.match(r"[\u2070-\u209f\u00b2\u00b3\u00b9]", after):
+    if digits == "10" and _MISREAD[4].match(after):
         return True
     if digits[0] == "." and before[-1:].isdigit():
         return True  # the end of "1.2.3"
-    if re.search(r"\d[.,'\u2019]$", before) or re.match(r"['\u2019]\d{3}(?!\d)|[.,]\d", after):
+    if _MISREAD[5].search(before) or _MISREAD[6].match(after):
         return True
-    if re.search(r"(?<![\d.,])\d{1,3}[\u00a0\u202f\u2009]$", before) and re.match(r"\d{3}(?!\d)", digits):
+    if _MISREAD[7].search(before) and _MISREAD[8].match(digits):
         return True
-    if re.fullmatch(r"\d{1,3}", digits) and re.match(r"[\u00a0\u202f\u2009]\d{3}(?!\d)", after):
+    if _MISREAD[9].fullmatch(digits) and _MISREAD[10].match(after):
         return True
-    grouped = re.search(r"(?<![\d.,])\d{1,3} $", before) and re.match(r"\d{3}(?!\d)", digits)
+    grouped = _MISREAD[11].search(before) and _MISREAD[12].match(digits)
     if grouped and match.group(3) and len(match.group(3)) > 1:
         return True
-    return bool(re.fullmatch(r"\d{1,3}", digits) and re.match(
-        rf"(?: \d{{3}})+(?:[.,]\d+)?\s*(?:{_SPELLED}|bn|mn|mln|mio|bln)(?!{_LETTER})", text[end:end + 40], re.IGNORECASE))
+    return bool(_MISREAD[13].fullmatch(digits) and _MISREAD[14].match(text[end:end + 40]))
 
 
 def _numbers(text):
@@ -864,10 +882,10 @@ def _classes_in_text(text):
             section, percent = None, False
         elif len(line) < 80 and not re.search(r"\d", line) and (line.rstrip().endswith(":") or _section_class(line)):
             section = _section_class(line)
-        if len(line) < 120 and re.search(r"%|\bper\s?cent\b", line) and not re.search(r"\d", _FISCAL_RE.sub(" ", line)):
+        if len(line) < 120 and re.search(rf"[{_SIGNS}#]\s+%|%.*%", line) and not re.search(r"\d", _FISCAL_RE.sub(" ", line)):
             percent = True  # "$ % $ %" over a table printed without rules: which column is which is lost
         read = _classes_in_prose(line, section)
-        if percent and len(read) > 1 and not re.search(r"[A-Za-z]{2}", line[re.search(r"\d|$", line).start():]):
+        if percent and len(read) > 1 and "%" not in line and not re.search(r"[A-Za-z]{2}", line[re.search(r"\d|$", line).start():]):
             read = [(text, match, kind if kind is None else UNCLEAR) for text, match, kind in read]
         out += read
     return out
@@ -913,7 +931,7 @@ def number_classes(source_text):
     followed by ``%`` is kept apart, under ``"12.4%"``, and one touching a rate under ``"25~"``."""
     found, base = _unread(source_text), _amount_class(source_text)
     # "$4,118,250" in an "in millions" document is written out in full, not four trillion.
-    written_out = detect_scale(source_text) >= 1_000_000 and not _LARGE_UNIT_MONEY_RE.search(source_text)
+    written_out = (base if isinstance(base, int) else detect_scale(source_text)) >= 1_000_000 and not _LARGE_UNIT_MONEY_RE.search(source_text)
     for text, match, kind in _classes_in_text(source_text):
         if (match.group(3) or "") == "m" and _maybe_metres(text, match):
             found.setdefault(_key(text, match), set()).add(METRES)
@@ -971,6 +989,8 @@ def _unread_heading(text):
     for index, line in enumerate(lines):
         if " | " in line and (index == 0 or " | " not in lines[index - 1]) and index + 1 < len(lines) and " | " in lines[index + 1]:
             parts = line.split(" | ")
+            if any(re.search(r"\d", _FISCAL_RE.sub(" ", cell)) for cell in parts[1:]):
+                continue  # a table with no headings: "Wafer starts (thousands per month) | 118 | 114"
         elif len(line) < 80 and re.match(r"\s*(?:\(.*\)\s*$|(?:all |figures|amounts|values|units?\b|in ))", line, re.IGNORECASE):
             parts = [line]
         else:

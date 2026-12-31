@@ -363,6 +363,66 @@ class BlindReviewCasesTest(unittest.TestCase):
                    ("2,870", 2870, "Europe sold {value} tractors.", True))
 
 
+class ShapeNotWordsTest(unittest.TestCase):
+    """The second blind review: which names are products must come from the shape of the page, not a list of words."""
+
+    judge = BlindReviewCasesTest.judge
+
+    def test_a_block_may_be_titled_with_any_word(self):
+        for word in "Policy Loan Vessel Role Clinic Lender Grant Subscription Contract Room Apartment Invoice Zorble".split():
+            with self.subTest(word=word):
+                self.judge(f"{word}: Homeguard Essential\nAnnual premium: \u00a3184\nExcess: \u00a3250\n\n{word}: Landlord Select\nAnnual premium: \u00a3267\nExcess: \u00a3500",
+                           ("\u00a3184", 184, "Landlord Select costs {value} a year.", False), ("\u00a3184", 184, f"Essential is the cheapest {word.lower()} at {{value}} a year.", True), ("\u00a3184", 184, f"The {word.lower()} costs {{value}}.", True),
+                           ("\u00a3184", 184, "Homeguard Essential costs {value} a year.", True))
+                self.judge(f"{word}: Term Facility A\nPrincipal: $5,000,000\nMargin: 3%", ("$5,000,000", 5000000, f"The {word.lower()} is for {{value}}.", True), ("$5,000,000", 5000000, f"The {word.lower()} came to {{value}}.", True))
+
+    def test_a_table_may_be_headed_with_any_word(self):
+        for corner in ["KPI", "", "Endpoint", "Response", "Item", "Indicator", "Outcome", "Zorble"]:
+            with self.subTest(corner=corner):
+                self.judge(f"{corner} | Grand Meridian | Meridian Airport | Meridian Beach Resort\nOccupancy (%) | 78.4 | 85.2 | 69.9\nAverage daily rate ($) | 212 | 148 | 305",
+                           ("85.2", 85.2, "Meridian Beach Resort ran at {value} occupancy.", False), ("85.2", 85.2, "Meridian Airport ran at {value} occupancy.", True))
+        for corner in ["Lane", "Vessel", "Clinic", "Lender", "Policy", "", "Zorble"]:
+            with self.subTest(corner=corner):
+                self.judge(f"{corner} | Transit time | Cost per load\nDallas North | 14 | 2,150\nReno West | 9 | 1,480", ("14", 14, "Reno West takes {value} days.", False), ("14", 14, "Dallas North takes {value} days.", True))
+
+    def test_rows_under_a_line_of_their_own(self):
+        doc = "Segment | 2026 | 2025\nNet sales:\nIndustrial Coatings | 412,650 | 388,100\nMarine Coatings | 198,300 | 205,900\nOperating income:\nIndustrial Coatings | 61,900 | 55,200\nMarine Coatings | 22,400 | 27,800"
+        for d in (doc, doc.replace("Segment | 2026", " | 2026"), doc.replace("sales:", "sales: | | ").replace("income:", "income: | | ")):
+            self.judge(d, ("412,650", 412650, "Marine Coatings generated net sales of {value}.", False), ("412,650", 412650, "Industrial Coatings generated net sales of {value}.", True), ("22,400", 22400, "Marine Coatings earned {value}.", True))
+
+    def test_columns_whose_headers_carry_a_period(self):
+        doc = "Segment | Q3 2026 revenue | Q3 2025 revenue | Growth rate | Operating margin\nCloud Services | 812 | 588 | 38.2% | 24.1%\nDevices | 400 | 410 | -2.4% | 9.0%"
+        self.judge(doc, ("38.2%", 38.2, "Cloud Services had an operating margin of {value}.", False), ("24.1%", 24.1, "Cloud Services had an operating margin of {value}.", True), ("812", 812, "Cloud Services had revenue of {value}.", True), ("812", 812, "Devices had revenue of {value}.", False))
+
+    def test_a_header_may_start_with_a_digit(self):
+        doc = "Fund | Net assets | 1-year return | Expense ratio\nCore Bond Fund | $5.6 billion | 4.3% | 0.35%\nGlobal Equity Fund | $8.4 billion | 14.2% | 0.65%"
+        self.judge(doc, ("14.2%", 14.2, "The Core Bond Fund returned {value}.", False), ("14.2%", 14.2, "Global Equity returned {value}.", True), ("0.35%", 0.35, "The Global Equity Fund has an expense ratio of {value}.", False))
+
+    def test_a_total_may_be_named_last(self):
+        doc = "Plant | Generation (GWh)\nCedar Ridge | 562\nTolland | 2,870\nFleet total | 3,950"
+        facts = Facts([dict(type="quote", label="", sentence="{value}", citation=c, value=v) for c, v in (("562", 562), ("2,870", 2870), ("3,950", 3950))], doc)
+        self.assertIsNone(facts.owners.text_problem("Tolland generated {{1}} of the fleet total of {{2}}.", facts))
+        self.assertIsNotNone(facts.owners.text_problem("Tolland generated {{0}}.", facts))
+        self.assertIsNotNone(facts.owners.text_problem("Cedar Ridge generated {{2}}.", facts))
+
+    def test_plans_named_by_one_word(self):
+        doc = "Starter plan\nPrice: $19 per month\nEnterprise plan\nPrice: $99 per month"
+        self.judge(doc, ("$19", 19, "Enterprise costs {value} a month.", False), ("$99", 99, "Enterprise costs {value} a month.", True))
+        doc = "Plan | Price\nStarter | $29\nGrowth | $99\nScale | $349"
+        facts = Facts([dict(type="quote", label="", sentence="{value}", citation=c, value=v) for c, v in (("$29", 29), ("$99", 99), ("$349", 349))], doc)
+        self.assertIsNone(facts.owners.text_problem("Starter, Growth and Scale cost {{0}}, {{1}} and {{2}} respectively.", facts))
+
+    def test_short_names_and_prices_before_names(self):
+        doc = "Pine Street Clinic\nAverage wait: 41 minutes\nLakeshore Clinic\nAverage wait: 23 minutes"
+        self.assertFalse(accepted(doc, quote("41 minutes", 41, "It is {value}.", "Lakeshore average wait")))
+        self.assertTrue(accepted(doc, quote("23 minutes", 23, "It is {value}.", "Lakeshore average wait")))
+        doc = "Sonora Studio\nPrice: $199\nSonora Lite\nPrice: $79"
+        self.judge(doc, ("$79", 79, "The Studio costs far more than the {value} Lite.", True), ("$199", 199, "The Studio costs far more than the {value} Lite.", False))
+        facts = Facts([dict(type="quote", label="", sentence="{value}", citation=c, value=v) for c, v in (("$199", 199), ("$79", 79))], doc)
+        self.assertIsNone(facts.owners.text_problem("The {{0}} Studio outlasts the {{1}} Lite.", facts))
+        self.assertIsNotNone(facts.owners.text_problem("The {{1}} Studio outlasts the {{0}} Lite.", facts))
+
+
 class ReadingTest(unittest.TestCase):
     def test_folding_matches_the_checkers_and_keeps_positions(self):
         rng = random.Random(161)

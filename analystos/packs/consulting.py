@@ -28,7 +28,7 @@ from analystos.l2.prompt_safety import neutralize
 from analystos.l3.engagement import validate_engagement
 from analystos.l4.seal_verify import CURRENCY_CODES, UNIT, detect_scale, document_classes
 from analystos.l4.units import canonical as unit_name, quoted_unit as unit_printed
-from analystos.packs import work as work_products
+from analystos.packs import short_units, work as work_products
 from analystos.packs.numbers import SMALL_WORDS, find_numbers
 from analystos.models import model_name
 
@@ -144,7 +144,8 @@ Method:
 Figures - this is checked by code, and content that breaks it is rejected:
 - Every number you use is a figure with an id F1, F2, ... and a basis:
   client: copy the exact words from the client's text that state it (quote),
-    and give the value at its real size (12 million is 12000000).
+    and give the value at its real size (12 million is 12000000; 6.8 m of
+    length is 6.8).
   computed: name an operation ({", ".join(OPERATIONS)}) and its input figure
     ids, all defined earlier in the list; code recomputes it. percent_of takes
     [total, percent] and gives total * percent / 100; product multiplies.
@@ -533,11 +534,29 @@ def _scaled_elsewhere(token, client_text):
     return document_classes(client_text).get(digits, {UNIT}) != {UNIT}
 
 
+_ADDS = ("sum", "average", "difference", "remainder", "growth_percent", "percent_of_total")
+
+
+def _mixes_a_length(op, inputs, by_id):
+    """True if a length is added to, or compared with, a client's figure that prints a size and no unit: 6.8 m plus 12m of revenue.
+    "We need 200 metres of pipe and have 150" says the unit once, so a plain number is let through."""
+    def unit(fid):
+        figure = by_id[fid]
+        if figure["basis"] == "client" and figure["unit"] in ("count", "other"):
+            read = [t for t in find_numbers(str(figure.get("quote") or "")) if re.search(r"[a-z]", t.text, re.IGNORECASE)]
+            return unit_name(unit_printed(figure)) or ("none" if read else "")
+        if figure["basis"] == "computed" and figure.get("operation") in ("sum", "average", "difference", "remainder"):
+            return unit(figure["inputs"][0])
+        return ""
+    found = {unit(x) for x in inputs}
+    return op in _ADDS and "none" in found and bool(found & {"metre", "millimetre"})
+
+
 def _units_clash(op, printed):
     """True if the units printed in the inputs' own quotes cannot go through ``op``: 180 g plus 6.5
     seconds, or anything multiplied by basis points as if they were a plain number."""
     known = {unit_name(u) for u in printed if u}
-    if op in ("sum", "average", "difference", "remainder", "growth_percent", "percent_of_total"):
+    if op in _ADDS:
         return len(known) > 1
     return op in ("product", "percent_of") and "basis-point" in known
 
@@ -615,8 +634,15 @@ def _figure_problems(figures, client_text):
                 problems.append(f"{where}: its quote cuts off the number the client wrote there "
                                 f"(quote the number with its unit and scale)")
                 ok = False
+            elif (read := short_units.read(quote, tokens[0], client_text))[0] is None:
+                problems.append(f"{where}: the client's words do not say whether {tokens[0].text.strip()!r} is a length or an "
+                                f"amount; leave this figure out")
+                ok = False
             elif fig["unit"] not in _unit_from_quote(tokens[0]):
                 problems.append(f"{where}: the quote writes {tokens[0].text.strip()!r}, which is not unit {fig['unit']}")
+                ok = False
+            elif fig["unit"] == "months" and read[1]:
+                problems.append(f"{where}: the quote states {tokens[0].text.strip()!r}, a length, not months")
                 ok = False
             elif fig["unit"] == "months" and not re.search(r"\bmonth|\bmos?\b|\dm\b|\d m\b", quote, re.IGNORECASE):
                 problems.append(f"{where}: its quote does not say months")
@@ -627,11 +653,11 @@ def _figure_problems(figures, client_text):
             elif fig["unit"] == "months" and unit_name(unit_printed({**fig, "unit": "other"})) not in ("", "m", "mo", "mos", "month"):
                 problems.append(f"{where}: the quote states {unit_printed({**fig, 'unit': 'other'})}, not months")
                 ok = False
-            elif fig["value"] != tokens[0].value:
-                problems.append(f"{where}: the quote states {tokens[0].value:g}, not {fig['value']:g}")
+            elif fig["value"] != read[0]:
+                problems.append(f"{where}: the quote states {read[0]:g}, not {fig['value']:g}")
                 ok = False
             else:
-                canonical = tokens[0].value
+                canonical = read[0]
         elif ok and basis == "computed":
             op, inputs = fig.get("operation"), fig.get("inputs")
             if op not in OPERATIONS:
@@ -649,7 +675,7 @@ def _figure_problems(figures, client_text):
                 if fig["unit"] not in derived_units(op, units):
                     problems.append(f"{where}: {op} of units {units} cannot be unit {fig['unit']}")
                     ok = False
-                elif _units_clash(op, [unit_printed(by_id[x], by_id) for x in inputs]):
+                elif _units_clash(op, [unit_printed(by_id[x], by_id) for x in inputs]) or _mixes_a_length(op, inputs, by_id):
                     problems.append(f"{where}: {op} of {inputs} mixes the units their quotes print")
                     ok = False
                 elif result is None or not math.isfinite(result) or not _close_enough(result, fig["value"]):

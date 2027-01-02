@@ -4129,3 +4129,28 @@ independent tester while measuring slice 162; it was live. Replaces two rules of
   Main reads these the same way. Telling them apart needs grammar, not word lists. Two products described in prose with one verb ("Stickfast tape is 48 mm wide. Gripwell tape is 36 mm wide.") can still be confused, as with
   grams. The consulting pack has its own number reader, which still takes "6.8 m" as millions. It is a word list, so a length said in
   other words is left out. "45m" as minutes is left out.
+
+## Slice 165 - the consulting pack reads a length as a length (2027-01-02)
+
+The consulting pack accepted "6.8 m long" only as 6,800,000. Its reader sees a few quoted words and multiplies every short unit.
+
+- **One rule, not two.** `analystos/packs/short_units.py` judges the number in the client's own text with slice 164's rule
+  (`supported_values`). `find_numbers` is unchanged: it also reads the model's prose, where any number is refused anyway.
+- **Clients write "We turn over 12m".** Slice 164 leaves that open, rightly for a label, but here it would drop a client's main figures.
+  Where the rule leaves an "m" touching its number open, it is millions if the word it belongs to is an amount ("Payroll is 2.4m", "we owe
+  the bank 4m"), or a business is growing to it. The first version only asked for a word of trade nearby; the first review showed that
+  this also made millions of "sold 500m of ribbon" and "the market stall is 3m".
+- **The shared rule is overruled towards open, never towards a size:** "500m of ribbon", "Sales of 3m poles", "couch to 5k", "a 9m high in
+  2024", "every contract is 12m long".
+- **Open means refused at both sizes**, and the message tells the model to leave the figure out. Guessing was considered and dropped: a
+  figure a million times out is worse than a missing one.
+- **A length is never months, and is never added to or compared with a client's figure that prints no unit.** A ratio of the two is allowed.
+- **First blind review (87 texts, 402 figures, before its findings were fixed):** lengths 55 right, 78 left out, 3 wrong (before: 0, 2, 134);
+  amounts 203 right, 41 left out, 0 wrong (before: 230, 14, 0); unclear 20 of 22 refused (before: 0).
+- **Second blind review (76 texts, 317 figures, before its findings were fixed):** lengths and names 81 right, 40 left out, 1 wrong (before:
+  0, 0, 122); amounts 154 right, 20 left out, 0 wrong (before: 174, 0, 0); unclear 20 of 21 refused (before: 0). It blocked on one fault:
+  "need 200 metres of pipe and have 150 in the yard" could no longer be subtracted. A plain number is now let through, and only one printed
+  with a size ("12m", "40k") clashes with a length. It also found "12B Station Road" read as billions, "Site notes: north wall 8m" as
+  millions, and time growing with the square of a long line. All three are fixed here. **The first two are still in the main checker.**
+- **Known gaps.** Amounts said loosely are left out: "New oven 3.2m", "online 2.1m", "20m loaves a year", "Lender will do 2.5m". "Sales of 12mm are
+  strong" still reads as millions. A quote with a pound or euro sign is refused, as before this slice: the pack's money unit is dollars.

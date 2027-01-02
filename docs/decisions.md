@@ -4070,9 +4070,11 @@ warning. Everywear's agent proposed the case, and the owner asked for it to be f
   `attribution: "unresolved"` and `attribution_names`, which are sealed with the fact, and counted apart (`unresolved`).
 - **The reader is told** by the tag "unclear which" wherever the figure shows, and by its source note. It uses the same
   path as "from image", so the page, the PDF, tiles and tables all have it.
-- **Only the plain wording is read** (`analystos/l2/unclear.py`): the names, then a clause about "one", "another" or "the
-  other" with the number in it, and nobody named after that. If the same number stands with one of the names elsewhere
-  in the document, nothing is marked.
+- **What is read** (`analystos/l2/unclear.py`): names set side by side, then, up to eight sentences on, a clause about "one",
+  "another" or "the other" with the number in it. "One drug" counts only if the document shows the names are drugs, so
+  "one customer" and "one day" do not. If the same number stands with one of the names elsewhere, or the next sentence
+  says who it was, nothing is marked.
+- **"The other" after a single name** is no longer read as that name: a blind test had a true claim refused over it.
 - **The report writer may not settle it.** A fact worded "one of the two lasted 8 hours" cannot be written up as Moss's.
 - **Not covered:** "the former", "the first", "respectively" (the order says whose), an answer given by a later sentence
   ("Moss was the longer-lasting"), and looser wording ("some models"). The memo, workbook and deck do not use this path.

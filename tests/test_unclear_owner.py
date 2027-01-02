@@ -65,6 +65,35 @@ class UnclearTest(unittest.TestCase):
             self.check(document, (cite, value, m, "unresolved"))
         self.check("We compared Label A and Label B. One weighs 200 g and the other weighs 180 g.", ("180 g", 180, "Label B weighs {value} g.", "unresolved"))
 
+    def test_what_a_blind_test_found_missed(self):
+        for document, cite, value, sentence in (
+                ("The trial compared Veltrin with Ormadine in adults. One drug cut attacks by 4.6 days; the other cut them by 2.1 days.", "attacks by 4.6 days", 4.6, "Veltrin cut attacks by {value} days."),
+                ("Osmond Haulage and Brackley Freight are our two carriers. Late deliveries were counted at 212 for one carrier and 88 for the other.", "88 for the other", 88, "Osmond Haulage made {value} late deliveries."),
+                ("Turbines at Skerry Point and Dunmore Ridge were inspected. At one site, 6 blades showed cracking. At the other, only 2 did.", "6 blades", 6, "Skerry Point had {value} cracked blades."),
+                ("We own Kestrel Court and Pitt Lofts. Both are let. Surveyors found 7 cracked beams in one of them.", "7 cracked beams", 7, "Pitt Lofts had {value} cracked beams."),
+                ("I bought the Tarn kettle and the Bexley kettle. The Tarn kettle holds 1.7 litres, the Bexley kettle 1.5 litres. The lid of one reached 71 degrees, that of the other stayed at 38 degrees.", "stayed at 38 degrees", 38, "The Tarn kettle's lid stayed at {value} degrees."),
+                ("I bought the Tarn kettle and the Bexley kettle. One boiled in 190 seconds. The other one needed 245 seconds.", "needed 245 seconds", 245, "The Tarn kettle needed {value} seconds."),
+                ("We hired Martin Osei and Nadia Quill. It was 3 weeks before one got a laptop, and 5 weeks before the other did.", "3 weeks", 3, "Nadia Quill waited {value} weeks."),
+                ("Castell has three funds: Northgate, Larkspur and Hazel. Larkspur paid 5 percent, and Hazel paid 9 percent. One of the funds lost 37 clients.", "lost 37 clients", 37, "Northgate lost {value} clients."),
+                ("Anders Holm and Tomas Reyes bowled. Later Holm batted well. Coach Nair said that one of the pair had trained on only 3 days.", "3 days", 3, "Holm trained on {value} days.")):
+            self.check(document, (cite, value, sentence, "unresolved"))
+
+    def test_one_of_something_else(self):
+        for document, cite, value, sentence in (
+                ("Moss and Fern were scored by two judges. One gave 8 points.", "8 points", 8, "Moss got {value} points."),
+                ("We tested Moss and Fern. Moss has two motors. One draws 8 watts.", "8 watts", 8, "Moss draws {value} watts."),
+                ("We tested Moss and Fern. Moss lasted 8 hours. The other lasted 6 hours.", "6 hours", 6, "Fern lasted {value} hours."),
+                ("We tested Moss and Fern. Moss lasted, as one would expect, 8 hours.", "8 hours", 8, "Moss lasted {value} hours."),
+                ("We tested Moss and Fern. One lasted 8 hours. That was Moss.", "8 hours", 8, "Moss lasted {value} hours."),
+                ("Moss and Fern are lamps. One customer bought 8 units and the other bought 6.", "8 units", 8, "Moss sold {value} units."),
+                ("We tested Moss and Fern. One day Moss ran for 8 hours.", "8 hours", 8, "Moss ran for {value} hours.")):
+            self.check(document, (cite, value, sentence, "accepted"))
+
+    def test_the_other_of_two_is_not_the_one_just_named(self):
+        document = "Two growers supply us: Bracken Farm and Whitlow Orchards. Bracken Farm picked 84 tonnes and Whitlow Orchards picked 57 tonnes. Bracken Farm pays 14 pounds an hour, the other grower 11 pounds."
+        self.check(document, ("11 pounds", 11, "Whitlow Orchards pays {value} pounds an hour.", "accepted"), ("11 pounds", 11, "Bracken Farm pays {value} pounds an hour.", "refused"),
+                   ("14 pounds", 14, "Bracken Farm pays {value} pounds an hour.", "accepted"))
+
     def test_left_alone_when_the_document_says_or_it_is_about_something_else(self):
         m = "Moss lasts {value} hours."
         for document, cite, value, sentence in (

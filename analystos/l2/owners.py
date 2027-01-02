@@ -158,7 +158,7 @@ def _differ_by_name(a, b):
 class _Axis:
     """Names of which a number stands under one: the products, or the fields, of one block or table."""
 
-    def __init__(self, names, items, short=None):
+    def __init__(self, names, items, short=None, more=None):
         self.names, self.items = _unique(names), items
         words = {n: set(_fold(n).split()) for n in self.names}
         whole, self.named, self.aliases, self.sure_names = {}, {_fold(n): n for n in self.names}, {}, set()
@@ -188,7 +188,8 @@ class _Axis:
                 if len(first) > 2 and first[0].isupper() and first.lower() not in _ORDINARY | _NOT_ITEMS and not any(first.lower() in w for n, w in words.items() if n != name):
                     self.sure_names.add(first)
                     self.aliases.setdefault(first, name)
-        self.aliases.update({s: n for s, n in (short or {}).items() if _fold(s) not in self.named})
+        self.aliases.update({s: n for s, n in {**(short or {}), **(more or {})}.items() if _fold(s) not in self.named})
+        self.sure_names.update(more or {})
         self.lower = {n for n in self.names if n.islower()} if short is not None else set()  # "mid-market"
         names = "|".join(sorted(whole.values(), key=len, reverse=True))
         short = "|".join(re.escape(a) for a in sorted(self.aliases, key=len, reverse=True))
@@ -322,7 +323,14 @@ class Owners:
         self.spoken = Spoken(self.text, self.lines, self.starts, _can_be_item, _MEASURE_WORDS, _MOST_NAMES, self.items.names)
         self.groups = [_Axis(names, True, self.spoken.short[k]) for k, names in enumerate(self.spoken.groups)]
         self.everyone = _Axis(self.spoken.names, True, self.spoken.also)
-        self.one_of = unclear.read(self.spoken, self.items)  # Slice 163
+        self.one_of, left = unclear.read(self.spoken, self.items)  # Slice 163
+        for at, name in left.items():  # "Bracken Farm pays 14 pounds, the other grower 11": of two, the 11 is the second's
+            for k in list(self.spoken.owners.get(at, ())):
+                rest = [n for n in self.spoken.groups[k] if self.spoken._whole(self.spoken._key(n)) != name]
+                if len(rest) == 1 and len(self.spoken.groups[k]) == 2:
+                    self.spoken.owners[at][k] = (frozenset(rest), frozenset())
+                elif len(rest) < len(self.spoken.groups[k]):
+                    del self.spoken.owners[at][k]
 
     # --- the document's own structure ---
 
@@ -670,7 +678,7 @@ class Owners:
             zip(segment.get("citation") or [], segment.get("operands") or []) if segment.get("type") == "computed" else ()
         for citation, value in pairs:
             names = self._could_be(citation, value)
-            axis = _Axis(names, True)
+            axis = self._any_of(names)
             for text, at in texts if names else ():
                 if at is not None and at > _WINDOW:
                     text, at = text[at - _WINDOW:], _WINDOW
@@ -680,13 +688,22 @@ class Owners:
                     return names
         return ()
 
+    def _any_of(self, names):
+        """An axis of just these names, which also knows their short forms: "Holm" for "Anders Holm"."""
+        words, more = {n: set(self.spoken._key(n).split()) for n in names}, {}
+        for key, form in self.spoken.known.items():
+            whose = [n for n in names if set(key.split()) <= words[n]]
+            if len(whose) == 1 and form != whose[0]:
+                more[form] = whose[0]
+        return _Axis(names, True, more=more)
+
     def _could_be(self, citation, value):
         """The names one printed number could be for, unless the same number stands with one of them elsewhere."""
         found = {place.one_of for place in self.places(citation, value)}
         if len(found) != 1 or None in found:
             return ()
         names, printed = found.pop()
-        axis = _Axis(names, True)
+        axis = self._any_of(names)
         for start, end in self._found(printed):
             for at in self._number_spots(start, end, value):
                 place, i = self._place(at), self._line(at)

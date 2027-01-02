@@ -4099,6 +4099,12 @@ independent tester while measuring slice 162; it was live. Replaces two rules of
   both places ("5 mm") is refused.
 - **Things are weaker evidence than measures.** "Length" and "height" decide on their own. "Cable", "range" and "depth" are also
   a segment, a target and an order book's, so they count only in a text with no money words in it.
+- **A whole table row of lengths is credited to the right product.** `Owners._number_spots` (slice 161) looked for the claimed
+  number only at the size the reader gives it, so 520 was not found in "520 mm" (read as 520 million) and the first number of the row was taken.
+  From "Width | 680 mm | 520 mm", Heron's width was accepted as 520 and Kestrel's true 520 refused; live for "mm" since slice 161, and this slice
+  would have added "m". It now also compares the digits as printed: `printed = float(number.group(2).replace(",", ""))`. Measured for
+  right and wrong product, with a number printed twice: grams and dollars were right before, mm and m are right after. Dividing by
+  a million was tried first and dropped, because it could match an unrelated number in the row.
 - **The other short units:** "3000K" on a lamp and "18K gold" are 3,000 and 18; "64 b" and a "12 B" packet are left out.
   "bn", "mn", "mln" and "tn" are no physical unit and are unchanged.
 - **A declared scale still governs.** A length in a text "in millions" is left out, as in slice 159, never multiplied.

@@ -24,6 +24,8 @@ Cause, in `analystos/l4/seal_verify.py`: every short unit is multiplied first. "
 4. **Each number is judged where it is printed**, so one "$5 mm" no longer decides every other "mm".
 5. **The same rule for the other short units that are also sizes**: "K" (kelvin, karat), "b" (bits), "B" (bytes).
 6. A verified length is shown with its unit ("6.8 m").
+7. **A quote of a whole table row credits each length to its own product.** Found while checking this slice: the second product's
+   length went to the first (live for "mm"), because slice 161 looked for it as millions.
 
 ## Not in this slice
 
@@ -37,5 +39,6 @@ Cause, in `analystos/l4/seal_verify.py`: every short unit is multiplied first. "
 - [ ] "$5 mm", "revenue of 6.8m", "$ in mm", "2.1m users" still read as millions, also beside lengths in one document;
 - [ ] a text with no evidence either way is refused at both sizes;
 - [ ] the quote cannot supply the evidence: adding "$" or "million" to a length is refused;
+- [ ] a whole row of g, mm and m: the right product accepted, the wrong one refused, also where a number is printed twice;
 - [ ] `docs/seal.md` states the rule; no golden case or saved replay run changes; full suite OK;
 - [ ] an independent review finds nothing blocking.

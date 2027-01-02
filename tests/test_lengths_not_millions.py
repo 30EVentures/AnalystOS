@@ -135,6 +135,44 @@ class EachPlaceTest(unittest.TestCase):
             self.assertFalse(sealed(document, citation, value), citation)
 
 
+class WholeRowTest(unittest.TestCase):
+    """A quote of a whole table row: each length belongs to the product over it, not to the first one."""
+
+    FIELDS = [("Weight", "g", 680, 520), ("Width", "mm", 680, 520), ("Pole length", "m", 6.8, 5.2), ("Width", "mm", 1680, 1520)]
+
+    def accepted(self, head, row, product, field, value):
+        document = f"{head}\n{row}\n"
+        claim = segment(label=f"{product} {field.lower()}", sentence=f"{product} {field.lower()} is {{value}}.", exact_text=row, value=value)
+        return [s["value"] for s in verified(document, claim)]
+
+    def test_each_length_goes_to_its_own_product(self):
+        for field, unit, first, second in self.FIELDS:
+            row = f"{field} | {first:,} {unit} | {second:,} {unit}"
+            for product, value, right in [("Heron", first, True), ("Kestrel", second, True), ("Heron", second, False), ("Kestrel", first, False)]:
+                with self.subTest(row=row, product=product, value=value):
+                    self.assertEqual(self.accepted("Field | Heron | Kestrel", row, product, field, value), [value] if right else [])
+
+    def test_the_same_length_twice_is_true_of_both_and_only_of_them(self):
+        for field, unit, first, second in self.FIELDS:
+            row = f"{field} | {first:,} {unit} | {second:,} {unit} | {second:,} {unit}"
+            for product, value, right in [("Kestrel", second, True), ("Osprey", second, True), ("Heron", second, False), ("Heron", first, True), ("Osprey", first, False)]:
+                with self.subTest(row=row, product=product, value=value):
+                    self.assertEqual(self.accepted("Field | Heron | Kestrel | Osprey", row, product, field, value), [value] if right else [])
+
+    def test_millions_in_a_row_are_still_told_apart(self):
+        row = "Revenue | $6.8m | $5.2m"
+        for product, value, right in [("Heron", 6.8 * M, True), ("Kestrel", 5.2 * M, True), ("Heron", 5.2 * M, False), ("Kestrel", 6.8 * M, False)]:
+            self.assertEqual(self.accepted("Field | Heron | Kestrel", row, product, "Revenue", value), [value] if right else [])
+
+    def test_a_length_the_document_gives_to_one_of_two_is_marked_unclear(self):
+        # the other caller of the same lookup (Slice 163), for a length as for a weight
+        for unit, figure in [("g", "520 g"), ("mm", "520 mm wide"), ("m", "520 m long")]:
+            document = f"The Heron and the Kestrel are tents. One is 680 {figure[4:]} and the other is {figure}.\n"
+            facts = verified(document, segment(label="Kestrel size", sentence="The Kestrel is {value}.", exact_text=figure, value=520))
+            with self.subTest(unit=unit):
+                self.assertEqual([(f["value"], f.get("attribution")) for f in facts], [(520, "unresolved")])
+
+
 class OtherShortUnitsTest(unittest.TestCase):
     def test_kelvin_and_karat(self):
         for line, value in [("Colour temperature: 3000K", 3000), ("Color temperature: 2,700 K", 2700), ("Lamp 3000K", 3000), ("18K gold case", 18), ("Band: 14k gold", 14)]:

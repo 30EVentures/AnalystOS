@@ -251,20 +251,24 @@ proves nothing. The word lists and patterns are in `seal_verify.py`, from `LENGT
 
 1. *A size:* a currency beside it (`$5 mm`, `5mm EUR`), or the plural of a counted thing right after it (`2.1m users`).
 2. *As printed,* where it is marked as a length: after it `long`, `wide`, `tall`, `high`, `deep`, `thick`, `in diameter`, `above sea level`, `x 3 m`, or a thing
-   with a length (`3 m cable`, `600 m of rope`); or before it, joined by words such as `of`, `is` or `:`, one of the names listed here; or such a name
+   with a length, if no other noun follows (`3 m cable`, `600 m of rope`, not `4 m wire transfers`); or before it, joined by words such as `of`, `is` or `:`, one of the names listed here; or such a name
    at the end of its row or column heading. Where its clause or heading also speaks of money or trade (`price`, `won`, `Partners`, `2026`), it is not certain.
+   An `m` touching its number is how millions are written, so there `long`, `high` and the like count only if no noun or a thing with a length follows, only a few
+   things count (`10m hose`, not `26m panel`), and a name that firms also carry does not (`Altitude | 12m`): otherwise it is not certain.
 3. *As printed:* an area or speed (`120 m²`, `5 m/s`) in a text without money words; and a thing as a label (`Rope: 60 m`, `Depth: 90 mm`) in such a text, if it
    also prints a weight or a plain length.
-4. *A size:* a money word in its clause or heading, or a counted thing that leads up to it (`Downloads: 5m`, `users in Europe hit 12m`), and no word of length there.
+4. *A size:* a money word in its clause or heading, or a counted thing that leads up to it (`Downloads: 5m`, `users in Europe hit 12m`).
+   Not certain instead if a word of length is there (an `m` or `mm` touching its number still is a size, unless the label ends in one: `Cash drawer depth: 415mm`), if the number
+   belongs to one thing that is no sum (`the loan paid for a 28m yacht`), if any other noun follows an `mm` or a spaced `m` (`sales of 20 mm pavers`), or if a place does (`60m down`).
 5. *As printed:* any other `mm` with no word after it, in a text without money words that prints a plain length in `mm` and no `mm` that is a size.
 6. Otherwise not certain. Where the text declares a scale, `mm` and `b` touching their number are still sizes, and a length is not certain.
 
 A capital `M` is a million unless rule 2 applies or a word of length is near it. `K` is a thousand, as printed after `Colour temperature:`, and not certain where it may be kelvin, karat or
-a name (`3000K` beside `lamp`, `18K` beside `gold`, `4K video`, `401K`). `b` is a size with a count or a money word, and `B` always is, except beside words such as `packet` or `memory`.
+a name (`3000K` beside `lamp`, `18K` beside `gold`, `4K video`, `401K`), nor for a round hundred from 1,800 to 10,000 without a comma, money or a count (`Fixture, 4000K`). `b` is a size with a count or a money word, and `B` always is, except beside words such as `packet` or `memory`.
 A number taken as printed supports only the value of its digits, and nothing if the citation adds a `$` the text does not print, or a size word.
 Where one text prints the same digits both ways, the citation's own place decides; if it fits both, it is not certain.
 *Not certain* means the analyzer leaves the number out. This verifier still supports it at its size, as before, so that earlier seals hold: a seal made by hand
-with 18,000,000 for `The frontage is 18 m` passes here.
+with 18,000,000 for `The frontage is 18 m` passes here. A number this rule takes *as printed* does not support its size, so an earlier seal of a length as millions fails.
 
 <!-- length names -->
 `length`, `width`, `height`, `breadth`, `diameter`, `radius`, `circumference`, `perimeter`, `wingspan`, `wheelbase`, `dimensions`, `thickness`,

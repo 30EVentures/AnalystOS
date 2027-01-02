@@ -316,6 +316,15 @@
     "file changed: docs/seal.md",
     "file changed: site/docs/seal.md"
    ]
+  },
+  {
+   "date": "2027-01-02",
+   "reason": "Slice 164: the noun after a number can belong to either reading",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py",
+    "file changed: docs/seal.md",
+    "file changed: site/docs/seal.md"
+   ]
   }
  ],
  "files": {
@@ -346,7 +355,7 @@
   "analystos/api_v1/audit.py": "2fdccaca6360d550a727bd59bc92e7f24eada853abaaf30acc0a5a665fc9ac75",
   "analystos/l4/seal.py": "2f3a9b951a1d006f0aefbc5ad75f8b6322ac69a787e2016f97881184014b3250",
   "analystos/l4/seal_schema.py": "a817693c37951186f39298d948ce777eb00a6b2df6cfc2918d840e1894c393b1",
-  "analystos/l4/seal_verify.py": "db488dde4deec92a709a35ad39b1ddcb5ba58ef468c624b60a24ba18cb9c000a",
+  "analystos/l4/seal_verify.py": "5769b5a64e9e521cd65d6e60ecb7a6a885c3ac31a123c7d491368642a80df257",
   "analystos/l4/acceptance.py": "44d047c9dcdf4b1166b66a81ec83997e1ea35e7501dd837dc0685facb22b8cd3",
   "tools/build_flashyos_handshake.py": "f7a3867c99dad7da050643824cfe089a9d3c3ef0c296700a09ad0e4b8cf9d8a1",
   "tools/build_conformance_corpus.py": "eebf6659b48b666a8bc5bf1e34ccb8a711ac5cc447f6e753ed5968e046f578f0",
@@ -360,12 +369,12 @@
   "tools/flashy_freeze.py": "295d68958126d096121a49153f5f5e27278165104c7a165404d9950f6d96b0b7",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "62b3fee3e63c4a11b8d04471752ed3850703461bb3c55b0e74e6297575ffdc7e",
-  "docs/seal.md": "851e560966fbc70c40a89b7c74fc7df836f22f748e1a3239af69de335207efff",
+  "docs/seal.md": "5aa89601d11f1c9ff313a706e1491b854de17db76ff2a506b1e32eff2838f6ed",
   "docs/flashyos-alignment-2026-09-25.md": "7c37b13892e9484e2088a7e102bb7772796e8a647c99f3ab4426e5a7e995b28c",
   "docs/flashyos-spec-notes-2026-09-25.md": "6aa7571b231840bc494f0c6f6568b1a7716dcabf52152e2f3ef89979160d2479",
   "site/docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "site/docs/mesh-identity.md": "62b3fee3e63c4a11b8d04471752ed3850703461bb3c55b0e74e6297575ffdc7e",
-  "site/docs/seal.md": "851e560966fbc70c40a89b7c74fc7df836f22f748e1a3239af69de335207efff"
+  "site/docs/seal.md": "5aa89601d11f1c9ff313a706e1491b854de17db76ff2a506b1e32eff2838f6ed"
  },
  "dirs": {
   "analystos/aao": {

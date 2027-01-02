@@ -77,7 +77,7 @@ class EvidenceTest(unittest.TestCase):
             self.assertEqual(sure(table, citation), [value])
 
     def test_a_thing_is_a_length_only_on_a_product_sheet(self):
-        for line, value in [("Rope: 60 m", 60), ("Depth: 90 mm", 90), ("Cable: 1.5m", 1.5)]:
+        for line, value in [("Rope: 60 m", 60), ("Depth: 90 mm", 90), ("Cable: 1.5 m", 1.5)]:
             self.assertEqual(sure(f"Label A\n{line}\n", line), [])
             for other in ("Weight: 480 g", "Width: 200 mm"):
                 self.assertEqual(sure(f"Label A\n{line}\n{other}\n", line), [value])
@@ -177,6 +177,52 @@ class NearIsNotEvidenceTest(unittest.TestCase):
         self.assertEqual(sure(document, "Price: $20"), [20])
         self.assertEqual(sure(document, "Width: 20 mm"), [20])
         self.assertEqual(sure("Width: 20 mm\n", "Width: $20"), [])
+
+
+class AttachedNounTest(unittest.TestCase):
+    """What the second independent review read wrongly: the noun after the number can belong to either reading."""
+
+    CONTEXTS = ("Revenue was $64.2m in 2026.", "We were founded in 2014.", "The unit weighs 480 g and its width is 90 mm.")
+
+    def never(self, lines, size):
+        for line in lines:
+            for context in self.CONTEXTS:
+                face = [float(t.replace(",", "")) for t in re.findall(r"(?<![\d$])\d[\d,]*(?:\.\d+)?(?=\s?[mMK]{1,2}(?![a-z]))", line)]
+                self.assertTrue(face, line)
+                with self.subTest(line=line, context=context):
+                    self.assertFalse(set(sure(f"Notes\n{line}\n{context}", line.split("\n")[-1])) & {size(f) for f in face})
+
+    def test_millions_of_a_thing_are_never_a_length(self):
+        self.never((
+            "Our 26m panel of registered members spans 55 markets.", "The app opened 1.2m deep links in May.", "We serve 10m high resolution images a day.",
+            "The airline flew 3m long haul passengers.", "Readers finished 4m long reads.", "More than 3m contact lens wearers rely on us.", "The tournament has a 2m prize pool.",
+            "The council approved a 45m road scheme.", "The studio is finishing a 30m film.", "The bank has a 450m balance sheet.", "The bank handled 4m wire transfers.",
+            "The plant fills 300m glass bottles a year.", "The platform tracks 12m supply chain events a day.", "Staff share a 45m bonus pool.", "Players finished 8m board games.",
+            "The firm won 120m of new road contracts.", "It booked 45m of pipe orders.", "We were awarded 80m of tunnel and road work.",
+            "Perimeter reached 12m last month.", "Wavelength was at 3m monthly actives.", "Altitude: 45m", "Our API handles 2m/s events at peak.", "Peak events: 3m/min",
+            "Monthly active users: 12m\u00b2", "Monthly active users: 12m 2", "Downloads doubled to 12mm.", "Queries per day: 40mm", "Film: 12m", "Cable: 9m",
+            "Company | Round | Amount\nAltitude | Seed | 12m", "Fund | Size\nElevation | 450m", "App | Monthly actives\nPerimeter | 12m", "Scheme | Value | Length\nHill Road | 45m | 900 metres",
+            "Channel | Audience\nCable | 45m", "Material | Output\nGlass | 12m", "Region | 2025\nPipe | 3m", "A 12m wide ranging survey was sent.", "It sold 6m tall lattes.",
+            "The site has 7m deep discount shoppers.", "We streamed 9m track plays.", "A 20m pipe business was sold."), lambda f: f)
+
+    def test_a_length_of_a_thing_that_was_paid_for_is_never_millions(self):
+        self.never((
+            "The budget covers a 45m footbridge.", "The loan paid for a 28m yacht.", "The income fund bought a 120m quay.", "Funding paid for a borehole 60m down.",
+            "Our new hall is 250 M from the station.", "Sales of our 20 mm fittings grew strongly.", "Sales of 20 mm outdoor pavers grew 31%.", "The 90 mm units sold best.",
+            "Spend on 110 mm drainage fell.", "The share of 25 mm sales rose.", "Cash drawer depth: 415mm", "Credit card wallet: 8mm",
+            "Product | Width | Depth\nCash drawer | 410mm | 415mm", "Item | Sales size | Price\nPaver | 20 mm | $4", "Debt paid for the 35m crane.", "Revenue from 15 mm copper elbows doubled.",
+            "Cash box height: 90mm"), lambda f: f * M)
+
+    def test_a_colour_temperature_without_the_word_lamp_is_never_millions(self):
+        self.never(("Fixture, 4000K, dimmable", "The 2700K version is warmer.", "Headlamp, 6000K", "Downlighters come in 3000K and 4000K.", "The flash is balanced to 5500K.",
+                    "The film stock is rated at 3200K.", "Sales of the 4000K strip doubled.", "The 4000K range sold $1.1M.", "Spot: 6500K"), lambda f: f * 1000)
+
+    def test_plain_money_and_plain_lengths_are_still_read(self):
+        for line, value in [("Revenue was 45m.", 45 * M), ("We raised a 45m round.", 45 * M), ("Revenue: 45 mm", 45 * M), ("The app has 12m users.", 12 * M), ("It sold 6.5m copies.", 6.5 * M),
+                            ("Costs fell to 60m from 75m.", 60 * M), ("Payroll was 4,500K.", 4.5 * M), ("We have 5000K users.", 5 * M), ("The tunnel is 45m long.", 45), ("A 45m long tunnel", 45),
+                            ("Comes with a 2 m cable.", 2), ("Supplied with a 10m hose.", 10), ("Width: 12m", 12), ("The case is 42 mm wide.", 42)]:
+            with self.subTest(line=line):
+                self.assertIn(value, sure(f"{line}\nRevenue and payroll were as planned.\n" if value >= 1e5 else line, line))
 
 
 class WholeRowTest(unittest.TestCase):

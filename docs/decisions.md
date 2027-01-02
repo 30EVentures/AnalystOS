@@ -4101,6 +4101,11 @@ independent tester while measuring slice 162; it was live. Replaces two rules of
   its own (265 figures) counted 14 sizes wrong against 111 on main and no money wrong, but its attacks found money read as a length, which main
   never did: "Cable | 45 m" in a segment table, "Elevation Partners | 45m", "Cheque: 12 mm". And lengths still became millions: "The bridge spans
   420 m and cost $86m". Now the word must lead up to the number or follow it, and a clause that also speaks of trade is left out.
+- **The noun after the number can belong to either reading.** A second review, on 74 fresh documents (360 figures), counted 2 of 222 sizes wrong
+  (main: 164) and no money wrong, and of 426 true comparisons 16 refused (main: 222) with none of 768 wrong-product claims accepted. But its attacks read money as lengths
+  again: "our 26m panel of registered members", "4m wire transfers", "Altitude | Seed | 12m". An "m" touching its number is how millions are written, so a noun
+  after it no longer makes it a length, save a few ("10m hose") that end the phrase. The other way, "the loan paid for a 28m yacht" and "sales of 20 mm pavers" were millions;
+  a thing that is measured, not a sum, now leaves the figure out. So does a round "4000K" without money or a count.
 - **Things are weaker evidence than measures.** "Length" and "height" decide on their own. "Cable" and "depth" are also a segment and an order
   book's, so as labels they count only on a product sheet: no money words, and a weight or a plain length printed too.
 - **A whole table row of lengths is credited to the right product.** `Owners._number_spots` (slice 161) looked for the claimed

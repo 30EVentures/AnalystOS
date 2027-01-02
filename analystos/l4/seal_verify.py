@@ -946,8 +946,10 @@ _OF_WHAT = r"(?:\s+(?:range|rating|tolerance|overall)\b)?(?:\s+(?:of|at|across|p
 _FIGURES = r"(?:[\s\d.,]|(?:mm|cm|m|x|\u00d7|to|and|or|by|[wdhl]|[()|\u2013-])(?![a-z]))*"  # "200 x 100 x", "20 mm -"
 _NAME_LEADS_RE = _words(rf"\b(?:{_NAMES})\b{_OF_WHAT}{_LINK}{{0,4}}{_FIGURES}$")
 _NAME_ENDS_RE = _words(rf"\b(?:{_NAMES})\b(?:\s+(?-i:[a-z]+)){{0,2}}\s*(?:\([^()]*\))?\s*:?\s*$")  # a row or column called this: "Pole length", "Width (max)"
+_ENDS = r"(?=\s*(?:$|[^\w\s-]|-\s|\d|(?:" + "|".join(sorted(_PLAIN_WORD)) + r"|will|can|may|has|have|had|that|weighs?|costs?)\b))"  # no noun follows
 _NOT_A_LENGTH = (r"(?!-|\s+(?:positions?|term|dated|calls?|puts?|futures?|options?|yield\w*|quality|value|net|earn\w*|growth|income|risk|grade|discounts?|"
-                 r"tail|end|street|school|volume|margin|range|variety|audience|base|moat|pockets?|cuts?|by)\b)")
+                 r"tail|end|street|school|volume|margin|range|ranging|variety|audience|base|moat|pockets?|cuts?|by|resolution|speed|haul|distance|form|reads?|links?|learning|priority|"
+                 r"profile|time|running|standing|lasting|lived|dive|stakes?|achiev\w+|performance|performing)\b)")
 _LENGTH_AFTER_RE = _words(
     r"[\s-]*(?:(?:long|wide|tall|high|deep|thick)\b" + _NOT_A_LENGTH +
     r"|apart\b|away\s+from\b|across\s*(?:$|[.,;)])|square\b(?!\s+(?:feet|foot|ft|met|mi|kilo|yard|inch))|water[\s-]?(?:resist|proof)\w*"
@@ -960,10 +962,16 @@ _AREA_AFTER_RE = _words(r"\s?(?:[\u00b2\u00b3]|[23](?![\d.,]*\d))|/\s?(?:s|min|h
 # Things with a length. "Cable" is also a segment and "depth" an order book's: as a label they count only on a product sheet.
 _THING = (r"rope|cable|cord|hose|pole|pipe|tube|rod|wire|strap|ladder|tape|mast|pool|hull|sleeve|hem|thread|hood|lens|screen|bezel|dial|blade|plate|sheet|panel|"
           r"fabric|foam|hole|lead|reel|roll|spool|fence|fencing|road|track|tunnel|trench|pipeline|piping|tubing|wiring|cabling|bolt|nail|screw|drill|jack|film|glass|board|plank|beam|chain|webbing|zip")
+# "m" touching its number is how millions are written, and "26m panel", "45m road scheme" are. Only these stay lengths.
+_SURE_THING = r"rope|cord|hose|pole|rod|strap|ladder|mast|hem|tubing|fence|fencing|webbing|trench|hull|sleeve"
+_SURE_THING_RE = _words(rf"\b(?:{_SURE_THING}|depth|clearance|(?:bluetooth|wireless|operating|remote|beam|detection|sensor|focus)\s+range)\b")
+# Lengths that are also the names of firms: "Altitude | Seed | 12m", "Perimeter reached 12m last month".
+_FIRM_RE = re.compile(r"(?:^|[|.]\s*)\s*(?:Altitude|Elevation|Perimeter|Wavelength|Radius|Dimensions)\b(?!\s+(?:of|above)\b)")
 _THING_LABEL_RE = _words(rf"\b(?:{_THING}|depth|clearance|span|stroke|pitch|bore|gauge|inseam|chest|waist|guy\s?line|case|focus\s+distance|"
                          r"(?:bluetooth|wireless|operating|remote|beam|detection|sensor|focus)\s+range)s?(?:\s+(?:size|rating))?(?:\s*\([^()\d]*\))?" + rf"{_LINK}{{0,3}}{_FIGURES}$")
-_THING_AFTER_RE = _words(rf"[\s-]*(?:(?-i:[a-z]+)\s+){{0,2}}(?:{_THING})(?!\w|\s+(?:segment|business|division|unit|group|customers|subscribers|homes|sales|revenues?|deal|contract|project)\b)")
-_OF_THING_RE = _words(rf"\s*of\s+(?:(?-i:[a-z]+)\s+){{0,2}}(?:{_THING})s?\b")
+_TIGHT_LENGTH_RE = _words(rf"[\s-]*(?:long|wide|tall|high|deep|thick)\b(?:{_ENDS}|[\s-]+(?:(?-i:[a-z]+)\s+)?(?:{_THING}){_ENDS})")
+_THING_AFTER_RE = _words(rf"[\s-]*(?:(?-i:[a-z]+)\s+){{0,2}}(?:{_THING}){_ENDS}")
+_OF_THING_RE = _words(rf"\s*of\s+(?:(?-i:[a-z]+)\s+){{0,2}}(?:{_THING})s?{_ENDS}")
 _HINT_RE = _words(rf"\b(?:{_NAMES}|(?:{_THING})s?|depth|thick\w*|distance|range|clearance|span|beam|draught|draft|deep|tall|wide|metres?|meters?|drill\w*|sprint|swim\w*|walk\w*|climb\w*|ran|runway|kerb|beach|road)\b")
 _PHYSICAL_RE = _words(r"\d\s?(?:g|kg|mg|cm|ml|oz|lbs?|inch(?:es)?|grams?|\u00b0\s?[cf]|mah|watts?|lit(?:re|er)s?)\b")
 _FINANCE = (
@@ -984,7 +992,7 @@ _MONEY_SIZED_RE = re.compile(rf"(?:[{_SIGNS}]|\b(?:{CURRENCY_CODES})\b)\s?\d[\d,
 _AUDIENCE = (
     r"people|persons|customers|clients|subscribers|subscriptions|users|members|patients|students|households|homes|accounts|merchants|downloads|installs|"
     r"visits|visitors|transactions|orders|shipments|deliveries|trips|flights|contracts|followers|viewers|shares|units|barrels|tonnes|seats")
-_GROWN = (r"\s+(?:reached|hit|passed|exceeded|topped|surpassed|totall?ed|numbered|grew|rose|fell|increased|decreased|climbed|declined|expanded|jumped|up|down)"
+_GROWN = (r"\s+(?:doubled|tripled|reached|hit|passed|exceeded|topped|surpassed|totall?ed|numbered|grew|rose|fell|increased|decreased|climbed|declined|expanded|jumped|up|down)"
           r"(?:\s+(?:to|at|by|about|over|nearly|almost|around|approximately|some|more|than|a|total|of))*")
 # "Downloads: 5m", "Users in Europe hit 12m", "subscribers were 3m"; not "Visitors climb 300 m".
 _COUNTED_BEFORE_RE = _words(
@@ -1011,6 +1019,30 @@ _PERIOD_HEAD_RE = re.compile(r"\b(?:19|20)\d\d\b|\bFY\s?\d|\b[QH][1-4]\b|\b[1-4]
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"\u201c])")
 _CLAUSE_RE = _words(r";|,\s|(?<!\d)\s(?:and|while|whereas|but|where|which)\s")
 _NO_SUBJECT_RE = _words(r"[\s\d.,$%()-]*(?:mm|m|bn|k|b)?[\s\d.,$%()-]*$|\s*(?:was|were|is|are|rose|fell|grew|reached|totall?ed|up|down|or|to|of|at|compared|versus|vs|from|including|increased|decreased|with|against)\b")
+
+
+# "the 20 mm fittings", "a 45m footbridge": one thing of that size, whatever was paid for it, unless the thing is a sum.
+_ONE_BEFORE_RE = _words(r"\b(?:an?|the|this|that|each|every|one|our|its|their|his|her|your|my|another)\s*$")
+_SUM_RE = _words(
+    r"\b(?:rounds?|facilit(?:y|ies)|investments?|increases?|decreases?|reductions?|rise|fall|drop|loss(?:es)?|gains?|raise|hit|charges?|overruns?|programmes?|programs?|packages?|"
+    r"deficits?|surplus(?:es)?|shortfalls?|savings?|injections?|bonds?|issues?|issuance|notes?|placements?|placings?|buybacks?|refinancings?|acquisitions?|settlements?|fines?|"
+    r"taxe?s?|rebates?|refunds?|bonus(?:es)?|improvements?|contributions?|provisions?|deposits?|premiums?)\b")
+_SOLD_RE = _words(r"\b(?:sold|made|produced|shipped|ordered|won|lost|closed|raised|gave)\b")
+# What may follow an amount without being the thing it measures: "45 mm higher", "45 mm driven by", "45 mm last year".
+_GOES_ON_RE = _words(
+    r"(?:grew|rose|fell|last|this|next|year\w*|yoy|higher|lower|more|less|better|worse|ahead|annual\w*|per|each|total|today|now|so|due|only|alone|again|if|pre|post|pro|run|driven|"
+    r"reflecting|including|excluding|representing|comprising|relating|resulting|related|attribut\w+|recorded|reported|offset|paid|received|drawn|funded|spent|generated|adjusted|"
+    r"remain\w*|will|would|could|should|may|might|can|has|have|had|that|who|whose|it|we|they|he|she|there|not|all|primarily|mainly|mostly|largely|approximately|plus|minus|less)\b")
+_DOWN_AFTER_RE = _words(r"\s*down\s*(?:$|[.;)])")
+_PLACE_AFTER_RE = _words(
+    r"\s*(?:(?:away|inland|offshore|upstream|downstream|uphill|downhill|underground|underwater)\b|from\s+(?:the|our|a|an|any)\s+(?:(?-i:[a-z]+)\s+)?(?-i:[a-z]+)\s*(?:$|[.,;)]))")
+_DEEP_LABEL_RE = _words(r"\b(?:depth|clearance|bore|gauge|thickness)s?\s*(?:\([^()]*\))?\s*[:=|]?\s*$")
+_GOODS_SOLD_RE = _words(r"(?:[a-z]+\s+)?(?:sales|revenues?|spend|turnover)\b")  # "the share of 25 mm sales"
+_SPEC_HEAD_RE = _words(r"^(?!.*\b(?:deal|fund|round|ticket|che(?:que|ck)|market|facility|loan|position|lot|order|issue|tranche|portfolio|balance|company|budget)\b).*\b(?:size|gauge|dimension)s?\s*(?:\([^()]*\))?\s*$")
+_AMOUNT_HEAD_RE = _words(r"\b(?:amounts?|balances?|audience|actives|raised|customers|users|viewers)\b")
+_RATE_RE = _words(r"\b(?:per|a|each|every)\s+(?:second|minute|hour|day|week|month|quarter|year)\b|\b(?:daily|weekly|monthly|quarterly|yearly|annual(?:ly)?)\b")
+_SPEED_RE = _words(r"\b(?:speeds?|velocit\w+|winds?|flow|rate|pace|moves?|moving|runs?|travels?|\w*fast\w*|gusts?|ascent|descent|descend\w*|climbs?|belt|lifts?|elevators?|line)\b")
+_NOT_MONEY_RE = _words(r"\b(?:cash\s+(?:drawer|box|register|tray|till)|credit\s+card|card\s+(?:wallet|holder)|money\s+(?:belt|clip|box))s?\b")
 
 
 def _shouted(text):
@@ -1042,12 +1074,19 @@ class _Text:
         self.physical = bool(_PHYSICAL_RE.search(text))
 
 
-def _thousand_or_kelvin(word, digits, before, near, known):
+def _thousand_or_kelvin(word, digits, printed, before, near, after, known):
     number = float(digits)
     if word == "K" and _KELVIN_LABEL_RE.search(before) and 1_000 <= number <= 20_000 and not known.finance:
         return AS_PRINTED + "k"
     doubt = (digits == "401" or 1_000 <= number <= 20_000 and _LAMP_RE.search(near) or digits in _KARATS and _GOLD_RE.search(near)
              or number in (2, 4, 5, 6, 8, 10, 12, 15, 16) and _K_NAME_RE.search(near) or number <= 400 and _COLD_RE.search(near))
+    if not doubt and 1_800 <= number <= 10_000 and number % 100 == 0:
+        # "4000K" alone is as often a colour as four million: "Fixture, 4000K, dimmable", "the 4000K range sold $1.1M"
+        noun = re.match(r"\s*([A-Za-z][\w-]*)", after)
+        counts = bool(noun and _MANY_RE.fullmatch(noun.group(1)) and _COUNT_RE.fullmatch(noun.group(1)))
+        says = _FINANCE_RE.search(before) or _MONEY_RE.search(before) or _COUNT_RE.search(before) or _PAID_BEFORE_RE.search(before + " ") or "," in printed
+        thing = noun and noun.group(1).lower() not in _PLAIN_WORD and not _GOES_ON_RE.match(noun.group(1)) and not _FINANCE_RE.fullmatch(noun.group(1))
+        doubt = not counts and (not says or bool(thing))
     return METRES if doubt else 1_000
 
 
@@ -1068,22 +1107,29 @@ def _short_unit(text, match, heads, known):
     over = " | ".join(heads)
     here = f"{over} | {clause} | {rest}"
     if unit == "k":
-        return _thousand_or_kelvin(word, digits, f"{over} {before}", f"{over} | {before} | {after}", known)
+        return _thousand_or_kelvin(word, digits, match.group(2), f"{over} {before}", f"{over} | {before} | {after}", after, known)
     following = []
     for said in re.findall(r"[A-Za-z][\w'-]*|\S", rest)[:3]:
         if not said[0].isalpha() or said.lower() in _PLAIN_WORD:
             break
         following.append(said)
     following = " ".join(following)
+    spaced = text[match.start(2) + len(match.group(2)):][:1].isspace()
+    tight = unit == "m" and not spaced  # how millions are written
+    what = _SOLD_RE.split(following)[0]
+    one = bool(what and _ONE_BEFORE_RE.search(before) and not _SUM_RE.search(what) and not _TRADE_RE.search(what))
     marked = _LENGTH_AFTER_RE.match(after) or (unit != "b" and _TIMES_BEFORE_RE.search(before))
     if not marked:
         named = [m.group(0) for regex in (_COUNT_RE, _SECURITY_RE) for m in regex.finditer(following)] if following else []
+        if one and unit == "mm":
+            named = [name for name in named if name.lower() not in ("units", "products", "cases")]  # "the 90 mm units sold best"
         if any(_MANY_RE.fullmatch(name) for name in named) or _PER_COUNT_RE.match(after):
             return size  # "5m active users"; "a 12 m vessel" is not twelve million of them
-    spaced = text[match.start(2) + len(match.group(2)):][:1].isspace()
-    led = f"{over} | {clause}"
-    money = bool(_FINANCE_RE.search(led) or _MONEY_AFTER_UNIT_RE.match(rest)) or any(re.search(rf"[{_SIGNS}]", head) for head in heads)
-    soft = (bool(_MONEY_RE.search(led)) or bool(_PAID_BEFORE_RE.search(before))) and (known.finance or not spaced)
+    if tight and marked and re.match(r"[\s-]*(?:long|wide|tall|high|deep|thick)\b", after, re.IGNORECASE) and not _TIGHT_LENGTH_RE.match(after):
+        return METRES  # "10m high resolution images"
+    led = _NOT_MONEY_RE.sub(" ", f"{over} | {clause}")
+    money = bool(_FINANCE_RE.search(led) or _MONEY_AFTER_UNIT_RE.match(rest) and not (unit == "mm" and _GOODS_SOLD_RE.match(following))) or any(re.search(rf"[{_SIGNS}]", head) for head in heads)
+    soft = (bool(_MONEY_RE.search(led)) or bool(_PAID_BEFORE_RE.search(before + " "))) and (known.finance or not spaced)
     if re.match(r"\s*of\s+", rest) and not money:
         soft = False  # "purchased 600 m of fencing"
     counted = bool(_COUNTED_BEFORE_RE.search(before) or _COUNTED_BEFORE_RE.search(f"{over}:") and not re.search(r"[A-Za-z]{2}", before)) or (
@@ -1093,31 +1139,38 @@ def _short_unit(text, match, heads, known):
             return size
         return METRES if _DATA_RE.search(here) else size if word == "B" or known.finance else None
 
-    trade = bool(_TRADE_RE.search(led) or _TRADE_RE.search(following) or _MONEY_AFTER_UNIT_RE.match(rest)) or any(_PERIOD_HEAD_RE.search(head) for head in heads)
+    trade = bool(_TRADE_RE.search(led) or _TRADE_RE.search(following) or _MONEY_AFTER_UNIT_RE.match(rest)) or any(_PERIOD_HEAD_RE.search(head) or _AMOUNT_HEAD_RE.search(head) for head in heads)
     alone = not re.search(r"[A-Za-z]{2}", clause)
     label = [head for head in heads if _NAME_ENDS_RE.search(head)] if alone else []
     marked = marked or _NAME_LEADS_RE.search(clause) or label
     if marked and _HELD_RE.search(text[max(0, match.start() - 120):match.end() + 60]) and re.match(r"[\s-]*long\b", after, re.IGNORECASE):
         return METRES
-    if not marked and _OF_THING_RE.match(after) and not money:
-        return AS_PRINTED + unit
-    if not marked and _THING_AFTER_RE.match(after) and not re.match(r"[\s-]*\w+[\s-]+\w*(?:sold|made|shipped)", after):
+    if marked and _FIRM_RE.search(led) and (tight or known.deals):
+        return METRES
+    named = _OF_THING_RE.match(after) or _THING_AFTER_RE.match(after)
+    if not marked and named and (not tight or _SURE_THING_RE.search(named.group(0))) and not re.match(r"[\s-]*\w+[\s-]+\w*(?:sold|made|shipped)", after):
         marked = True
     if marked:
         return METRES if money or soft or trade else AS_PRINTED + unit
-    if _AREA_AFTER_RE.match(after):
-        return METRES if money or soft or trade or known.finance else AS_PRINTED + unit
+    area = _AREA_AFTER_RE.match(after)
+    if area:
+        doubt = money or soft or trade or counted or known.finance or "/" in area.group(0) and not (_SPEED_RE.search(led) or spaced and not following)
+        return METRES if doubt else AS_PRINTED + unit
     thing = _THING_LABEL_RE.search(clause) or (alone and any(_THING_LABEL_RE.search(head + ":") for head in heads))
-    if thing and not following and not (money or soft or trade or known.deals):
+    if thing and not following and (not tight or _SURE_THING_RE.search(led)) and not (money or soft or trade or known.deals):
         return AS_PRINTED + unit if known.physical else _IF_SHEET
     hinted = bool(_HINT_RE.search(here))
     if not spaced and not hinted and _GOODS_RE.search(clause) and re.match(r"\s+(?-i:[a-z]+\s+)?[a-z]{3,}s\b", after):
         return size  # "sold 6.5m copies"
+    sized = bool(_DEEP_LABEL_RE.search(clause) or alone and any(_DEEP_LABEL_RE.search(head) or not tight and _SPEC_HEAD_RE.search(head) for head in heads))
+    noun = bool(following and not tight and not _GOES_ON_RE.match(following) and not _SUM_RE.search(following) and not _FINANCE_RE.match(following))
+    if (sized and not _FINANCE_RE.search(clause)) or one or noun or _DOWN_AFTER_RE.match(after) or (_PLACE_AFTER_RE.match(after) and not (money or soft)):
+        return METRES
     if (money or soft or counted) and not (hinted and not (money and not spaced)):
         return size
     if word == "M" and not (spaced and _shouted(f"{over} {text[:80]}")) and (known.finance or not hinted):
         return size
-    return METRES if hinted or trade or following else None
+    return METRES if hinted or trade or following or _RATE_RE.search(led) else None
 
 
 def _short_units(source_text):

@@ -1,5 +1,6 @@
 """Slice 164 - "5,000 mm" is a length, not five billion; a million needs evidence of its own."""
 
+import re
 import time
 import unittest
 
@@ -51,9 +52,9 @@ class EvidenceTest(unittest.TestCase):
     def test_lengths_read_at_face_value(self):
         for line, value in [
             ("Width: 200 mm", 200), ("They are 5mm wide", 5), ("Length: 5 m", 5), ("LENGTH: 6.8 M", 6.8), ("WIDTH: 200 MM", 200),
-            ("Packed length 1.5m", 1.5), ("The mast reaches a height of 12 m.", 12), ("A 12 m tall mast", 12), ("Rope: 60 m", 60),
+            ("Packed length 1.5m", 1.5), ("The mast reaches a height of 12 m.", 12), ("A 12 m tall mast", 12), 
             ("Waterproof rating: 10,000 mm", 10000), ("Supplied with a 3 m cable", 3), ("Water resistant to 50 m", 50),
-            ("The bridge is 120 m long and carries vehicles", 120), ("The peak is 4,810 m above sea level", 4810), ("Depth: 90 mm", 90),
+            ("The bridge is 120 m long and carries vehicles", 120), ("The peak is 4,810 m above sea level", 4810), ("Thickness: 9 mm", 9),
             ("Floor area: 120 m\u00b2", 120), ("Top speed: 5 m/s", 5), ("Equipment length: 5 m", 5), ("Price: $200 (pole length 2.5 m)", 2.5),
             ("Notes: the 5 m long pole folds flat", 5), ("Battery life: 10 hours, width 30 mm", 30),
         ]:
@@ -74,6 +75,12 @@ class EvidenceTest(unittest.TestCase):
         table = "Field | Heron | Kestrel\nHeight | 1.2 m | 1.1 m\nWidth | 900 mm | 850 mm\n"
         for citation, value in [("1.2 m", 1.2), ("850 mm", 850)]:
             self.assertEqual(sure(table, citation), [value])
+
+    def test_a_thing_is_a_length_only_on_a_product_sheet(self):
+        for line, value in [("Rope: 60 m", 60), ("Depth: 90 mm", 90), ("Cable: 1.5m", 1.5)]:
+            self.assertEqual(sure(f"Label A\n{line}\n", line), [])
+            for other in ("Weight: 480 g", "Width: 200 mm"):
+                self.assertEqual(sure(f"Label A\n{line}\n{other}\n", line), [value])
 
     def test_mm_on_a_product_sheet_needs_no_length_word(self):
         sheet = "Camera lens\nFilter thread: 82 mm\nFocal length: 50 mm\nWeight: 480 g\nHood: 67 mm\n"
@@ -135,6 +142,43 @@ class EachPlaceTest(unittest.TestCase):
             self.assertFalse(sealed(document, citation, value), citation)
 
 
+class NearIsNotEvidenceTest(unittest.TestCase):
+    """What the first independent review read wrongly: a word near the number is not a word about it."""
+
+    def never(self, cases, wrong):
+        for document, citation in cases:
+            with self.subTest(citation=citation):
+                face = [float(t.replace(",", "")) for t in re.findall(r"\d[\d,]*(?:\.\d+)?(?=\s?[mM]{1,2}\b)", citation)]
+                self.assertFalse(set(sure(document, citation)) & {wrong(f) for f in face})
+
+    def test_lengths_near_money_are_never_millions(self):
+        self.never([(d, d) for d in (
+            "The diver is rated to 300m and the case is 42mm across.",
+            "The vessel is 366 m long with a beam of 51 m and draught of 15.2m.", "Members swim 1,500 m twice a week.", "Water resistance: 50M", "Tape: 50M roll",
+            "Hotels: the beach is 200m from the rooms.", "Each store is 25m from the road.", "Visitors climb 300 m to the summit.", "Options: 50 m, 60 m and 70 m.",
+            "Orders ship on 50 m reels.", "Ethernet Cable 30M Black", "4.5M ladder, aluminium", "The ship draws 12m.", "Households must be within 500 m of a hydrant.")]
+            + [(f"Budget $3m. {line}", line) for line in ("We purchased 600 m of cable.", "We purchased 600 m of fencing.", "Crews raised the kerb by 30 mm.", "The 9 mm bolt costs $2.")]
+            + [(f"(in millions)\nRevenue was $1,842.\n{line}", line) for line in ("The pier is 320 m.", "Crews raised the kerb by 30 mm.")], lambda f: f * M)
+        document = "The bridge spans 420 m and cost $86m to build."
+        self.assertEqual(sure(document, document), [86 * M])
+        self.assertEqual(sure("The tunnel was extended by 850 m at a cost of \u00a340m.", "at a cost of \u00a340m"), [40 * M])
+
+    def test_money_near_a_length_word_is_never_a_length(self):
+        self.never([(d, d) for d in (
+            "Elevation Partners has 45m to deploy.", "Dimensions Group won 45m.", "Altitude Ventures closed 120 m.", "Radius Health: 30m", "Net position: 45m long", "Oil traders are 45 mm long.",
+            "The gap in width between bids was 30m.", "We lost 45m across.", "Price range: 10 m to 20 m", "Annual output is 200 m screens.", "Cable homes passed: 12 m", "Screens: 30 m sold worldwide",
+            "Costs of 45m high by historic standards", "We made 200m plates last year, each weighing 300 g.", "Output was 200 mm tiles. Each weighs 300 g.", "In length of service costs, 12m was booked.")]
+            + [("Segment | FY25 | FY26\nCable | 45 m | 60 m\nWireless | 90 m | 95 m", "Cable | 45 m | 60 m"), ("Fund | Commitment\nElevation Partners | 45m", "Elevation Partners | 45m"),
+               ("Term sheet\nCheque: 12 mm\nPre-money: 48 mm\nDeck weight: 2 kg", "Cheque: 12 mm"), ("Streams: 30 mm\nParcel: 2 kg", "Streams: 30 mm"),
+               ("Proved reserves: 120 mm boe\nPipe diameter: 216 mm\nPipe weight: 40 kg", "Proved reserves: 120 mm boe"), ("Ask: 5 m\nRange: 4 m to 6 m", "Range: 4 m to 6 m")], lambda f: f)
+
+    def test_a_price_with_the_same_digits_as_a_length(self):
+        document = "Width: 20 mm\nPrice: $20\n"
+        self.assertEqual(sure(document, "Price: $20"), [20])
+        self.assertEqual(sure(document, "Width: 20 mm"), [20])
+        self.assertEqual(sure("Width: 20 mm\n", "Width: $20"), [])
+
+
 class WholeRowTest(unittest.TestCase):
     """A quote of a whole table row: each length belongs to the product over it, not to the first one."""
 
@@ -175,11 +219,15 @@ class WholeRowTest(unittest.TestCase):
 
 class OtherShortUnitsTest(unittest.TestCase):
     def test_kelvin_and_karat(self):
-        for line, value in [("Colour temperature: 3000K", 3000), ("Color temperature: 2,700 K", 2700), ("Lamp 3000K", 3000), ("18K gold case", 18), ("Band: 14k gold", 14)]:
+        for line, value in [("Colour temperature: 3000K", 3000), ("Color temperature: 2,700 K", 2700)]:
             with self.subTest(line=line):
                 self.assertEqual(sure(f"Label\n{line}\n", line), [value])
-        for line, value in [("Revenue: 300K", 3e5), ("Salary: $18K", 18e3), ("340K users", 34e4), ("Resistor: 10k", 1e4), ("Gold sales of $18k", 18e3)]:
+        for line, value in [("Revenue: 300K", 3e5), ("Salary: $18K", 18e3), ("340K users", 34e4), ("Resistor: 10k", 1e4), ("Gold sales of $18k", 18e3), ("It shipped 240K cameras", 24e4)]:
             self.assertEqual(sure(f"Label\n{line}\n", line), [value])
+        # kelvin, karat or a name by every sign, but "10K gold coins" may be ten thousand of them
+        for line in ["Lamp 3000K", "Downlight, 4000K", "18K gold case", "Band: 14k gold", "We gave away 10K gold coins", "Video format: 4K", "The charity 10K race",
+                     "A 401K match", "Helium boils at 4.2 K", "Lamp output 4000K a year"]:
+            self.assertFalse([v for v in sure(f"Label\n{line}\n", line) if v != 4.2], line)
 
     def test_bits_and_bytes_are_not_billions(self):
         for line in ["Capacity: 64 b", "Packet size: 12 B", "Payload: 256 b"]:

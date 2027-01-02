@@ -112,7 +112,7 @@ class LengthTest(unittest.TestCase):
     def test_money_and_counts_stay_millions(self):
         for line in ["Market depth: 5mm shares", "Market depth: 5mm", "Order book depth was 5mm shares", "Backlog length: 5mm", "Width: $5mm", "Width: 5mm EUR",
                      "Depth ($): 5mm", "Width: USD 5mm", "The height of 5mm users", "Class B tranche thickness: 5mm", "Revenue: 5mm",
-                     "Depth: 5mm", "Thickness: 5mm"]:
+                     "Depth: 5mm"]:
             with self.subTest(line=line):
                 self.assertEqual(self.reads(f"Update\n{line}\n", line), [5e6])
 

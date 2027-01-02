@@ -928,56 +928,89 @@ _EUROPEAN_RE = re.compile(r"(?<![\d.,])\d{1,3}(?:\.\d{3}){2,}(?![\d.])|(?<![\d.,
 
 # --- short units that are also sizes (Slice 164) --------------------------------------
 # "mm" and "m" are million in finance and a length on a label; "K" is also kelvin and karat, and "b"
-# bits. Each such number is judged where it is printed. A size needs evidence of its own (a currency, a
-# money word, a counted thing, a declared scale) and so does a length. With neither, or with both, the
-# number is METRES: not certain, so the analyzer leaves it out.
+# bits. Each such number is judged where it is printed, and both readings need words attached to the
+# number: a word that is only near it proves nothing ("The bridge spans 420 m and cost $86m", "Elevation
+# Partners won 45m"). With neither, or with both, it is METRES: not certain, so the analyzer leaves it out.
 AS_PRINTED = "as "  # "as mm": printed in this unit, and worth what its digits say
 _PLACES = "places"  # a key no number has: where the digits are that one text prints both ways
 _SHORT_UNITS = ("m", "mm", "k", "b")
+_IF_SHEET = "sheet"  # a length if the text prints another plain one
 LENGTH_NAMES = ("length", "width", "height", "breadth", "diameter", "radius", "circumference", "perimeter", "wingspan", "wheelbase",
-                "dimensions", "altitude", "elevation", "wavelength", "hydrostatic head", "water column", "waterproof rating", "waterproof to")
-_NAMES = "|".join(name.replace(" ", r"\s+") + ("" if name[-1] == "s" or " " in name else "s?") for name in LENGTH_NAMES)
-# The name leads up to the number: "width of each panel: 200 mm", not "at the height of the season we lost 45m".
-_LENGTH_BEFORE_RE = _words(rf"\b(?:{_NAMES})\b(?:[\s:=(|,]+[^\s\d:=(|,][^\s:=(|,]*){{0,4}}[\s:=(|)\d.,-]*(?:(?:mm|cm|m|x|\u00d7|to|and|or|by|[-\u2013])[\s\d.,-]*){{0,6}}$")
-_LENGTH_NAME_RE = _words(rf"\b(?:{_NAMES})\b")
+                "dimensions", "thickness", "altitude", "elevation", "wavelength", "rainfall", "snowfall", "hydrostatic head", "water column", "waterproof rating", "waterproof",
+                "water resistance", "water resistant", "water resist")
+_NAMES = "|".join(name.replace(" ", r"[\s-]+") + ("" if name[-1] == "s" or " " in name or name in ("waterproof", "thickness") or name.endswith("fall") else "s?") for name in sorted(LENGTH_NAMES, key=len, reverse=True))
+# What may stand between a name and its number: "width of each panel: 200 mm", "length is about 5 m". A verb such as "won" may not.
+_LINK = (r"(?:\s*[:=(|,\u2013-]\s*|\s+(?:is|was|are|were|of|to|at|up|down|about|around|approximately|approx\.?|roughly|nearly|over|just|only|between|from|max\.?|maximum|"
+         r"min\.?|minimum|a|an|the|and|or|by|rated|measures|measuring|reaches|reached|when|overall|total|packed|folded|unfolded|open|closed|assembled)\b)")
+_OF_WHAT = r"(?:\s+(?:range|rating|tolerance|overall)\b)?(?:\s+(?:of|at|across|per|for|from|with)(?:\s+(?-i:[a-z][a-z-]*)){1,3}?|\s*\([^()\d]{1,24}\))?"
+_FIGURES = r"(?:[\s\d.,]|(?:mm|cm|m|x|\u00d7|to|and|or|by|[wdhl]|[()|\u2013-])(?![a-z]))*"  # "200 x 100 x", "20 mm -"
+_NAME_LEADS_RE = _words(rf"\b(?:{_NAMES})\b{_OF_WHAT}{_LINK}{{0,4}}{_FIGURES}$")
+_NAME_ENDS_RE = _words(rf"\b(?:{_NAMES})\b(?:\s+(?-i:[a-z]+)){{0,2}}\s*(?:\([^()]*\))?\s*:?\s*$")  # a row or column called this: "Pole length", "Width (max)"
 _NOT_A_LENGTH = (r"(?!-|\s+(?:positions?|term|dated|calls?|puts?|futures?|options?|yield\w*|quality|value|net|earn\w*|growth|income|risk|grade|discounts?|"
-                 r"tail|end|street|school|volume|margin|range|variety|audience|base|moat|pockets?|cuts?)\b)")
+                 r"tail|end|street|school|volume|margin|range|variety|audience|base|moat|pockets?|cuts?|by)\b)")
 _LENGTH_AFTER_RE = _words(
     r"[\s-]*(?:(?:long|wide|tall|high|deep|thick)\b" + _NOT_A_LENGTH +
-    r"|apart\b|away\s+from\b|across\s*(?:$|[.,;)])|square\b(?!\s+(?:feet|foot|ft|met|mi|kilo|yard|inch))"
+    r"|apart\b|away\s+from\b|across\s*(?:$|[.,;)])|square\b(?!\s+(?:feet|foot|ft|met|mi|kilo|yard|inch))|water[\s-]?(?:resist|proof)\w*"
     r"|(?:in|of)\s+(?:(?:overall|total)\s+)?(?:length|width|height|depth|diameter|thickness|circumference|altitude|elevation)\b"
     r"|(?:above|below)\s+(?:sea level|ground|grade|water|the\s+(?:surface|ground|floor|water|waterline|sea))\b"
     r"|(?:x|\u00d7|by)\s*\d[\d.,]*\s*(?:mm|cm|m)\b)")
 _RANGE_ON_RE = _words(r"\s*(?:[-\u2010-\u2014]|to\b|and\b|or\b)\s*\d[\d.,]*\s*(?:mm|m)?(?![a-z\d])")
 _TIMES_BEFORE_RE = _words(r"\d\s?(?:mm|cm|m)\s*(?:\([a-z]\)\s*)?[x\u00d7]\s*$")
 _AREA_AFTER_RE = _words(r"\s?(?:[\u00b2\u00b3]|[23](?![\d.,]*\d))|/\s?(?:s|min|h)\b")
-# Things with a length. In business "Cable" is a segment and "depth" an order book's, so these say nothing in a text about money.
-_THING_RE = _words(
-    r"\b(?:depth|thickness|thick|distance|range|clearance|span|stroke|pitch|bore|gauge|ropes?|cables?|cords?|hoses?|poles?|pipes?|tubes?|rods?|wires?|straps?|"
-    r"ladders?|tapes?|masts?|pools?|hulls?|sleeves?|inseam|chest|waist|hem|threads?|hoods?|lens(?:es)?|screens?|bezels?|dials?|blades?|plates?|sheets?|"
-    r"panels?|fabrics?|foam|holes?|gaps?|waterproof\w*|water[\s-]?resist\w+|rainfall|snowfall|guy\s?lines?|drop)\b")
-_QUANTITY_RE = _words(
-    r"\d[\d,.]*\s?-?(?:hours?|hrs?|days?|weeks?|months?|years?|minutes?|mins?|kg|g|km|cm|miles?|pounds?|lbs?|ounces?|oz|lit(?:re|er)s?|gallons?|acres?|tonnes?|tons?)\b")
-# "Swim 50m a day": a period or a weight near a number is not what it counts.
-_PERIOD_RE = _words(r"\b(?:hours?|days?|weeks?|months?|years?|minutes?|quarters?|kg|km|miles?|pounds?|ounces?|lit(?:re|er)s?|gallons?|kilomet(?:re|er)s?|kilograms?)\b")
+# Things with a length. "Cable" is also a segment and "depth" an order book's: as a label they count only on a product sheet.
+_THING = (r"rope|cable|cord|hose|pole|pipe|tube|rod|wire|strap|ladder|tape|mast|pool|hull|sleeve|hem|thread|hood|lens|screen|bezel|dial|blade|plate|sheet|panel|"
+          r"fabric|foam|hole|lead|reel|roll|spool|fence|fencing|road|track|tunnel|trench|pipeline|piping|tubing|wiring|cabling|bolt|nail|screw|drill|jack|film|glass|board|plank|beam|chain|webbing|zip")
+_THING_LABEL_RE = _words(rf"\b(?:{_THING}|depth|clearance|span|stroke|pitch|bore|gauge|inseam|chest|waist|guy\s?line|case|focus\s+distance|"
+                         r"(?:bluetooth|wireless|operating|remote|beam|detection|sensor|focus)\s+range)s?(?:\s+(?:size|rating))?(?:\s*\([^()\d]*\))?" + rf"{_LINK}{{0,3}}{_FIGURES}$")
+_THING_AFTER_RE = _words(rf"[\s-]*(?:(?-i:[a-z]+)\s+){{0,2}}(?:{_THING})(?!\w|\s+(?:segment|business|division|unit|group|customers|subscribers|homes|sales|revenues?|deal|contract|project)\b)")
+_OF_THING_RE = _words(rf"\s*of\s+(?:(?-i:[a-z]+)\s+){{0,2}}(?:{_THING})s?\b")
+_HINT_RE = _words(rf"\b(?:{_NAMES}|(?:{_THING})s?|depth|thick\w*|distance|range|clearance|span|beam|draught|draft|deep|tall|wide|metres?|meters?|drill\w*|sprint|swim\w*|walk\w*|climb\w*|ran|runway|kerb|beach|road)\b")
 _PHYSICAL_RE = _words(r"\d\s?(?:g|kg|mg|cm|ml|oz|lbs?|inch(?:es)?|grams?|\u00b0\s?[cf]|mah|watts?|lit(?:re|er)s?)\b")
-_FINANCE_RE = _words(
-    r"\b(?:revenues?|sales|income|profits?|earnings|ebitda?|expenses?|capex|expenditures?|dividends?|proceeds|cash|debt|dollars|backlog|bookings|billings|"
+_FINANCE = (
+    r"revenues?|sales|income|profits?|earnings|ebitda?|expenses?|capex|expenditures?|dividends?|proceeds|cash|debt|dollars|backlog|bookings|billings|"
     r"goodwill|borrowings?|loans?|fees?|funds?|funding|payments?|turnover|spend(?:ing)?|liabilit(?:y|ies)|assets|receivables?|payables?|amorti[sz]ation|"
     r"depreciation|arr|mrr|gmv|aum|nav|tam|gdp|valuations?|synerg(?:y|ies)|tranches?|notional|liquidity|credit|budgets?|investors?|shareholders?|equity|"
-    r"impairments?|write-?downs?|restructuring|royalt(?:y|ies)|valued|worth|order\s?books?|market\s+(?:cap\w*|depth|value)|(?:enterprise|deal|contract)\s+value)\b")
+    r"impairments?|write-?downs?|restructuring|royalt(?:y|ies)|valued|worth|order\s?books?|market\s+(?:cap\w*|depth|value)|(?:enterprise|deal|contract)\s+value")
+_FINANCE_RE = _words(rf"\b(?:{_FINANCE})\b")
+# More words of trade: no evidence of a million, but a number in their clause is not plainly a length.
+_TRADE = (
+    r"pric\w+|costs?|offers?|bids?|asks?|cheques?|checks?|tickets?|commitments?|committed|pre-money|post-money|reserves?|positions?|exposure|grants?|awards?|stakes?|deals?|populations?|"
+    r"outputs?|production|produced|produces?|makes?|made|shipped|sold|orders?|ordered|lost|won|closed|raised|gave|given|deploy\w*|backers?|backed|traders?|targets?|guidance|forecasts?|"
+    r"streams?|views?|traffic|impressions|inc|ltd|llc|plc|corp|group|partners|ventures|capital|holdings|health|gas|oil|term sheet|segments?|series\s+[a-h]")
+_TRADE_RE = _words(rf"\b(?:{_FINANCE}|{_TRADE})\b")
+_DEAL_TEXT_RE = _words(rf"\b(?:{_FINANCE}|asks?|cheques?|commitments?|pre-money|post-money|term sheet|segments?|stakes?|backers?|bids?|guidance)\b")
+_HELD_RE = _words(r"\b(?:positions?|traders?|desk|bank|book|short|net)\b")  # "45m long" of these is an amount held
 _MONEY_SIZED_RE = re.compile(rf"(?:[{_SIGNS}]|\b(?:{CURRENCY_CODES})\b)\s?\d[\d,.]*\s?(?:{_SCALE})\b", re.IGNORECASE)
-_AUDIENCE_RE = _words(
-    r"\b(?:people|persons|customers|clients|subscribers|subscriptions|users|members|patients|students|households|accounts|merchants|downloads|installs|"
-    r"visits|visitors|transactions|orders|shipments|deliveries|trips|flights|contracts|followers|viewers|shares|warrants|options)\b")
+_AUDIENCE = (
+    r"people|persons|customers|clients|subscribers|subscriptions|users|members|patients|students|households|homes|accounts|merchants|downloads|installs|"
+    r"visits|visitors|transactions|orders|shipments|deliveries|trips|flights|contracts|followers|viewers|shares|units|barrels|tonnes|seats")
+_GROWN = (r"\s+(?:reached|hit|passed|exceeded|topped|surpassed|totall?ed|numbered|grew|rose|fell|increased|decreased|climbed|declined|expanded|jumped|up|down)"
+          r"(?:\s+(?:to|at|by|about|over|nearly|almost|around|approximately|some|more|than|a|total|of))*")
+# "Downloads: 5m", "Users in Europe hit 12m", "subscribers were 3m"; not "Visitors climb 300 m".
+_COUNTED_BEFORE_RE = _words(
+    rf"\b(?:{_AUDIENCE})\b(?:\s+[a-z-]+){{0,4}}?{_GROWN}\s*$"
+    rf"|\b(?:{_AUDIENCE})\b(?:\s+(?-i:[a-z]+|in\s+[A-Z]\w+)){{0,2}}\s*(?:\([^()]*\)\s*)?(?:[:=|]|\s(?:was|were|is|are|of|totall?ing))\s*(?:(?:about|over|nearly|almost|around|approximately|some)\s+)?$")
+_GROWN_RE = _words(rf"{_GROWN}\s*$")
+_PER_COUNT_RE = _words(r"\s?(?:boe|bbls?|boepd|bopd|s?cf|cfd|mcf|btu|tonnes|ounces|barrels)\b")
 _MANY_RE = _words(r"(?:\w+s|people|staff|personnel|aircraft|square|headcount)")
+# A verb of paying straight before its amount: "raised 30m", not "raised the kerb by 30 mm".
+_PAID_BEFORE_RE = _words(rf"{_PAID_RE.pattern}\s+(?:(?:about|over|for|nearly|almost|around|approximately|some|up|to|a|total|of|another|an|additional|further)\s+){{0,4}}$")
+_GOODS_RE = _words(r"\b(?:sold|shipped|sent|made|produced|delivered|carried|printed|served|handled|processed)\b(?:\s+(?:about|over|nearly|almost|around|some|more|than|another|a|record)){0,3}\s*$")
+_MONEY_AFTER_UNIT_RE = _words(rf"\s+(?:(?:of|in)\s+)?(?:(?-i:[a-z]+)\s+){{0,2}}?(?:{_FINANCE})\b")
 _MM_HEADING_RE = _words(r"(?:\(|\bin\s)\s*mm\b")
-_KELVIN_RE = _words(r"\b(?:temperature|kelvin|cct|(?:warm|cool|neutral)\s+white|daylight)\b")
-_LAMP_RE = _words(r"\b(?:lamps?|bulbs?|leds?|lights?|lighting)\b")
-_KARAT_AFTER_RE = _words(r"\s*(?:(?:solid|rose|white|yellow)\s+)?(?:gold|karats?|carats?)\b")
-_KARATS = ("8", "9", "10", "14", "18", "20", "21", "22", "24")
-_DATA_RE = _words(r"\b(?:bits?|bytes?|packets?|payload|memory|storage|cache|block size|file size|bandwidth)\b")
+_KELVIN_LABEL_RE = _words(r"\bcolou?r\s+temp(?:erature|\.)?(?:\s*\([^()\d]*\))?\s*[:=|]?\s*(?:is|of|\d[\d,]*\s?k?\s*(?:to|-|\u2013))?\s*$")
+# What "K" may be instead of a thousand, by the number before it: a colour temperature, karats, part of a name
+# ("4K video", "10K race", "401K"), or kelvin near absolute zero.
+_LAMP_RE = _words(r"\b(?:temp|temperatures?|kelvin|cct|warm|cool|neutral|daylight|\w*lights?|lighting|lamps?|bulbs?|leds?|luminaires?|white)\b")
+_GOLD_RE = _words(r"\b(?:gold|karats?|carats?|hallmark\w*|purity|jewell?\w*|rings?|necklaces?|bracelets?)\b")
+_K_NAME_RE = _words(r"\b(?:videos?|displays?|tvs?|televisions?|uhd|resolution|screens?|monitors?|cameras?|recording|footage|streaming|projectors?|fps|hdr|models?|races?|runs?|runners?|marathon)\b")
+_KARATS = ("8", "9", "10", "12", "14", "18", "20", "21", "22", "24")
+_COLD_RE = _words(r"\b(?:kelvin|helium|nitrogen|magnets?|super\w*conduct\w*|cooled|cools|boils|freezes|melts|cryo\w*)\b")
+_DATA_RE = _words(r"\b(?:bits?|bytes?|packets?|payload|memory|storage|cache|block|frames?|headers?|buffers?|bandwidth)\b")
+_PERIOD_HEAD_RE = re.compile(r"\b(?:19|20)\d\d\b|\bFY\s?\d|\b[QH][1-4]\b|\b[1-4][QH]\b", re.IGNORECASE)
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"\u201c])")
+_CLAUSE_RE = _words(r";|,\s|(?<!\d)\s(?:and|while|whereas|but|where|which)\s")
+_NO_SUBJECT_RE = _words(r"[\s\d.,$%()-]*(?:mm|m|bn|k|b)?[\s\d.,$%()-]*$|\s*(?:was|were|is|are|rose|fell|grew|reached|totall?ed|up|down|or|to|of|at|compared|versus|vs|from|including|increased|decreased|with|against)\b")
 
 
 def _shouted(text):
@@ -986,74 +1019,114 @@ def _shouted(text):
     return not re.search(r"[a-z]", text) and (len(words) > 1 or any(len(word) > 4 for word in words))
 
 
-def _short_unit(text, match, heads, finance, physical):
-    """What the short unit after one number stands for: ``AS_PRINTED`` with the unit, METRES where it may
-    be either, its size, or ``None`` where nothing says. ``heads`` are the names over it: its row, its column."""
+def _clause_before(before):
+    """The words that lead up to a number: its own clause, and the ones before it while that has no subject
+    of its own ("Revenue, up from last year, was 45 mm")."""
+    cuts = [m.end() for m in _CLAUSE_RE.finditer(before)]
+    while cuts and _NO_SUBJECT_RE.match(before[cuts[-1]:]):
+        cuts.pop()
+    clause = before[cuts[-1]:] if cuts else before
+    opened = clause.rfind("(")
+    if opened >= 0 and ")" not in clause[opened:] and re.search(r"[A-Za-z]{2}", clause[opened:]):
+        clause = clause[opened + 1:]  # "Price: $200 (pole length 2.5 m)"
+    return clause
+
+
+class _Text:
+    """What a whole text says that bears on its short units."""
+
+    def __init__(self, text):
+        self.scaled = detect_scale(text) != 1
+        self.finance = self.scaled or bool(_FINANCE_RE.search(text) or _MONEY_SIZED_RE.search(text))
+        self.deals = self.finance or bool(_DEAL_TEXT_RE.search(text))
+        self.physical = bool(_PHYSICAL_RE.search(text))
+
+
+def _thousand_or_kelvin(word, digits, before, near, known):
+    number = float(digits)
+    if word == "K" and _KELVIN_LABEL_RE.search(before) and 1_000 <= number <= 20_000 and not known.finance:
+        return AS_PRINTED + "k"
+    doubt = (digits == "401" or 1_000 <= number <= 20_000 and _LAMP_RE.search(near) or digits in _KARATS and _GOLD_RE.search(near)
+             or number in (2, 4, 5, 6, 8, 10, 12, 15, 16) and _K_NAME_RE.search(near) or number <= 400 and _COLD_RE.search(near))
+    return METRES if doubt else 1_000
+
+
+def _short_unit(text, match, heads, known):
+    """What the short unit after one number stands for: ``AS_PRINTED`` with the unit, its size, METRES where
+    there is evidence for both, or ``None`` where nothing attached to it says. ``heads`` are the names over
+    it: its row, its column."""
     word, digits = match.group(3), _digits(match)
     unit, size = word.lower(), _SCALE_WORDS[word.lower()]
-    before, after = text[max(0, match.start() - 80):match.start()], text[match.end():match.end() + 60]
+    before, after = text[max(0, match.start() - 120):match.start()], text[match.end():match.end() + 60]
     if "$" in match.group(0) or _MONEY_BEFORE_RE.search(before[-8:]) or re.match(rf"\s*{_CURRENCY}(?!\s?\d)", after, re.IGNORECASE):
         return size
     for _ in range(2):  # "5 to 10 mm thick"
         ranged = _RANGE_ON_RE.match(after)
         after = after[ranged.end():] if ranged else after
+    rest = re.split(r"[;|,]|\.\s", after)[0]
+    clause = _clause_before(before)
+    over = " | ".join(heads)
+    here = f"{over} | {clause} | {rest}"
+    if unit == "k":
+        return _thousand_or_kelvin(word, digits, f"{over} {before}", f"{over} | {before} | {after}", known)
     following = []
-    for said in re.findall(r"[A-Za-z][\w'-]*|\S", after)[:3]:
+    for said in re.findall(r"[A-Za-z][\w'-]*|\S", rest)[:3]:
         if not said[0].isalpha() or said.lower() in _PLAIN_WORD:
             break
         following.append(said)
     following = " ".join(following)
-    marked = _LENGTH_AFTER_RE.match(after) or (_TIMES_BEFORE_RE.search(before) and unit != "k")
-    if following and not marked:
-        named = [m.group(0) for m in _COUNT_RE.finditer(following)] + [m.group(0) for m in _SECURITY_RE.finditer(following)]
-        if any(_MANY_RE.fullmatch(name) for name in named):
+    marked = _LENGTH_AFTER_RE.match(after) or (unit != "b" and _TIMES_BEFORE_RE.search(before))
+    if not marked:
+        named = [m.group(0) for regex in (_COUNT_RE, _SECURITY_RE) for m in regex.finditer(following)] if following else []
+        if any(_MANY_RE.fullmatch(name) for name in named) or _PER_COUNT_RE.match(after):
             return size  # "5m active users"; "a 12 m vessel" is not twelve million of them
-    clause = re.split(r";|[,.]\s|(?<!\d)\s(?:and|while|whereas|but)\s", before)[-1]
-    here = " | ".join([*heads, clause, re.split(r"[;|]|[,.]\s", after)[0][:40]])
-    money = bool(_FINANCE_RE.search(here)) or any(re.search(rf"[{_SIGNS}]", head) for head in heads)
-    near = " | ".join([*heads, _QUANTITY_RE.sub(" ", before[-60:]), _QUANTITY_RE.sub(" ", after[:40])])
-    soft = bool(_MONEY_RE.search(near) or _PAID_RE.search(near.rsplit(" | ", 1)[0]))
     spaced = text[match.start(2) + len(match.group(2)):][:1].isspace()
-    if unit == "k":
-        lamp = _LAMP_RE.search(here) and not finance and 1_000 <= float(digits) < 10_000
-        if word == "K" and (lamp or _KELVIN_RE.search(here)) or digits in _KARATS and _KARAT_AFTER_RE.match(after):
-            return METRES if money or soft else AS_PRINTED + unit
-        return size
-    if not finance:
-        near = _PERIOD_RE.sub(" ", near)
+    led = f"{over} | {clause}"
+    money = bool(_FINANCE_RE.search(led) or _MONEY_AFTER_UNIT_RE.match(rest)) or any(re.search(rf"[{_SIGNS}]", head) for head in heads)
+    soft = (bool(_MONEY_RE.search(led)) or bool(_PAID_BEFORE_RE.search(before))) and (known.finance or not spaced)
+    if re.match(r"\s*of\s+", rest) and not money:
+        soft = False  # "purchased 600 m of fencing"
+    counted = bool(_COUNTED_BEFORE_RE.search(before) or _COUNTED_BEFORE_RE.search(f"{over}:") and not re.search(r"[A-Za-z]{2}", before)) or (
+        not spaced and bool(_GROWN_RE.search(before)) and bool(_COUNT_RE.search(led)))
     if unit == "b":
-        if money or soft or _COUNT_RE.search(near) or _FINANCE_RE.search(near):
+        if money or soft or counted or _COUNT_RE.search(led):
             return size
-        return METRES if _DATA_RE.search(near) else size if word == "B" or finance else None
-    marked = marked or _LENGTH_BEFORE_RE.search(clause) or (not clause.strip(" (") and any(_LENGTH_NAME_RE.search(head) for head in heads))
+        return METRES if _DATA_RE.search(here) else size if word == "B" or known.finance else None
+
+    trade = bool(_TRADE_RE.search(led) or _TRADE_RE.search(following) or _MONEY_AFTER_UNIT_RE.match(rest)) or any(_PERIOD_HEAD_RE.search(head) for head in heads)
+    alone = not re.search(r"[A-Za-z]{2}", clause)
+    label = [head for head in heads if _NAME_ENDS_RE.search(head)] if alone else []
+    marked = marked or _NAME_LEADS_RE.search(clause) or label
+    if marked and _HELD_RE.search(text[max(0, match.start() - 120):match.end() + 60]) and re.match(r"[\s-]*long\b", after, re.IGNORECASE):
+        return METRES
+    if not marked and _OF_THING_RE.match(after) and not money:
+        return AS_PRINTED + unit
+    if not marked and _THING_AFTER_RE.match(after) and not re.match(r"[\s-]*\w+[\s-]+\w*(?:sold|made|shipped)", after):
+        marked = True
     if marked:
-        return METRES if money else AS_PRINTED + unit
-    if word in ("M", "MM") and not (spaced and _shouted(" ".join([*heads, text[:80]]))):
-        if word == "M" or money or soft:
-            return size
+        return METRES if money or soft or trade else AS_PRINTED + unit
     if _AREA_AFTER_RE.match(after):
-        return METRES if money or soft or finance else AS_PRINTED + unit
-    if _THING_RE.search(" | ".join([*heads, clause, following])) and not (_FINANCE_RE.search(near) and not money):
-        return AS_PRINTED + unit if not (money or soft or finance) and (spaced or physical) else METRES
-    if money or _FINANCE_RE.search(near):
+        return METRES if money or soft or trade or known.finance else AS_PRINTED + unit
+    thing = _THING_LABEL_RE.search(clause) or (alone and any(_THING_LABEL_RE.search(head + ":") for head in heads))
+    if thing and not following and not (money or soft or trade or known.deals):
+        return AS_PRINTED + unit if known.physical else _IF_SHEET
+    hinted = bool(_HINT_RE.search(here))
+    if not spaced and not hinted and _GOODS_RE.search(clause) and re.match(r"\s+(?-i:[a-z]+\s+)?[a-z]{3,}s\b", after):
+        return size  # "sold 6.5m copies"
+    if (money or soft or counted) and not (hinted and not (money and not spaced)):
         return size
-    if soft and (finance or (unit == "m" and not spaced)):
+    if word == "M" and not (spaced and _shouted(f"{over} {text[:80]}")) and (known.finance or not hinted):
         return size
-    counted = _COUNT_RE if unit == "m" and not spaced else _AUDIENCE_RE
-    if counted.search(near) or _SECURITY_RE.search(near):
-        return size
-    return None
+    return METRES if hinted or trade or following else None
 
 
 def _short_units(source_text):
     """``(lines, [(line index, where the digits end, digits, reading)])`` for every number the document prints
     with a short unit."""
     lines, out, unsaid, judged = _lines(source_text), [], [], {}
-    scaled = detect_scale(source_text) != 1
-    finance = scaled or bool(_FINANCE_RE.search(source_text) or _MONEY_SIZED_RE.search(source_text))
-    physical = bool(_PHYSICAL_RE.search(source_text))
+    known = _Text(source_text)
     in_mm = [line for line in lines if len(line) < 200 and _MM_HEADING_RE.search(line)]
-    mm_is_money = any(not (_LENGTH_NAME_RE.search(line) or _THING_RE.search(line) or re.search(r"\b(?:sizes?|measure\w*)\b", line, re.IGNORECASE)) for line in in_mm) and not physical
+    mm_is_money = any(not (_HINT_RE.search(line) or re.search(r"\b(?:sizes?|measure\w*)\b", line, re.IGNORECASE)) for line in in_mm) and not known.physical
 
     def judge(index, offset, text, heads):
         for match in _numbers(text):
@@ -1061,14 +1134,18 @@ def _short_units(source_text):
             if unit not in _SHORT_UNITS:
                 continue
             # A text that repeats itself is judged once.
-            same = (text[max(0, match.start() - 82):match.end() + 62], min(match.start(), 82), match.end() - match.start(), *heads)
+            same = (text[max(0, match.start() - 122):match.end() + 62], min(match.start(), 122), match.end() - match.start(), *heads)
             if same not in judged:
-                judged[same] = _short_unit(text, match, heads, finance, physical)
+                judged[same] = _short_unit(text, match, heads, known)
             reading = judged[same]
-            if str(reading).startswith(AS_PRINTED) and (scaled or (unit == "mm" and mm_is_money)):
+            if str(reading).startswith(AS_PRINTED) and (known.scaled or (unit == "mm" and mm_is_money)):
                 reading = METRES
+            if reading == _IF_SHEET:
+                reading = METRES
+                unsaid.append((len(out), _IF_SHEET))
             if reading is None:
-                if scaled and unit != "m":
+                glued = not text[match.start(2) + len(match.group(2)):][:1].isspace()
+                if known.scaled and unit != "m" and glued:
                     reading = _SCALE_WORDS[unit]
                 else:
                     reading = METRES
@@ -1102,12 +1179,14 @@ def _short_units(source_text):
                     heads += [headers[column][:_NEARBY]] + [sign for sign in re.findall(rf"[{_SIGNS}]", headers[0][:_NEARBY])]
                 judge(first + at, offset, cell, heads)
                 offset += len(cell) + 3
-    # A product sheet: "mm" there is millimetres without a word that says so ("Filter thread: 82 mm", "Hood: 67 mm").
-    sheet = not finance and not mm_is_money and (physical or any(str(r).startswith(AS_PRINTED) for *_, r in out))
-    if sheet and _SCALE_WORDS["mm"] not in {reading for *_, reading in out}:
+    # A product sheet that prints one plain length in "mm" means millimetres by the others: "Hood: 67 mm".
+    readings = {reading for *_, reading in out}
+    plain = {AS_PRINTED + "m", AS_PRINTED + "mm"} & readings
+    if plain and _SCALE_WORDS["mm"] not in readings and not (known.deals or mm_is_money):
         for at, unit in unsaid:
-            if unit == "mm":
-                out[at] = (*out[at][:3], AS_PRINTED + unit)
+            if unit == _IF_SHEET or (unit == "mm" and AS_PRINTED + unit in plain):
+                line, end = lines[out[at][0]], out[at][1]
+                out[at] = (*out[at][:3], AS_PRINTED + ("mm" if re.match(r"\s*mm\b", line[end:end + 8], re.IGNORECASE) else "m"))
     return lines, out
 
 
@@ -1261,7 +1340,8 @@ def supported_values(citation, doc_scale=1, classes=None):
             if METRES in in_source or in_source == {UNREAD} or (as_printed and sizes):
                 out.append((value, False))
             elif as_printed:  # a length takes no size, and the citation may not give it a "$" or another unit
-                if "$" not in match.group(0) and (not word or AS_PRINTED + word.lower() in as_printed):
+                sign = "$" in match.group(0) and (word or in_source == as_printed)  # "$20" where "20 mm" is also printed is a price
+                if not sign and (not word or AS_PRINTED + word.lower() in as_printed):
                     out.append((math.copysign(float(digits), value), True))
             elif word:  # the document may print these digits without the word the citation adds
                 out.append((value, not in_source or _SCALE_WORDS[word.lower()] in sizes))

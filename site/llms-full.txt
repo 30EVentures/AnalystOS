@@ -479,28 +479,30 @@ pt pts pct percent usd eur gbp cad aud chf jpy 円 元 원`
 ### Short units that are also sizes (rule 10, since Slice 164)
 
 `mm` and `m` are million in finance and a length on a label; `K` is also kelvin and karat, and `b` bits. Each number printed
-with one is judged where the text prints it, never by the citation. The word lists are in `seal_verify.py`, from
-`LENGTH_NAMES` on; the first of these that applies decides:
+with one is judged where the text prints it, never by the citation, and by words attached to it: a word that is only near it
+proves nothing. The word lists and patterns are in `seal_verify.py`, from `LENGTH_NAMES` on, and are part of this rule. The first of these that applies decides:
 
 1. *A size:* a currency beside it (`$5 mm`, `5mm EUR`), or the plural of a counted thing right after it (`2.1m users`).
-2. *As printed,* when it is marked as a length: after it `long`, `wide`, `tall`, `high`, `deep`, `thick`, `in diameter`, `above sea level`,
-   `x 3 m`; or before it, at most four words away, or as its row or column heading, one of the names listed here. If
-   the same clause or heading also has a money word, it is not certain.
-3. *As printed,* where there is no money word near and none in the whole text: an area or speed (`120 m²`, `5 m/s`), or a thing with a length
-   (`rope`, `cable`, `depth`, `range`), if a space comes before the unit or the text also prints a weight or the like. Otherwise not certain.
-4. *A size:* a money word, or for `m` touching its number a counted thing, near it.
-5. *As printed:* any other `mm`, where the text has no money word and no `mm` that is a size, and prints another length or a weight.
-6. Otherwise not certain; but where the text declares a scale, `mm` and `b` are sizes.
+2. *As printed,* where it is marked as a length: after it `long`, `wide`, `tall`, `high`, `deep`, `thick`, `in diameter`, `above sea level`, `x 3 m`, or a thing
+   with a length (`3 m cable`, `600 m of rope`); or before it, joined by words such as `of`, `is` or `:`, one of the names listed here; or such a name
+   at the end of its row or column heading. Where its clause or heading also speaks of money or trade (`price`, `won`, `Partners`, `2026`), it is not certain.
+3. *As printed:* an area or speed (`120 m²`, `5 m/s`) in a text without money words; and a thing as a label (`Rope: 60 m`, `Depth: 90 mm`) in such a text, if it
+   also prints a weight or a plain length.
+4. *A size:* a money word in its clause or heading, or a counted thing that leads up to it (`Downloads: 5m`, `users in Europe hit 12m`), and no word of length there.
+5. *As printed:* any other `mm` with no word after it, in a text without money words that prints a plain length in `mm` and no `mm` that is a size.
+6. Otherwise not certain. Where the text declares a scale, `mm` and `b` touching their number are still sizes, and a length is not certain.
 
-A capital `M` is a length only by rule 2, or where the whole line is in capitals. `K` is as printed for a colour temperature or beside `gold`; else a thousand.
-`b` is a size with a count near it or a money word anywhere in the text, and `B` always is, except beside words such as `packet` or `memory`.
-In a text that declares a scale, a length is not certain.
-A number taken as printed supports only the value of its digits, and nothing if the citation adds a `$`, a size word or another unit to it.
+A capital `M` is a million unless rule 2 applies or a word of length is near it. `K` is a thousand, as printed after `Colour temperature:`, and not certain where it may be kelvin, karat or
+a name (`3000K` beside `lamp`, `18K` beside `gold`, `4K video`, `401K`). `b` is a size with a count or a money word, and `B` always is, except beside words such as `packet` or `memory`.
+A number taken as printed supports only the value of its digits, and nothing if the citation adds a `$` the text does not print, or a size word.
 Where one text prints the same digits both ways, the citation's own place decides; if it fits both, it is not certain.
+*Not certain* means the analyzer leaves the number out. This verifier still supports it at its size, as before, so that earlier seals hold: a seal made by hand
+with 18,000,000 for `The frontage is 18 m` passes here.
 
 <!-- length names -->
-`length`, `width`, `height`, `breadth`, `diameter`, `radius`, `circumference`, `perimeter`, `wingspan`, `wheelbase`, `dimensions`,
-`altitude`, `elevation`, `wavelength`, `hydrostatic head`, `water column`, `waterproof rating`, `waterproof to`
+`length`, `width`, `height`, `breadth`, `diameter`, `radius`, `circumference`, `perimeter`, `wingspan`, `wheelbase`, `dimensions`, `thickness`,
+`altitude`, `elevation`, `wavelength`, `rainfall`, `snowfall`, `hydrostatic head`, `water column`, `waterproof rating`, `waterproof`,
+`water resistance`, `water resistant`, `water resist`
 <!-- length names -->
 
 A record may also carry `shown_as` and `inputs_shown_as`: the unit the report printed. They are sealed with

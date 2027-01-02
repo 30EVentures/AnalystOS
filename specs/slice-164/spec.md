@@ -18,11 +18,12 @@ Cause, in `analystos/l4/seal_verify.py`: every short unit is multiplied first. "
 ## Goal
 
 1. **A length reads at face value** where the document shows it is one: the words beside it ("6.8 m long", "Width: 200 mm",
-   "hydrostatic head of 5,000 mm"), its row or column heading, or, for "mm", a product sheet with no finance in it.
+   "hydrostatic head of 5,000 mm"), its row or column heading, or, for "mm", a product sheet with no finance in it. The words must be
+   attached to the number: one that is only near it proves nothing, either way.
 2. **A million needs evidence of its own**: a currency, a money word, a declared scale, or a counted thing ("2.1m users").
 3. **With neither, or with both, the figure is left out.** It is never accepted a million times too large.
 4. **Each number is judged where it is printed**, so one "$5 mm" no longer decides every other "mm".
-5. **The same rule for the other short units that are also sizes**: "K" (kelvin, karat), "b" (bits), "B" (bytes).
+5. **The other short units that are also sizes**: "K" that may be kelvin, karat or a name, and "b" or "B" that may be bits or bytes, are left out.
 6. A verified length is shown with its unit ("6.8 m").
 7. **A quote of a whole table row credits each length to its own product.** Found while checking this slice: the second product's
    length went to the first (live for "mm"), because slice 161 looked for it as millions.
@@ -41,4 +42,5 @@ Cause, in `analystos/l4/seal_verify.py`: every short unit is multiplied first. "
 - [ ] the quote cannot supply the evidence: adding "$" or "million" to a length is refused;
 - [ ] a whole row of g, mm and m: the right product accepted, the wrong one refused, also where a number is printed twice;
 - [ ] `docs/seal.md` states the rule; no golden case or saved replay run changes; full suite OK;
-- [ ] an independent review finds nothing blocking.
+- [ ] an independent review finds nothing blocking;
+- [ ] on fresh documents, no money is read as a length and no length as millions.

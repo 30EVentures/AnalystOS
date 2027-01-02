@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2027-01-02T20:02:44.608Z",
+  "generated": "2027-01-02T20:42:44.458Z",
   "entries": [
+    {
+      "id": "ship/analystos/a8edfea5e9ac",
+      "repo": "repo/analystos",
+      "at": "2027-01-02T15:42:35-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #146 from 30EVentures/slice-165-consulting-lengths",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2027-01-02",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 165: the consulting pack reads a length as a length",
+      "refs": {
+        "commit": "a8edfea5e9ac45e63dc919ae7874d0387cf933cc",
+        "pr": "https://github.com/30EVentures/analystos/pull/146"
+      },
+      "digest": "de076aeada45d768cb6f784a07b27086f708c704a7e014c192aaac71759e6ffd"
+    },
     {
       "id": "ship/analystos/a2266ad1bdd5",
       "repo": "repo/analystos",

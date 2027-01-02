@@ -5,6 +5,7 @@ _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconc
 
 ## 2027-01-02
 
+- Merge pull request #145 from 30EVentures/slice-164-lengths-not-millions ([`a2266ad1bdd5`](https://github.com/30EVentures/analystos/commit/a2266ad1bdd5f183538974f33b9d72121309a014))
 - Merge pull request #144 from 30EVentures/slice-163-unclear-owner ([`8533cea80885`](https://github.com/30EVentures/analystos/commit/8533cea808851e78fc0f3e0b93a311bdec094af7))
 
 ## 2026-12-31

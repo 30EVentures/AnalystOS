@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2027-01-02T18:07:26.206Z",
+  "generated": "2027-01-02T20:02:44.608Z",
   "entries": [
+    {
+      "id": "ship/analystos/a2266ad1bdd5",
+      "repo": "repo/analystos",
+      "at": "2027-01-02T15:02:34-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #145 from 30EVentures/slice-164-lengths-not-millions",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2027-01-02",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slice 164: a length is not millions",
+      "refs": {
+        "commit": "a2266ad1bdd5f183538974f33b9d72121309a014",
+        "pr": "https://github.com/30EVentures/analystos/pull/145"
+      },
+      "digest": "19d249bc03ef112d83b52897f0bdba2b32efb551c23111f93feeb03fa88237c7"
+    },
     {
       "id": "ship/analystos/8533cea80885",
       "repo": "repo/analystos",

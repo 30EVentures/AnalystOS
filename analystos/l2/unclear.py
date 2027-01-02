@@ -25,8 +25,12 @@ _PEOPLE = frozenset("customer patient judge user reader visitor tester buyer rev
 _REF_RE = re.compile(r"\b(?:(the\s+other|another|one)\b(?:\s+of\s+(?:(them|the\s+(?:pair|trio)|(?:the\s+(?:two|three|four|five|six)|these|those)(?=\s+(?:" + _VERB + r"|can\b|could\b|would\b|may\b|might\b|also\b)|(?![\s-]+[a-z])))\b"
                      r"|(the\s+(?:two|three|four|five|six)|these(?:\s+(?:two|three|four))?|those(?:\s+(?:two|three|four))?|the)\s+((?:[a-z]+[\s-]+){0,2}?[a-z]{3,}s)\b))?)", re.IGNORECASE)
 # What may stand before "one": the start of a clause, or a word that leads to it. Not "no one", "the cheaper one".
-_LEAD_RE = re.compile(r"(?:^[\s\"'\u201c\u2018(*\u2022\u00b7-]*|[,;:(\u2013\u2014\"\u201c]\s*|\b(?:and|but|or|while|whereas|that|because|although|though|since|as|when|if|so|then|than|before|after|until|once|"
+_LEAD_RE = re.compile(r"(?:^[\s\"'\u201c\u2018(*\u2022\u00b7-]*|[.!?]\s+|[,;:(\u2013\u2014\"\u201c]\s*|\b(?:and|but|or|while|whereas|that|because|although|though|since|as|when|if|so|then|than|before|after|until|once|"
                       r"of|for|in|inside|with|on|at|to|from|by|about|where|only|just)\s+)$", re.IGNORECASE)
+# "On high beam one ran for 9 hours", "Last year one produced 88"; not "in the newer one".
+_OPENING_RE = re.compile(r"^\W*(?:(?:in|on|at|after|during|over|under|with|for|by|from|before|since|within)\s+(?:[\w-]+\s+){1,5}|(?:last|this|next)\s+[a-z]+\s+|[a-z]+ly\s+)$", re.IGNORECASE)
+_ENDS_ADJ_RE = re.compile(r"\b(?:the|an?|this|that|each|every|no|any|which)\s+(?:[a-z-]+\s+)?$", re.IGNORECASE)
+_DID_RE = re.compile(rf"\s+(?:of\s+them\s+|[a-z]+\s+)?(?:{_VERB})", re.IGNORECASE)
 _GAVE_RE = re.compile(r"\b(?:gave|give|gives|awarded|scored|rated|paid|sold|charged|cost|priced|timed|weighed|measured|found|fined|offered|sent|lent)\s+$", re.IGNORECASE)
 _FOR_ONE_RE = re.compile(r",\s*for\s+$", re.IGNORECASE)  # "Moss, for one, lasted 8 hours"
 _DOES_RE = re.compile(rf"\s+(?:(?:[a-z]+ly|still|only|also|just|then|even|never|later|soon|now|alone)\s+)*(?:{_VERB}|(?:can|could|would|may|might|must|did|does|do|came|went|sat|stood|ate|drank|hit|put|let|set|shut|burnt|burst|lay|"
@@ -38,7 +42,7 @@ _BARE_RE = re.compile(r"\s*,?\s*(?:(?:at|only|just|about|around|nearly|roughly|f
 _NOUN_RE = re.compile(r"\s+((?:[a-z]+[\s-]+)??)([a-z]{3,})\b", re.IGNORECASE)
 _CUT_RE = re.compile(r"[;:,\u2013\u2014]\s+|,?\s+(?=(?:and|but|while|whereas|though|although)\s)", re.IGNORECASE)
 _NEW_SUBJECT_RE = re.compile(r"\s*(?:(?:and|but|while|whereas|though|although|so)\s+)?(?:(?:the(?!\s+others?\b)|its?|they|we|i|he|she|an?|both|each|these|our|their|my|your|neither|all)\s|(?:this|that)\s+(?!of\b))", re.IGNORECASE)
-_JOINED_RE = re.compile(r"(?:\s+[a-z]+){0,2}?\s*(?:\([^()]{0,60}\)\s*)?(?:[,/&]|,?\s*(?:and|or|with|against|versus|vs\.?|to|from|alongside|plus)\b)\s*(?:and\s+)?(?:the\s+|both\s+|a\s+|an\s+|its\s+)?$", re.IGNORECASE)
+_JOINED_RE = re.compile(r"\s+(?:was|were|is|has\s+been|had\s+been)\s+[a-z]+ed\s+(?:with|against|alongside|versus)\s+(?:the\s+)?$|(?:\s+(?!(?:in|on|at|for|from|of|by|to|with|during|over|is|was|are|were|has|had)\b)[a-z]+){0,2}?\s*(?:\([^()]{0,60}\)\s*)?(?:[,/&]|,?\s*(?:and|or|with|against|versus|vs\.?|to|from|alongside|plus)\b)\s*(?:and\s+)?(?:the\s+|both\s+|a\s+|an\s+|its\s+)?$", re.IGNORECASE)
 _SET_RE = re.compile(rf"\b({_MANY})\s+((?:[a-z-]+\s+){{0,2}}?[a-z]{{3,}}s)\b", re.IGNORECASE)
 _ADDS_RE = re.compile(r"\b(?:by|from|with|to|had|has|have|at|in|on|across|over|comes?|came|using|for)\s+(?:the\s+)?$", re.IGNORECASE)
 _BOTH_RE = re.compile(r"\b(?:(?:the|these|all)\s+)?(two|both|three)\s+(?:of\s+the\s+)?(?:[a-z-]+\s+)?([a-z]{3,}s)\b", re.IGNORECASE)
@@ -142,7 +146,8 @@ class _Reader:
         """``(word, noun)`` if "one" here can stand for one of the names, else ``None``."""
         text, word = self.text, " ".join(m.group(1).lower().split())
         lead, other = text[start:m.start()], word == "the other"
-        if word == "one" and _FOR_ONE_RE.search(lead) or not _LEAD_RE.search(lead) and not (paired and _GAVE_RE.search(lead)):
+        if word == "one" and _FOR_ONE_RE.search(lead) or not _LEAD_RE.search(lead) and not (paired and _GAVE_RE.search(lead)) \
+                and not (word == "one" and _OPENING_RE.match(lead) and (m.group(2) or not _ENDS_ADJ_RE.search(lead) or re.search(r"\bthe\s+(?:first|second|third|last)\s+[a-z]+\s+$", lead, re.IGNORECASE)) and (m.group(2) or _DID_RE.match(text[m.end():end]))):
             return None
         if m.group(2):
             return word, None
@@ -215,7 +220,7 @@ class _Reader:
         """True when the next sentence says who it was: "That was Moss"."""
         for s, e, names in self.lines[at + 1:at + 2]:
             for n in names:
-                if any(self._same(n[2], c) for c in could_be) and re.match(r"[^,;]{0,80}?\b(?:is|was|were|being|namely)\s+(?:the\s+)?$", self.text[s:n[0]]) and not _NUMBER_RE.search(self.text, s, n[0]):
+                if any(self._same(n[2], c) for c in could_be) and re.match(r"[^,;]{0,80}?\b(?:is|was|were|being|namely)\s+(?:the\s+)?$|\W*(?:that|this|the)\s+[a-z]+(?:\s+[a-z]+)?,\s+(?:the\s+)?$", self.text[s:n[0]], re.IGNORECASE) and not _NUMBER_RE.search(self.text, s, n[0]):
                     return True
         return False
 
@@ -245,7 +250,13 @@ class _Reader:
             words = {" ".join(w.lower().split()) for w in re.findall(r"\b(?:one|another|the\s+other)\b", text[start:end], re.IGNORECASE)}
             paired = "one" in words and len(words) > 1
             pair = paired or bool(re.search(r"\b(?:the\s+other|another|one\s+of\s+(?:them|the|these|those))\b", around, re.IGNORECASE))
-            refs = [(m.start(), m.end(), *r) for m in found for r in [self._refers(m, start, end, paired)] if r]
+            refs, alien = [], False
+            for m in found:
+                ref = self._refers(m, start, end, paired)
+                if ref and not (alien and ref[1] is None and ref[0] != "one" and not m.group(2)):
+                    refs.append((m.start(), m.end(), *ref))
+                elif m.group(1).lower() == "one":
+                    alien = True  # "52 in one month and 31 in another"
             if not refs:
                 continue
             self._the_rest(start, end, refs, names)
@@ -255,7 +266,8 @@ class _Reader:
             what = self._what(where, could_be)
             if pair and len(could_be) == 2:
                 what = what | {r[3] for r in refs if r[3] in _THINGS and not self._more_than_two(r[3])}
-            refs = [r for r in refs if r[3] is None or r[3] in what or isinstance(r[3], tuple) and set(r[3]) & what]
+            fits = [r[3] is None or r[3] in what or isinstance(r[3], tuple) and bool(set(r[3]) & what) for r in refs]
+            refs = [r for i, r in enumerate(refs) if fits[i] and (r[2] == "one" or r[3] is not None or all(fits[:i]))]  # "one customer bought 8, the other 6"
             early = {n for n in names if n[1] <= refs[0][0]} if refs and where == at else set()
             if not refs or any(self._same(n[2], c) for n in names if n not in early for c in could_be) or self._told_next(at, could_be):
                 continue  # "One lasted 8 hours and the other, Fern, lasted 6"

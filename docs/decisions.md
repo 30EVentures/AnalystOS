@@ -4078,3 +4078,9 @@ warning. Everywear's agent proposed the case, and the owner asked for it to be f
 - **The report writer may not settle it.** A fact worded "one of the two lasted 8 hours" cannot be written up as Moss's.
 - **Not covered:** "the former", "the first", "respectively" (the order says whose), an answer given by a later sentence
   ("Moss was the longer-lasting"), and looser wording ("some models"). The memo, workbook and deck do not use this path.
+- **Measured by two blind tests**, each written by a separate agent before it saw the code. The first version marked 24 of 65
+  unclear claims and refused 1 of 181 true ones. After a rewrite, a second set of 30 new documents gave: 58 of 75 unclear
+  claims marked, 247 of 248 true claims accepted, 1 wrongly marked, none refused, and 74 of 81 plain swaps refused. Its extra
+  probe of 34 true claims had 2 more wrongly marked. All three were then fixed, with some of the misses, and have tests; no
+  third blind set was run, so the figures to quote are the second test's. Unclear claims and swaps are still missed.
+- **A fault from slice 162 was fixed on the way**: in "had 15. Pike passed", "Pike" was taken for a unit and lost as a name.

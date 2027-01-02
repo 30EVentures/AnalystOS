@@ -63,7 +63,7 @@ _ASIDE_RE = re.compile(rf"[\"\u201d']?,[\"\u201d']?\s+(?:[^,;]{{1,120}},[\"\u201
 _UNDER_RE = re.compile(r"\b(?:of|to|over|up|down|from|with|for|by|at|in|on|around)\s+(?:the\s+)?$", re.IGNORECASE)
 _FIGURE = r"(?:[$\u20ac\u00a3\u00a5]\s?)?\d[\d,.]*"
 _SLOT_RE = re.compile(rf"(?<![\w.,]){_FIGURE}(?:\s?%|(?:\s+[a-z]+){{1,2}}?)?\s+(in|with|for|among|on|at)\s+(?:the\s+|those\s+on\s+)?([a-z]{{4,30}})(?:\s+(?:group|arm|patients|cohort|users))?(?=\s+(?:and|against|versus|compared)\b|[,.;])")
-_UNIT_RE = re.compile(r"(?<![\w.,])(?!(?:19|20)\d\d\s)\d[\d,.]*\s+(?:million\s+|billion\s+)?([a-z]{2,}-[a-z]{3,}|[A-Z][A-Za-z]{0,3})(?![\w-])")
+_UNIT_RE = re.compile(r"(?<![\w.,])(?!(?:19|20)\d\d\s)\d(?:[\d,.]*\d)?\s+(?:million\s+|billion\s+)?([a-z]{2,}-[a-z]{3,}|[A-Z][A-Za-z]{0,3})(?![\w-])")
 _NUMBERED = frozenset("Game Week Stage Phase Round Day Act Route Zone Level Tier Platform Terminal Gate Unit Group Building Floor".split())
 _TIMES = frozenset("year month week day quart decad".split())
 _NOT_SLOTS = frozenset("total cash time average part addition general line stock advance practice value terms full case fact turn person kind theory half both each spring".split())

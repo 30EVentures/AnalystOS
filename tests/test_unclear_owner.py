@@ -89,6 +89,20 @@ class UnclearTest(unittest.TestCase):
                 ("We tested Moss and Fern. One day Moss ran for 8 hours.", "8 hours", 8, "Moss ran for {value} hours.")):
             self.check(document, (cite, value, sentence, "accepted"))
 
+    def test_what_a_second_blind_test_found(self):
+        for document, cite, value, sentence, want in (
+                ("We tested two batteries, the Batterex and the Helio Nine. One stores 13 kilowatt hours. To be exact, the Batterex stores 10 kilowatt hours and the Helio Nine stores 13.", "One stores 13 kilowatt hours", 13, "The Helio Nine stores {value} kilowatt hours.", "accepted"),
+                ("Mr Dray and Ms Pell sell insurance. Dray sold 52 policies in one month and 31 in another. Pell was on leave.", "31 in another", 31, "Dray sold {value} policies in another month.", "accepted"),
+                ("Two trains, the Heron and the Swift, run to the coast. One train leaves every 20 minutes. That train, the Swift, is always full.", "every 20 minutes", 20, "The Swift leaves every {value} minutes.", "accepted"),
+                ("We took two headlamps, the Corvane and the Tiltlight. On high beam one ran for 9 hours and the other gave out after 5.", "ran for 9 hours", 9, "The Corvane ran for {value} hours.", "unresolved"),
+                ("We run Skerry and Dunmore. Last year one produced 88 gigawatt hours, the other 54.", "produced 88", 88, "Skerry produced {value} gigawatt hours.", "unresolved"),
+                ("Two ferries cross to Inishbeg in summer, the Maeve and the Saint Colm. The office says that one of the boats carries 180 passengers.", "180 passengers", 180, "The Maeve carries {value} passengers.", "unresolved")):
+            self.check(document, (cite, value, sentence, want))
+
+    def test_a_name_after_a_sentence_that_ends_in_a_number(self):
+        document = "Hollis and Pike started at guard. Hollis had 15. Pike passed well and had 11 assists. Hollis played 36 minutes and Pike played 29."
+        self.check(document, ("Pike played 29", 29, "Hollis played {value} minutes.", "refused"), ("Pike played 29", 29, "Pike played {value} minutes.", "accepted"))  # "15. Pike" is not "15 Pike"
+
     def test_the_other_of_two_is_not_the_one_just_named(self):
         document = "Two growers supply us: Bracken Farm and Whitlow Orchards. Bracken Farm picked 84 tonnes and Whitlow Orchards picked 57 tonnes. Bracken Farm pays 14 pounds an hour, the other grower 11 pounds."
         self.check(document, ("11 pounds", 11, "Whitlow Orchards pays {value} pounds an hour.", "accepted"), ("11 pounds", 11, "Bracken Farm pays {value} pounds an hour.", "refused"),

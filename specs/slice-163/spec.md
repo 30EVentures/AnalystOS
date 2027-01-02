@@ -27,8 +27,8 @@ nothing tells the reader that the source does not say which product it was.
 
 ## Done when
 
-- [ ] Everywear's three cases give refused, accepted and unresolved;
-- [ ] the tag and note show in the HTML and PDF reports, tiles and tables, and the sealed record verifies;
-- [ ] no claim in the earlier tests, samples or replay runs changes its result;
-- [ ] a blind test by a separate agent, on documents the author has not seen, is reported as measured;
-- [ ] full suite OK.
+- [x] Everywear's three cases give refused, accepted and unresolved;
+- [x] the tag and note show in the HTML and PDF reports, tiles and tables, and the sealed record verifies;
+- [x] no claim in the earlier tests, samples or replay runs changes its result (25 saved reports came out identical);
+- [x] a blind test by a separate agent, on documents the author has not seen, is reported as measured;
+- [x] full suite OK.

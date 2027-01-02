@@ -704,7 +704,10 @@ class Owners:
             return ()
         names, printed = found.pop()
         axis = self._any_of(names)
-        for start, end in self._found(printed):
+        number = re.match(r"[^\s\d]*\d(?:[\d,.]*\d)?", printed)
+        bare = [] if not number or number.group(0) == printed else [  # "the Helio Nine stores 13."
+            (a, b) for a, b in self._found(number.group(0)) if re.match(r"\s*(?:$|[.,;:)](?!\d)|(?:and|while|but|whereas)\b)", self.text[b:b + 12])]
+        for start, end in [*self._found(printed), *bare]:
             for at in self._number_spots(start, end, value):
                 place, i = self._place(at), self._line(at)
                 line, inside = self.lines[i], at - self.starts[i]

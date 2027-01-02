@@ -75,7 +75,7 @@ class UnclearTest(unittest.TestCase):
                 ("I bought the Tarn kettle and the Bexley kettle. One boiled in 190 seconds. The other one needed 245 seconds.", "needed 245 seconds", 245, "The Tarn kettle needed {value} seconds."),
                 ("We hired Martin Osei and Nadia Quill. It was 3 weeks before one got a laptop, and 5 weeks before the other did.", "3 weeks", 3, "Nadia Quill waited {value} weeks."),
                 ("Castell has three funds: Northgate, Larkspur and Hazel. Larkspur paid 5 percent, and Hazel paid 9 percent. One of the funds lost 37 clients.", "lost 37 clients", 37, "Northgate lost {value} clients."),
-                ("Anders Holm and Tomas Reyes bowled. Later Holm batted well. Coach Nair said that one of the pair had trained on only 3 days.", "3 days", 3, "Holm trained on {value} days.")):
+                ("Anders Holm and Tomas Reyes bowled. In the evening Holm batted well. Coach Nair said that one of the pair had trained on only 3 days.", "3 days", 3, "Holm trained on {value} days.")):
             self.check(document, (cite, value, sentence, "unresolved"))
 
     def test_one_of_something_else(self):

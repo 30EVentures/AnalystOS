@@ -4060,3 +4060,19 @@ offered $33.00." has none, so a claim that swapped them passed. The owner asked 
   586 true claims refused (7 of them by Slice 161 too). After fixes, a new set: 5 of 540 true claims refused (Slice 161: 9),
   and 84 of 147 plain swaps caught (Slice 161: 21), 14 of 49 hard ones (Slice 161: 2). The causes of those five are fixed
   as well and have tests; no third set was written. So about four in ten plain swaps in running text still pass.
+
+## Slice 163 - a number the document gives to "one" of two products is marked unclear (2027-01-02)
+
+"We tested Moss and Fern. One lasted 8 hours and the other lasted 6." The claim "Moss lasts 8 hours" passed with no
+warning. Everywear's agent proposed the case, and the owner asked for it to be fixed.
+
+- **A third result, not a refusal.** The claim may be true, so refusing it would call a true fact false. It is kept with
+  `attribution: "unresolved"` and `attribution_names`, which are sealed with the fact, and counted apart (`unresolved`).
+- **The reader is told** by the tag "unclear which" wherever the figure shows, and by its source note. It uses the same
+  path as "from image", so the page, the PDF, tiles and tables all have it.
+- **Only the plain wording is read** (`analystos/l2/unclear.py`): the names, then a clause about "one", "another" or "the
+  other" with the number in it, and nobody named after that. If the same number stands with one of the names elsewhere
+  in the document, nothing is marked.
+- **The report writer may not settle it.** A fact worded "one of the two lasted 8 hours" cannot be written up as Moss's.
+- **Not covered:** "the former", "the first", "respectively" (the order says whose), an answer given by a later sentence
+  ("Moss was the longer-lasting"), and looser wording ("some models"). The memo, workbook and deck do not use this path.

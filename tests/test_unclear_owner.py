@@ -1,0 +1,141 @@
+"""Slice 163 - a number the document gives to "one" of several names is marked, not refused and not passed as plain fact."""
+
+import contextlib
+import io
+import random
+import time
+import unittest
+
+import pdfplumber
+
+from analystos.l2.analyze import analyze_document
+from analystos.l2.narrate import _build_manifest, _validate_paragraph
+from analystos.l2.owners import Facts
+from analystos.l4.basis import basis_labels, unclear_note
+from analystos.l4.rich_export import render_rich_report
+from analystos.l4.rich_pdf import render_rich_pdf
+from analystos.l4.seal import build_bundle
+from analystos.l4.seal_verify import verify_bundle
+from analystos.packs.replay import ReplayClient
+from tests.test_whose_number import LABELS, difference, quote
+
+PAIR = "We tested Moss and Fern. One lasted 8 hours and the other lasted 6."
+
+
+def analysed(document, *segments, stats=None):
+    with contextlib.redirect_stderr(io.StringIO()):
+        try:
+            return analyze_document(document, "t", client=ReplayClient([{"segments": list(segments)}] * 2), stats=stats)
+        except ValueError:
+            return []
+
+
+def result(document, segment):
+    found = analysed(document, segment)
+    return "refused" if not found else found[0].get("attribution") or "accepted"
+
+
+class UnclearTest(unittest.TestCase):
+    def check(self, document, *claims):
+        for cite, value, sentence, want in claims:
+            with self.subTest(document=document[:60], sentence=sentence, value=value):
+                self.assertEqual(result(document, quote(cite, value, sentence)), want)
+
+    def test_everywears_three_cases(self):
+        for document, want in (("Fern lasts 8 hours and Moss lasts 6.", "refused"), ("Moss lasts 8 hours and Fern lasts 6.", "accepted"), (PAIR, "unresolved")):
+            self.check(document, ("8 hours", 8, "Moss lasts {value} hours.", want))
+
+    def test_who_it_could_be_is_kept(self):
+        fact = analysed(PAIR, quote("One lasted 8 hours", 8, "Moss lasts {value} hours."))[0]
+        self.assertEqual(fact["attribution_names"], ["Fern", "Moss"])
+
+    def test_a_claim_that_names_nobody_or_everybody_is_plain(self):
+        self.check(PAIR, ("One lasted 8 hours", 8, "One of the two lasted {value} hours.", "accepted"), ("One lasted 8 hours", 8, "Moss and Fern lasted up to {value} hours.", "accepted"),
+                   ("the other lasted 6", 6, "Fern lasts {value} hours.", "unresolved"))
+
+    def test_other_ways_to_say_it(self):
+        m = "Moss lasts {value} hours."
+        for document, cite, value in (
+                ("Moss and Fern were tested. Battery life was 8 hours for one and 6 hours for the other.", "8 hours for one", 8),
+                ("Moss was tested against Fern. One lasted 8 hours and the other lasted 6.", "8 hours", 8),
+                ("We tested two phones: Moss and Fern.\n\nOne lasted 8 hours. The other lasted 6 hours.", "lasted 6 hours", 6),
+                ("We tested Moss, Fern and Reed. One lasted 8 hours, another lasted 7 and the third failed.", "another lasted 7", 7),
+                ("We tested Moss and Fern: one of them lasted 8 hours; the other, 6.", "the other, 6", 6),
+                ("We tested Moss and Fern. Each ran until flat. One model lasted 8 hours.", "8 hours", 8)):
+            self.check(document, (cite, value, m, "unresolved"))
+        self.check("We compared Label A and Label B. One weighs 200 g and the other weighs 180 g.", ("180 g", 180, "Label B weighs {value} g.", "unresolved"))
+
+    def test_left_alone_when_the_document_says_or_it_is_about_something_else(self):
+        m = "Moss lasts {value} hours."
+        for document, cite, value, sentence in (
+                ("We tested Moss and Fern. One lasted 8 hours and the other, Fern, lasted 6.", "8 hours", 8, m),
+                (PAIR + " In short, Moss lasted 8 hours.", "8 hours", 8, m),
+                ("We tested Moss. One lasted 8 hours and the other lasted 6.", "8 hours", 8, m),
+                ("We tested Moss and Fern. One customer bought 8 units.", "8 units", 8, "Moss sold {value} units."),
+                ("We tested Moss and Fern. One lasted 8 hours, and the test cost $500.", "$500", 500, "The Moss test cost {value}."),
+                (LABELS, "8 hours", 8, "Label A lasts {value}.")):
+            self.check(document, (cite, value, sentence, "accepted"))
+
+    def test_a_calculation_with_an_unclear_input(self):
+        document = PAIR.replace("6.", "6 hours.")
+        inputs = ("One lasted 8 hours", 8), ("the other lasted 6 hours", 6), 2
+        for sentence, want in (("Moss lasted {value} hours longer than Fern.", "unresolved"), ("Moss and Fern were {value} hours apart.", "accepted"), ("The gap was {value} hours.", "accepted")):
+            with self.subTest(sentence=sentence):
+                self.assertEqual(result(document, difference(*inputs, sentence)), want)
+
+    def test_counted_apart(self):
+        stats = {}
+        analysed(PAIR, quote("One lasted 8 hours", 8, "Moss lasts {value} hours."), quote("the other lasted 6", 6, "The shorter was {value} hours."), stats=stats)
+        self.assertEqual(stats, {"proposed": 2, "verified": 2, "dropped": 0, "unresolved": 1})
+
+    def test_a_written_sentence_may_not_settle_it(self):
+        plain = Facts(analysed(PAIR, quote("One lasted 8 hours", 8, "One of the two lasted {value} hours.")), PAIR)
+        self.assertIsNone(_validate_paragraph("One of the two lasted {{0}}.", plain))
+        self.assertIn("does not say", _validate_paragraph("Moss lasted {{0}}.", plain))
+        marked = Facts(analysed(PAIR, quote("One lasted 8 hours", 8, "Moss lasts {value} hours.")), PAIR)
+        self.assertIsNone(_validate_paragraph("Moss lasted {{0}}.", marked))  # shown with its tag
+        self.assertIn("does not say whether this is Fern or Moss", _build_manifest(marked))
+
+    def test_long_and_odd_text_is_quick(self):
+        rng = random.Random(163)
+        words = ["one", "the other", "Moss", "Fern", "and", ",", ".", "lasted", "8", "6 hours", "for", "of them", "\n", "One"]
+        start = time.time()
+        for _ in range(60):
+            Facts([], " ".join(rng.choice(words) for _ in range(400)))
+        Facts([], "We tested Moss and Fern. " + "one of them " * 5000)
+        Facts([], "one, the other " * 5000)
+        self.assertLess(time.time() - start, 20)
+
+
+class ShownTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.document = PAIR + " The trial cost $500."
+        cls.facts = Facts(analysed(cls.document, quote("One lasted 8 hours", 8, "Moss lasts {value} hours.", "Moss battery life"), quote("$500", 500, "It cost {value}.", "Trial cost")), cls.document)
+        cls.report = {"title": "T", "kpis": [{"label": "Moss battery life", "value_fact": 0, "delta_fact": -1}], "executive_summary": [{"text": "Moss lasted {{0}} and the trial cost {{1}}."}],
+                      "executive_insight": "", "sections": [{"heading": "Battery", "paragraphs": [{"text": "Moss lasted {{0}}."}]}]}
+        cls.html = render_rich_report(cls.report, cls.facts, "c0" * 32, "actual")
+
+    def test_tag_and_note_in_the_page(self):
+        self.assertIn('<span class="horizon-tag">unclear which</span>', self.html)
+        self.assertIn('<div class="basis">unclear which</div>', self.html)
+        self.assertIn("The source does not say here whether this is Fern or Moss.", self.html)
+        self.assertEqual(basis_labels(self.facts[1]), [])
+        self.assertEqual(unclear_note(self.facts[1]), "")
+
+    def test_tag_and_note_in_the_pdf(self):
+        with pdfplumber.open(io.BytesIO(render_rich_pdf(self.report, self.facts, "c0" * 32, "actual"))) as pdf:
+            text = " ".join(" ".join(p.extract_text() or "" for p in pdf.pages).split())
+        self.assertIn("UNCLEAR WHICH", text)
+        self.assertIn("whether this is Fern or Moss", text)
+
+    def test_the_sealed_record_says_so_and_verifies(self):
+        trace = {"tier": "written", "source_hash": "c0" * 32, "segments": self.facts, "report": self.report, "document_text": self.document, "analysis": {}}
+        bundle = build_bundle(trace)
+        record = bundle["facts"][0]["record"]
+        self.assertEqual((record["attribution"], record["attribution_names"]), ("unresolved", ["Fern", "Moss"]))
+        self.assertTrue(verify_bundle(bundle, source_text=self.document)["content_checked"])
+
+
+if __name__ == "__main__":
+    unittest.main()

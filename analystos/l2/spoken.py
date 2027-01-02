@@ -101,6 +101,7 @@ class Spoken:
         self.text, self.is_name, self.measures = text, is_name, measure_words
         self.groups, self.short, self.owners, self.names, self.also = [], {}, {}, [], {}
         sentences = [s for paragraph in self._paragraphs(lines, starts) for s in self._sentences(*paragraph)]
+        self.sentences = sentences
         self._collect(sentences, lines)
         if len(self.known) < 2:
             return

@@ -1079,12 +1079,18 @@ def analyze_document(document_text, title, client=None, stats=None):
             reason = owners.problem(result)
             result = None if reason else result
         if result is not None:
+            could_be = owners.unclear(result)
+            if could_be:  # the document gives it to "one" of them: neither refused nor plain fact (Slice 163)
+                result.update(attribution="unresolved", attribution_names=list(could_be))
             verified.append(result)
         elif reason:
             reasons.append(reason)
     if stats is not None:
         stats.update(proposed=len(raw_segments), verified=len(verified),
                      dropped=len(raw_segments) - len(verified))
+        unresolved = sum(s.get("attribution") == "unresolved" for s in verified)
+        if unresolved:
+            stats["unresolved"] = unresolved  # part of ``verified``: quote and number hold, whose it is does not show
 
     if not verified:
         # Everything about the failure, to Vercel's function logs only (never

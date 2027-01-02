@@ -18,8 +18,9 @@ as before; so is a claim about a number the document puts under no name.
 import re
 from collections import Counter
 
-from analystos.l4.seal_verify import _digit_after, _digit_before, _numbers, _TRAILING_SCALE_RE, match_key
+from analystos.l2 import unclear
 from analystos.l2.spoken import Spoken, has_it, is_place, leads_to
+from analystos.l4.seal_verify import _digit_after, _digit_before, _numbers, _TRAILING_SCALE_RE, match_key
 from analystos.l4.two_items import _OTHER_PERIOD_RE, period_token
 
 LESS = "less|lower|lighter|fewer|smaller|shorter|cheaper"
@@ -298,7 +299,8 @@ class _Axis:
 class _Place:
     """What one printed number stands under: ``(axis, own names)`` pairs, and every item its line names."""
 
-    def __init__(self, stands, nearby=(), total=False, rows=(), spoken=None):
+    def __init__(self, stands, nearby=(), total=False, rows=(), spoken=None, one_of=None):
+        self.one_of = one_of
         self.rows, self.spoken = rows, spoken or {}
         self.nearby = frozenset(nearby)
         self.stands = [(axis, frozenset(own)) for axis, own in stands if own and len(axis.names) > 1]
@@ -320,6 +322,7 @@ class Owners:
         self.spoken = Spoken(self.text, self.lines, self.starts, _can_be_item, _MEASURE_WORDS, _MOST_NAMES, self.items.names)
         self.groups = [_Axis(names, True, self.spoken.short[k]) for k, names in enumerate(self.spoken.groups)]
         self.everyone = _Axis(self.spoken.names, True, self.spoken.also)
+        self.one_of = unclear.read(self.spoken, self.items)  # Slice 163
 
     # --- the document's own structure ---
 
@@ -622,7 +625,7 @@ class Owners:
             told = [m for m in self.fields.mentions(line[low:inside]) if re.match(r"\s*(?:[:=\t]|[\u2013\u2014-]\s|$)", line[low + m[1]:inside]) or low + m[0] == len(line) - len(line.lstrip())]
             stands.append((self.fields, [told[-1][2]] if told else [self.field_of[i]]))
         digit = re.compile(r"\d").search(self.text, at, at + 4)
-        return _Place(stands, named, spoken=self.spoken.owners.get(digit.start()) if digit else None)
+        return _Place(stands, named, spoken=self.spoken.owners.get(digit.start()) if digit else None, one_of=self.one_of.get(digit.start()) if digit else None)
 
     def _every_name(self, text):
         return sorted(m for axis in (self.items, *self.groups) for m in axis.mentions(text))
@@ -653,6 +656,47 @@ class Owners:
         if segment.get("type") == "computed":
             return self.computed_problem(label, sentence, segment.get("citation") or [], segment.get("operands") or [], segment.get("operation"))
         return None
+
+    def unclear(self, segment):
+        """The names a verified segment's number could be for, when the document gives it to "one" of them and
+        the segment says which; otherwise ``()``. The claim may be true, so this is not a ``problem``."""
+        at = _VALUE_RE.search(str(segment.get("sentence") or ""))
+        return self._unclear(segment, [(str(segment.get("label") or ""), None)] + ([(str(segment["sentence"]), at.start())] if at else []))
+
+    def _unclear(self, segment, texts):
+        if segment.get("value") is None or not self.one_of:
+            return ()
+        pairs = [(segment.get("citation"), segment["value"])] if segment.get("type") == "quote" else \
+            zip(segment.get("citation") or [], segment.get("operands") or []) if segment.get("type") == "computed" else ()
+        for citation, value in pairs:
+            names = self._could_be(citation, value)
+            axis = _Axis(names, True)
+            for text, at in texts if names else ():
+                if at is not None and at > _WINDOW:
+                    text, at = text[at - _WINDOW:], _WINDOW
+                text = text[:2 * _WINDOW]
+                said = self._label_names(axis, text) if at is None else axis.credits(text, at)[0]
+                if said and said != set(names):
+                    return names
+        return ()
+
+    def _could_be(self, citation, value):
+        """The names one printed number could be for, unless the same number stands with one of them elsewhere."""
+        found = {place.one_of for place in self.places(citation, value)}
+        if len(found) != 1 or None in found:
+            return ()
+        names, printed = found.pop()
+        axis = _Axis(names, True)
+        for start, end in self._found(printed):
+            for at in self._number_spots(start, end, value):
+                place, i = self._place(at), self._line(at)
+                line, inside = self.lines[i], at - self.starts[i]
+                begin = max((m.end() for m in re.finditer(r"[.!?]\s+", line[:inside])), default=0)
+                stop = re.compile(r"[.!?](?:\s|$)").search(line, inside)
+                own = set().union(*(own for a, own in place.stands if a.items), *(who for who, _ in (place.spoken or {}).values()))
+                if not place.one_of and (own & set(names) or axis.mentions(line[begin:stop.start() if stop else len(line)])):
+                    return ()
+        return names
 
     def quote_problem(self, label, sentence, citation, value):
         label, at = label[:_WINDOW], _VALUE_RE.search(sentence)
@@ -895,6 +939,9 @@ class Owners:
         if at is not None and at > _WINDOW:
             text, at = text[at - _WINDOW:], _WINDOW
         text = text[:2 * _WINDOW]
+        could_be = self._unclear(fact, [(text, at)]) if fact.get("attribution") != "unresolved" else ()
+        if could_be:
+            return f"credits it to one name, but the document does not say whether it is {' or '.join(could_be)}"
         if fact.get("type") == "quote":
             return self._first_problem([(text, at)], self.places(fact.get("citation"), fact.get("value")))
         values = list(fact.get("operands") or [])

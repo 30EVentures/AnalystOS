@@ -4147,5 +4147,10 @@ The consulting pack accepted "6.8 m long" only as 6,800,000. Its reader sees a f
 - **A length is never months, and is never added to or compared with a client's figure that prints no unit.** A ratio of the two is allowed.
 - **First blind review (87 texts, 402 figures, before its findings were fixed):** lengths 55 right, 78 left out, 3 wrong (before: 0, 2, 134);
   amounts 203 right, 41 left out, 0 wrong (before: 230, 14, 0); unclear 20 of 22 refused (before: 0).
+- **Second blind review (76 texts, 317 figures, before its findings were fixed):** lengths and names 81 right, 40 left out, 1 wrong (before:
+  0, 0, 122); amounts 154 right, 20 left out, 0 wrong (before: 174, 0, 0); unclear 20 of 21 refused (before: 0). It blocked on one fault:
+  "need 200 metres of pipe and have 150 in the yard" could no longer be subtracted. A plain number is now let through, and only one printed
+  with a size ("12m", "40k") clashes with a length. It also found "12B Station Road" read as billions, "Site notes: north wall 8m" as
+  millions, and time growing with the square of a long line. All three are fixed here. **The first two are still in the main checker.**
 - **Known gaps.** Amounts said loosely are left out: "New oven 3.2m", "online 2.1m", "20m loaves a year", "Lender will do 2.5m". "Sales of 12mm are
   strong" still reads as millions. A quote with a pound or euro sign is refused, as before this slice: the pack's money unit is dollars.

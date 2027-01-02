@@ -26,7 +26,7 @@ Cause: `find_numbers` multiplies every "m", "mm", "k" and "b" it sees. It is giv
 
 ## Not in this slice
 
-- "mm", "b" and a spaced "m" with no evidence: refused, never guessed from the tone of the text.
+- "mm" and a spaced "m" or "b" with no evidence: refused, never guessed from the tone of the text.
 - A number the model writes in prose beside a tag ("6.8 m [F1]"): refused, as before.
 
 ## Done when
@@ -36,4 +36,5 @@ Cause: `find_numbers` multiplies every "m", "mm", "k" and "b" it sees. It is giv
 - [x] a length is refused as months, and cannot be added to another unit;
 - [x] an unclear figure is refused at both sizes, with a message that says what to do;
 - [x] no golden case, sample or saved consulting run changes; full suite OK;
-- [ ] an independent review on client texts written before seeing the code finds nothing blocking, and its first result is recorded.
+- [ ] an independent review on client texts written before seeing the code finds nothing blocking, and its first result is recorded
+  (two reviews; the second found a blocking fault, which is fixed and tested but was not reviewed again).

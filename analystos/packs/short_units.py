@@ -20,19 +20,19 @@ _FEW = r"(?:\s+(?:about|over|around|nearly|almost|roughly|approximately|just|onl
 # What an amount can be the amount of. The word must be the one the number belongs to: "market" is, "market stall" is not.
 _AMOUNT = (r"turnover|revenues?|sales|profits?|loss(?:es)?|income|earnings|takings|ebitda|arr|mrr|gmv|aum|costs?|expenses?|overheads?|bills?|invoices?|rent|payroll|wages|salar(?:y|ies)|"
            r"budgets?|spend(?:ing)?|marketing|capex|debts?|loans?|overdraft|mortgage|borrowings?|bonds?|cash|savings|reserves?|funds?|funding|grants?|donations?|legac(?:y|ies)|endowment|"
-           r"investments?|valuation|market|rounds?|penalt(?:y|ies)|fuel|energy|targets?|offers?|bids?|quotes?|estimates?|prices?|fees?|fines?|tax|stock|inventory|backlog|pipeline|order\s+book|burn|total|number|figure|"
+           r"investments?|valuation|market|subsid(?:y|ies)|memberships?|rounds?|penalt(?:y|ies)|fuel|energy|targets?|offers?|bids?|quotes?|estimates?|prices?|fees?|fines?|tax|stock|inventory|backlog|pipeline|order\s+book|burn|total|number|figure|"
            r"traffic|footfall|attendance|downloads|views|users|customers|members|subscribers|visitors|visits|audience|followers")
-_HEAD_RE = _words(rf"\b(?:{_AMOUNT})(?:\s+(?:needed|required|sought|overall|today|now|alone|combined))?\s*$")
+_HEAD_RE = _words(rf"\b(?:{_AMOUNT})(?:\s+(?:needed|required|sought|overall|today|now|alone|combined|limit|plan|gap|cap|bill|totals?|(?:bring|brings|brought)\s+in|made\s+up|cut\s+to|(?:fell|rose|grew|down|up)\s+to))?\s*$")
 _IS_RE = _words(r"(?:\s*[:=]|\s+(?:(?:is\s+|are\s+)?sitting\s+at|is|are|was|were|will\s+be|would\s+be|comes?\s+to|came\s+to|stands?\s+at|stood\s+at|(?:is\s+|are\s+)?sit(?:s|ting)?\s+at|runs?\s+at))" + _FEW)
 _WHOSE_RE = _words(r",|\s(?:on|for|of|in|at|from|to|per|with|across|over|last|this|next|that|which|we)\s")
 _PRONOUN_RE = _words(r"\b(?:it|that|this|they|we|which|what|who|there|those|these|he|she)\s*$|^\W*$")
 # A verb whose object is money, straight before its amount.
 _PAYS_RE = _words(r"\b(?:turn(?:s|ed|ing)?\s+over|spen[dt]s?|spending|ow(?:e|es|ed|ing)(?:\s+(?:the\s+)?(?:bank|hmrc|lenders?|suppliers|creditors|them|him|her))?|borrow(?:s|ed|ing)?|rais(?:e|es|ed|ing)|invest(?:s|ed|ing)?|writ(?:e|es|ing)\s+off|wrote\s+off|"
                   r"written\s+off|sav(?:e|es|ed|ing)|burn(?:s|ed|ing)?(?:\s+through)?|pa(?:y|ys|id|ying)|cost(?:s|ing)?(?:\s+(?:us|them|you))?|los(?:e|es|ing)|lost|worth|"
-                  r"quoted(?:\s+us)?|earn(?:s|ed|ing)?|(?:put|putting)\s+in)" + _FEW)
+                  r"quoted(?:\s+us)?|earn(?:s|ed|ing)?|fin(?:e|ed)(?:\s+us)?|claim(?:s|ed|ing)?|(?:bring|brings|brought|bringing)\s+in|(?:put|putting)\s+in)" + _FEW)
 _SOLD_FOR_RE = _words(r"\b(?:sold|sell|buy|bought|acquired|hit\s+us|fined\s+us|sued\s+us)\b[^.,;\d]{0,40}\sfor\s*$")
 _IN_MONEY_RE = _words(r"\s*(?:in|from|at)\s+(?:the|our)\s+bank\b|\s+(?:of|in)\s+(?:annual\s+)?(?:cash|revenues?|sales|debt|savings|funding|stock|turnover|profit|costs|income|donations|grants|arr)\b")
-_SEEN_RE = _words(r"\s+(?:page\s?)?(?:views|hits|streams|plays|clicks|visits|downloads|impressions|listeners|readers|viewers|players|fans)\b|\s+(?:business|company|turnover)\b")
+_SEEN_RE = _words(r"\s+(?:page\s?)?(?:views|hits|streams|plays|clicks|visits|downloads|impressions|passengers|visitors|followers|subscribers|users|customers|members|people|listeners|readers|viewers|players|fans)\b|\s+(?:business|company|turnover)\b")
 _SENDS_RE = _words(r"\b(?:sell|ship|send|carry|deliver|handle|make|print|process|move|serve|bake|brew|pack|get)(?:s|es)?" + _FEW)
 # Growth, years and "we need 15m to open" say "amount" only of a business, in a text that talks of money and prints no physical unit.
 _WE_RE = _words(r"\b(?:we|i|they|rivals?|competitors?|compan(?:y|ies)|business(?:es)?|firms?|groups?|investors)\b|^\W*(?:did|made|want|hoping|aiming|need|hit|do)\b")
@@ -48,30 +48,44 @@ _PLURAL_RE = _words(r"\s+(?!(?:across|plus|less|is|was|as|this|its|has|does|alwa
 _COMES_FROM_RE = _words(r"\b(?:com(?:e|es|ing)\s+from|(?:profits?|margins?)\s+on)\s*$")
 _A_HIGH_RE = _words(r"\s*(?:high|low)\s*(?:$|[.,;]|(?:in|of|for|last|this|set|back)\b)")
 _LASTS_RE = _words(r"\b(?:contracts?|leases?|terms?|warrant(?:y|ies)|subscriptions?|agreements?|tenanc(?:y|ies)|deals?|loans?|notice|payback|projects?)\b[^.;,\d]{0,20}$")
+# These count as money in an annual report and not in a client's note: "Site notes: north wall 8m".
+_WEAK = ("notes", "equipment", "interest", "consideration", "provision", "provisions", "guidance", "securities", "plant")
+# "Flat 3B", "Gate 14M": part of a name.
+_PLACE_RE = _words(r"\b(?:flat|gate|unit|room|suite|bay|plot|floor|row|seat|platform|apartment|apt|building|block|route|bus|stand|stall|no\.?|number|at|highway|hwy|exit)\s*$")
 _K_NAME_RE = _words(r"\b(?:couch|train(?:s|ing)?|park\s?run|runs?|running|race[sd]?|racing|marathon|shoot(?:s|ing)?|film(?:s|ed|ing)?|footage|video|edit(?:s|ing)?|won\s+the)\b")
+
+
+_CONTEXT = 300  # characters on each side of a number that can say what it is
 
 
 @lru_cache(maxsize=8)
 def _document(client_text):
-    return detect_scale(client_text), document_classes(client_text)
+    """What one client text says as a whole, and its lines folded as quotes are."""
+    money = detect_scale(client_text) != 1 or any(regex.search(client_text) for regex in (_FINANCE_RE, _GROWING_RE, _SIGN_RE))
+    return (detect_scale(client_text), document_classes(client_text), money, bool(_PHYSICAL_RE.search(client_text)),
+            [match_key(line) for line in client_text.splitlines()], match_key(client_text))
 
 
 def _places(quote, token, client_text):
-    """``[(words before, words after)]`` for each line of ``client_text`` that holds ``quote``, or ``[]`` where the
-    quote is not within one line."""
-    key, found = match_key(quote), []
+    """``{(words before, words after)}`` the number, for each place in ``client_text`` that ``quote`` can come from."""
+    key, found = match_key(quote), set()
     lead = len(match_key(quote[:token.start] + "0")) - 1  # where the number starts, spaces before it kept
     tail = len(match_key(quote[:token.end]))
-    for text in (*client_text.splitlines(), None):
-        if text is None:
+    *_, lines, whole = _document(client_text)
+    for folded in (*lines, None):
+        if folded is None:
             if found:
                 break
-            text = client_text  # a quote may run over a line break: "We turn over\n12m a year"
-        folded, start = match_key(text), 0
+            folded = whole  # a quote may run over a line break: "We turn over\n12m a year"
+        start = 0
         while key and (start := folded.find(key, start)) >= 0:
-            found.append((folded[:start + lead], folded[start + tail:]))
+            found.add((folded[max(0, start + lead - _CONTEXT):start + lead], folded[start + tail:start + tail + _CONTEXT]))
             start += 1
     return found
+
+
+def _sentence(before):
+    return re.split(r"[.!?]\s+", before)[-1]
 
 
 def _rest(after):
@@ -100,12 +114,15 @@ def _a_length(before, after):
     if noun and not any(regex.search(noun.group(0)) for regex in (_COUNT_RE, _SECURITY_RE, _FINANCE_RE, _MONEY_RE, _SEEN_RE, _GOES_ON_RE)) and not _GOODS_NAME_RE.match(after):
         return True
     owner = _belongs_to(before)
+    said = [word.lower() for word in _MONEY_RE.findall(_clause_before(_sentence(before)))]
+    if said and set(said) <= set(_WEAK) and not _PAYS_RE.search(before) and not re.search(rf"\b(?:{'|'.join(_WEAK)})\b\W*(?:(?:is|are|was|were|of|at)\s+)?$", before, re.IGNORECASE):
+        return True
     return bool(owner) and not (_HEAD_RE.search(owner) or _PRONOUN_RE.search(owner) or _COUNT_RE.search(owner.split()[-1]) or _MONEY_RE.fullmatch(owner.split()[-1]))
 
 
 def _an_amount(before, after, money, physical):
     """True if the client's words say that one "12m" is money or a count."""
-    before = re.split(r"[.!?]\s+", before)[-1]
+    before = _sentence(before)
     clause, rest, owner = _clause_before(before), _rest(after), _belongs_to(before)
     word = re.match(r"\s*([a-z][\w'-]*)", rest, re.IGNORECASE)
     noun = word and word.group(1).lower() not in _PLAIN_WORD and not _GOES_ON_RE.match(word.group(1)) and word.group(1).lower() != "so"
@@ -128,13 +145,17 @@ def read(quote, token, client_text):
     unit = _SHORT_RE.search(token.text.strip())
     if token.value is None or token.kind is not None or not unit:
         return token.value, False
-    scale, classes = _document(client_text)
+    scale, classes, money, physical, *_ = _document(client_text)
     sure = {value for value, certain in supported_values(quote, scale, classes) if certain}
     places, letter = _places(quote, token, client_text), unit.group(1).lower()
-    tight = not re.search(r"[\s-]m?m$", token.text.strip(), re.IGNORECASE)
+    tight = not re.search(r"[\s-](?:m?m|b)$", token.text.strip(), re.IGNORECASE)
     if sure == {token.value}:
-        if letter == "b" and re.search(r"\sb$", token.text) and not all(_FINANCE_RE.search(before) or _PAYS_RE.search(before) for before, _ in places):
-            return None, False  # "We store 64 b per record": a counted thing in the sentence does not make bits into billions
+        if letter == "b" and not all(_FINANCE_RE.search(_sentence(before)) or _PAYS_RE.search(before) or _HEAD_RE.search(_belongs_to(before) or "")
+                                     or _IN_MONEY_RE.match(after) or _SEEN_RE.match(after) or _COUNT_RE.match(after.strip()) or token.text.strip()[-2].isdigit() and _PLURAL_RE.match(after) for before, after in places):
+            return None, False  # "We store 64 b per record", "12B Station Road"
+        if not re.search(r"\s[a-z]+$", token.text.strip(), re.IGNORECASE) and any(
+                _PLACE_RE.search(before) and re.match(r"\s*(?:$|[.,;]|(?:is|was|has)\b)", after) and not (_FINANCE_RE.search(_sentence(before)) or money and re.search(r"\bat\s*$", before)) for before, after in places):
+            return None, False  # "Flat 3B is empty"
         if letter == "k" and re.fullmatch(r"(?:4|5|8|10)\s?k", token.text.strip(), re.IGNORECASE) and any(
                 _K_NAME_RE.search(_clause_before(before) + " | " + _rest(after)) for before, after in places):
             return None, False  # "couch to 5k", "we shoot in 4k"
@@ -146,9 +167,7 @@ def read(quote, token, client_text):
     if sure:
         value = sure.pop() if len(sure) == 1 else None
         return value, value is not None and value != token.value
-    if letter == "m" and tight and places:
-        money = scale != 1 or any(regex.search(client_text) for regex in (_FINANCE_RE, _GROWING_RE, _SIGN_RE))
-        physical = bool(_PHYSICAL_RE.search(client_text))
-        if all(_an_amount(before, after, money, physical) for before, after in places) and not any(_a_length(before, after) for before, after in places):
+    if letter in ("m", "b") and tight and places:
+        if all(_an_amount(before, after, money and letter == "m", physical) for before, after in places) and not any(_a_length(before, after) for before, after in places):
             return token.value, False
     return None, False

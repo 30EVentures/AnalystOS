@@ -538,11 +538,13 @@ _ADDS = ("sum", "average", "difference", "remainder", "growth_percent", "percent
 
 
 def _mixes_a_length(op, inputs, by_id):
-    """True if a length is added to, or compared with, a client's figure that prints no unit: 6.8 m plus 12m of revenue."""
+    """True if a length is added to, or compared with, a client's figure that prints a size and no unit: 6.8 m plus 12m of revenue.
+    "We need 200 metres of pipe and have 150" says the unit once, so a plain number is let through."""
     def unit(fid):
         figure = by_id[fid]
         if figure["basis"] == "client" and figure["unit"] in ("count", "other"):
-            return unit_name(unit_printed(figure)) or "none"
+            read = [t for t in find_numbers(str(figure.get("quote") or "")) if re.search(r"[a-z]", t.text, re.IGNORECASE)]
+            return unit_name(unit_printed(figure)) or ("none" if read else "")
         if figure["basis"] == "computed" and figure.get("operation") in ("sum", "average", "difference", "remainder"):
             return unit(figure["inputs"][0])
         return ""

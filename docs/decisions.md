@@ -4106,6 +4106,10 @@ independent tester while measuring slice 162; it was live. Replaces two rules of
   again: "our 26m panel of registered members", "4m wire transfers", "Altitude | Seed | 12m". An "m" touching its number is how millions are written, so a noun
   after it no longer makes it a length, save a few ("10m hose") that end the phrase. The other way, "the loan paid for a 28m yacht" and "sales of 20 mm pavers" were millions;
   a thing that is measured, not a sum, now leaves the figure out. So does a round "4000K" without money or a count.
+- **A third review, on 61 fresh documents (355 figures):** sizes 71 right, 103 left out, 5 wrong (main: 0, 76 and 103); money 168 right, 8 left out, none wrong
+  (main: 174, 2, 0). True lengths refused in comparisons: 18 of 100 (main: all 100); wrong product accepted: 0 of 156. The five ("joints at 6 m centres", "77 K",
+  "4.2 K", "3,000K and 4,000K versions", "4,000K" under "Colour") and four attack lines that main had left out ("sold 18m yachts", "nine 60 m wells") were closed after it, so those
+  numbers describe the version before. On its attacks no figure is now wrong that main had not wrong. That last edit has had no review of its own.
 - **Things are weaker evidence than measures.** "Length" and "height" decide on their own. "Cable" and "depth" are also a segment and an order
   book's, so as labels they count only on a product sheet: no money words, and a weight or a plain length printed too.
 - **A whole table row of lengths is credited to the right product.** `Owners._number_spots` (slice 161) looked for the claimed
@@ -4121,6 +4125,7 @@ independent tester while measuring slice 162; it was live. Replaces two rules of
 - **The price:** a bare "mm" or "b" with no money word near it ("The pipeline stands at 90mm") used to be read as millions and is now left out.
 - **Earlier seals that now fail:** those that sealed a plain length as millions. Where the text leaves it open the seal verifier still supports the
   millions, so that true earlier seals hold; only the analyzer leaves such a figure out.
-- **Known gaps.** Two products described in prose with one verb ("Stickfast tape is 48 mm wide. Gripwell tape is 36 mm wide.") can still be confused, as with
+- **Known gaps.** A money word in the same clause still makes a size of a length: "The fee rises once excavation passes 6m", "Extra cost for 8mm: £14", "Sales of 45mm units fell".
+  Main reads these the same way. Telling them apart needs grammar, not word lists. Two products described in prose with one verb ("Stickfast tape is 48 mm wide. Gripwell tape is 36 mm wide.") can still be confused, as with
   grams. The consulting pack has its own number reader, which still takes "6.8 m" as millions. It is a word list, so a length said in
   other words is left out. "45m" as minutes is left out.

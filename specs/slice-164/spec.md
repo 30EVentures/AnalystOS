@@ -36,11 +36,12 @@ Cause, in `analystos/l4/seal_verify.py`: every short unit is multiplied first. "
 
 ## Done when
 
-- [ ] the fault above is a test that failed first and now passes, through the analyzer and the seal verifier;
-- [ ] "$5 mm", "revenue of 6.8m", "$ in mm", "2.1m users" still read as millions, also beside lengths in one document;
-- [ ] a text with no evidence either way is refused at both sizes;
-- [ ] the quote cannot supply the evidence: adding "$" or "million" to a length is refused;
-- [ ] a whole row of g, mm and m: the right product accepted, the wrong one refused, also where a number is printed twice;
-- [ ] `docs/seal.md` states the rule; no golden case or saved replay run changes; full suite OK;
-- [ ] an independent review finds nothing blocking;
-- [ ] on fresh documents, no money is read as a length and no length as millions.
+- [x] the fault above is a test that failed first and now passes, through the analyzer and the seal verifier;
+- [x] "$5 mm", "revenue of 6.8m", "$ in mm", "2.1m users" still read as millions, also beside lengths in one document;
+- [x] a text with no evidence either way is refused at both sizes;
+- [x] the quote cannot supply the evidence: adding "$" or "million" to a length is refused;
+- [x] a whole row of g, mm and m: the right product accepted, the wrong one refused, also where a number is printed twice;
+- [x] `docs/seal.md` states the rule; no golden case or saved replay run changes; full suite OK;
+- [x] an independent review finds nothing blocking (three reviews; what the third found was closed afterwards and not reviewed again);
+- [ ] on fresh documents, no money is read as a length (met: 0 of 176) and no length as millions (**not met**: 5 of 179, against 103 on main;
+  those five are closed, but a money word in the same clause still misleads it: see `docs/decisions.md`).

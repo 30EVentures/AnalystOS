@@ -213,13 +213,23 @@ class AttachedNounTest(unittest.TestCase):
             "Product | Width | Depth\nCash drawer | 410mm | 415mm", "Item | Sales size | Price\nPaver | 20 mm | $4", "Debt paid for the 35m crane.", "Revenue from 15 mm copper elbows doubled.",
             "Cash box height: 90mm"), lambda f: f * M)
 
+    def test_the_third_review(self):
+        self.never((
+            "We launched two 24m vessels in May.", "Roads must suit 16.5m trucks.", "Villagers relied on 8m wells dug by hand.", "Movement joints at 6 m centres.", "Studs at 600 mm centres.", "Fence posts at 3m centres.", "We delivered three 18 m vessels and a tug.", "The depot will house 12 m vehicles.",
+            "Shops occupy 6 m units along the arcade.", "Teams drilled nine 60 m wells in the district.", "The group sold 18m yachts at a record pace.", "We made 12m pontoons for the marina.",
+            "Each hull is 24m and sales reached a record.", "The budget allows for a viaduct of 340m.", "Delivery fee applies beyond 50m.", "The premium covers vessels of up to 24m.",
+            "Costs rise above 10mm.", "Loss of tread below 1.6mm is illegal.", "Provision for a footway of 2m is required."), lambda f: f * M)
+        self.never(("Base temperature reached 4.2 K after nine hours.", "The shield stabilised at 77 K.", "The Arc range launched in 3,000K and 4,000K versions.", "Ambient was 293 K.",
+                    "The furnace reached 1,200 K.", "Available in 3,000K, 4,000K and 5,000K.", "Panel, 5,000K, 36 mm deep", "Item | Colour | Length | Sales\nTube | 4,000K | 1.2 m | $1.1M"), lambda f: f * 1000)
+
     def test_a_colour_temperature_without_the_word_lamp_is_never_millions(self):
         self.never(("Fixture, 4000K, dimmable", "The 2700K version is warmer.", "Headlamp, 6000K", "Downlighters come in 3000K and 4000K.", "The flash is balanced to 5500K.",
                     "The film stock is rated at 3200K.", "Sales of the 4000K strip doubled.", "The 4000K range sold $1.1M.", "Spot: 6500K"), lambda f: f * 1000)
 
     def test_plain_money_and_plain_lengths_are_still_read(self):
         for line, value in [("Revenue was 45m.", 45 * M), ("We raised a 45m round.", 45 * M), ("Revenue: 45 mm", 45 * M), ("The app has 12m users.", 12 * M), ("It sold 6.5m copies.", 6.5 * M),
-                            ("Costs fell to 60m from 75m.", 60 * M), ("Payroll was 4,500K.", 4.5 * M), ("We have 5000K users.", 5 * M), ("The tunnel is 45m long.", 45), ("A 45m long tunnel", 45),
+                            ("Costs fell to 60m from 75m.", 60 * M), ("Payroll was 4,500K.", 4.5 * M), ("We have 5000K users.", 5 * M), ("The line carries 90m passengers a year.", 90 * M), ("Facility: 45mm term loan", 45 * M),
+                            ("We had sales of 45m.", 45 * M), ("There was a total cost of 45mm.", 45 * M), ("Revenue was above 45m.", 45 * M), ("Salaries: 300 K", 300_000), ("The firm sold 4m tickets.", 4 * M), ("The tunnel is 45m long.", 45), ("A 45m long tunnel", 45),
                             ("Comes with a 2 m cable.", 2), ("Supplied with a 10m hose.", 10), ("Width: 12m", 12), ("The case is 42 mm wide.", 42)]:
             with self.subTest(line=line):
                 self.assertIn(value, sure(f"{line}\nRevenue and payroll were as planned.\n" if value >= 1e5 else line, line))

@@ -978,7 +978,7 @@ _FINANCE = (
     r"revenues?|sales|income|profits?|earnings|ebitda?|expenses?|capex|expenditures?|dividends?|proceeds|cash|debt|dollars|backlog|bookings|billings|"
     r"goodwill|borrowings?|loans?|fees?|funds?|funding|payments?|turnover|spend(?:ing)?|liabilit(?:y|ies)|assets|receivables?|payables?|amorti[sz]ation|"
     r"depreciation|arr|mrr|gmv|aum|nav|tam|gdp|valuations?|synerg(?:y|ies)|tranches?|notional|liquidity|credit|budgets?|investors?|shareholders?|equity|"
-    r"impairments?|write-?downs?|restructuring|royalt(?:y|ies)|valued|worth|order\s?books?|market\s+(?:cap\w*|depth|value)|(?:enterprise|deal|contract)\s+value")
+    r"revolvers?|rcf|impairments?|write-?downs?|restructuring|royalt(?:y|ies)|valued|worth|order\s?books?|market\s+(?:cap\w*|depth|value)|(?:enterprise|deal|contract)\s+value")
 _FINANCE_RE = _words(rf"\b(?:{_FINANCE})\b")
 # More words of trade: no evidence of a million, but a number in their clause is not plainly a length.
 _TRADE = (
@@ -991,7 +991,7 @@ _HELD_RE = _words(r"\b(?:positions?|traders?|desk|bank|book|short|net)\b")  # "4
 _MONEY_SIZED_RE = re.compile(rf"(?:[{_SIGNS}]|\b(?:{CURRENCY_CODES})\b)\s?\d[\d,.]*\s?(?:{_SCALE})\b", re.IGNORECASE)
 _AUDIENCE = (
     r"people|persons|customers|clients|subscribers|subscriptions|users|members|patients|students|households|homes|accounts|merchants|downloads|installs|"
-    r"visits|visitors|transactions|orders|shipments|deliveries|trips|flights|contracts|followers|viewers|shares|units|barrels|tonnes|seats")
+    r"passengers|admissions|visits|visitors|transactions|orders|shipments|deliveries|trips|flights|contracts|followers|viewers|shares|units|barrels|tonnes|seats")
 _GROWN = (r"\s+(?:doubled|tripled|reached|hit|passed|exceeded|topped|surpassed|totall?ed|numbered|grew|rose|fell|increased|decreased|climbed|declined|expanded|jumped|up|down)"
           r"(?:\s+(?:to|at|by|about|over|nearly|almost|around|approximately|some|more|than|a|total|of))*")
 # "Downloads: 5m", "Users in Europe hit 12m", "subscribers were 3m"; not "Visitors climb 300 m".
@@ -1004,7 +1004,7 @@ _MANY_RE = _words(r"(?:\w+s|people|staff|personnel|aircraft|square|headcount)")
 # A verb of paying straight before its amount: "raised 30m", not "raised the kerb by 30 mm".
 _PAID_BEFORE_RE = _words(rf"{_PAID_RE.pattern}\s+(?:(?:about|over|for|nearly|almost|around|approximately|some|up|to|a|total|of|another|an|additional|further)\s+){{0,4}}$")
 _GOODS_RE = _words(r"\b(?:sold|shipped|sent|made|produced|delivered|carried|printed|served|handled|processed)\b(?:\s+(?:about|over|nearly|almost|around|some|more|than|another|a|record)){0,3}\s*$")
-_MONEY_AFTER_UNIT_RE = _words(rf"\s+(?:(?:of|in)\s+)?(?:(?-i:[a-z]+)\s+){{0,2}}?(?:{_FINANCE})\b")
+_MONEY_AFTER_UNIT_RE = _words(rf"\s+(?:(?:of|in)\s+)?(?:(?!(?:and|or|but|while|with|when|as|if)\b)(?-i:[a-z]+)\s+){{0,2}}?(?:{_FINANCE})\b")
 _MM_HEADING_RE = _words(r"(?:\(|\bin\s)\s*mm\b")
 _KELVIN_LABEL_RE = _words(r"\bcolou?r\s+temp(?:erature|\.)?(?:\s*\([^()\d]*\))?\s*[:=|]?\s*(?:is|of|\d[\d,]*\s?k?\s*(?:to|-|\u2013))?\s*$")
 # What "K" may be instead of a thousand, by the number before it: a colour temperature, karats, part of a name
@@ -1045,6 +1045,25 @@ _SPEED_RE = _words(r"\b(?:speeds?|velocit\w+|winds?|flow|rate|pace|moves?|moving
 _NOT_MONEY_RE = _words(r"\b(?:cash\s+(?:drawer|box|register|tray|till)|credit\s+card|card\s+(?:wallet|holder)|money\s+(?:belt|clip|box))s?\b")
 
 
+# Counted things that are themselves metres long: "three 18 m vessels", "joints at 6 m centres".
+_LONG_THINGS_RE = _words(r"(?:cent(?:re|er)s|vessels|vehicles|ships|aircraft|trucks|rigs|wells|buildings|rooms|homes|properties|plants|units|products|beds|branches|sites|stores|shops)")
+_GOODS_NAME_RE = _words(
+    r"\s+(?-i:[a-z]+\s+)?(?:copies|books|magazines|newspapers|tickets|games|cars|phones|handsets|smartphones|devices|consoles|albums|songs|tracks|records|pairs|bottles|cans|cups|pints|"
+    r"meals|burgers|pizzas|sandwiches|coffees|drinks|doses|vaccines|tests|tablets|pills|packs|packets|boxes|parcels|packages|letters|emails|messages|items|pieces|toys|shoes|shirts|"
+    r"watches|chips|laptops|computers|bags|eggs|cards|leaflets|kits|masks|queries|requests|calls|searches|payments|claims|invoices)\b")
+_TRAVEL_RE = _words(r"\b(?:passengers|admissions|commuters|listeners|readers|players|viewers|visitors|followers)\b")
+_LIMIT_RE = _words(r"\b(?:beyond|above|below|under|within|deeper than|further than)\s*$")
+_LIMIT_OF_MONEY_RE = _words(
+    rf"\b(?:{_FINANCE}|costs?|loss(?:es)?)\s+(?:(?:was|were|is|are|be|came\s+in|stay\w*|remain\w*|fell|dropped|rose|grew|to|just|well|slightly|still|comfortably)\s+){{0,4}}"
+    r"(?:above|below|under|within)\s*$")
+# "a viaduct of 340m", "vessels of up to 24m": how big that thing is, unless it is a sum.
+_BIG_OF_RE = _words(r"\b([a-z][a-z-]+)\s+of(?:\s+(?:up|to|at|least|about|around|over|nearly|almost|approximately|some|more|less|than|only|just)){0,4}\s*$")
+_SUM_OF_RE = _words(
+    r"totals?|values?|sums?|amounts?|averages?|maximum|minimum|peak|records?|targets?|figures?|levels?|rates?|half|quarters?|years?|months?|periods?|excess|order|region|outlay|base|cap|limit|"
+    r"price|pipeline|book|burn|run-rate|\w*payroll|wages|salaries")
+_PAYROLL_RE = _words(r"\b(?:payroll|wages|salar(?:y|ies)|stipends?|bonus(?:es)?)\b")
+
+
 def _shouted(text):
     """True for "POLE LENGTH", where a capital "M" says no more than a small one."""
     words = re.findall(r"[A-Za-z]{3,}", text)
@@ -1074,17 +1093,19 @@ class _Text:
         self.physical = bool(_PHYSICAL_RE.search(text))
 
 
-def _thousand_or_kelvin(word, digits, printed, before, near, after, known):
+def _thousand_or_kelvin(word, digits, spaced, before, near, after, known):
     number = float(digits)
     if word == "K" and _KELVIN_LABEL_RE.search(before) and 1_000 <= number <= 20_000 and not known.finance:
         return AS_PRINTED + "k"
     doubt = (digits == "401" or 1_000 <= number <= 20_000 and _LAMP_RE.search(near) or digits in _KARATS and _GOLD_RE.search(near)
              or number in (2, 4, 5, 6, 8, 10, 12, 15, 16) and _K_NAME_RE.search(near) or number <= 400 and _COLD_RE.search(near))
+    says = any(regex.search(before + " ") for regex in (_FINANCE_RE, _MONEY_RE, _COUNT_RE, _PAYROLL_RE, _PAID_BEFORE_RE))
+    if word == "K" and spaced and not says and not _MANY_RE.match(after.strip()):
+        return METRES  # "stabilised at 77 K"
     if not doubt and 1_800 <= number <= 10_000 and number % 100 == 0:
         # "4000K" alone is as often a colour as four million: "Fixture, 4000K, dimmable", "the 4000K range sold $1.1M"
         noun = re.match(r"\s*([A-Za-z][\w-]*)", after)
         counts = bool(noun and _MANY_RE.fullmatch(noun.group(1)) and _COUNT_RE.fullmatch(noun.group(1)))
-        says = _FINANCE_RE.search(before) or _MONEY_RE.search(before) or _COUNT_RE.search(before) or _PAID_BEFORE_RE.search(before + " ") or "," in printed
         thing = noun and noun.group(1).lower() not in _PLAIN_WORD and not _GOES_ON_RE.match(noun.group(1)) and not _FINANCE_RE.fullmatch(noun.group(1))
         doubt = not counts and (not says or bool(thing))
     return METRES if doubt else 1_000
@@ -1106,23 +1127,27 @@ def _short_unit(text, match, heads, known):
     clause = _clause_before(before)
     over = " | ".join(heads)
     here = f"{over} | {clause} | {rest}"
+    spaced = text[match.start(2) + len(match.group(2)):][:1].isspace()
     if unit == "k":
-        return _thousand_or_kelvin(word, digits, match.group(2), f"{over} {before}", f"{over} | {before} | {after}", after, known)
+        return _thousand_or_kelvin(word, digits, spaced, f"{over} {before}", f"{over} | {before} | {after}", after, known)
     following = []
     for said in re.findall(r"[A-Za-z][\w'-]*|\S", rest)[:3]:
         if not said[0].isalpha() or said.lower() in _PLAIN_WORD:
             break
         following.append(said)
     following = " ".join(following)
-    spaced = text[match.start(2) + len(match.group(2)):][:1].isspace()
     tight = unit == "m" and not spaced  # how millions are written
     what = _SOLD_RE.split(following)[0]
     one = bool(what and _ONE_BEFORE_RE.search(before) and not _SUM_RE.search(what) and not _TRADE_RE.search(what))
     marked = _LENGTH_AFTER_RE.match(after) or (unit != "b" and _TIMES_BEFORE_RE.search(before))
     if not marked:
-        named = [m.group(0) for regex in (_COUNT_RE, _SECURITY_RE) for m in regex.finditer(following)] if following else []
+        named = [m.group(0) for regex in (_COUNT_RE, _SECURITY_RE, _TRAVEL_RE) for m in regex.finditer(following)] if following else []
         if one and unit == "mm":
             named = [name for name in named if name.lower() not in ("units", "products", "cases")]  # "the 90 mm units sold best"
+        long = [name for name in named if _LONG_THINGS_RE.fullmatch(name)]
+        if any(_MANY_RE.fullmatch(name) for name in long) and (re.match(r"cent|vessel|ship|rig|well|aircraft", long[0], re.IGNORECASE) or (
+                spaced or re.match(r"vehicle|truck", long[0], re.IGNORECASE)) and not (_GOODS_RE.search(before) or _GROWN_RE.search(before))):
+            return METRES
         if any(_MANY_RE.fullmatch(name) for name in named) or _PER_COUNT_RE.match(after):
             return size  # "5m active users"; "a 12 m vessel" is not twelve million of them
     if tight and marked and re.match(r"[\s-]*(?:long|wide|tall|high|deep|thick)\b", after, re.IGNORECASE) and not _TIGHT_LENGTH_RE.match(after):
@@ -1160,10 +1185,14 @@ def _short_unit(text, match, heads, known):
     if thing and not following and (not tight or _SURE_THING_RE.search(led)) and not (money or soft or trade or known.deals):
         return AS_PRINTED + unit if known.physical else _IF_SHEET
     hinted = bool(_HINT_RE.search(here))
-    if not spaced and not hinted and _GOODS_RE.search(clause) and re.match(r"\s+(?-i:[a-z]+\s+)?[a-z]{3,}s\b", after):
+    if not spaced and not hinted and _GOODS_RE.search(clause) and _GOODS_NAME_RE.match(after):
         return size  # "sold 6.5m copies"
     sized = bool(_DEEP_LABEL_RE.search(clause) or alone and any(_DEEP_LABEL_RE.search(head) or not tight and _SPEC_HEAD_RE.search(head) for head in heads))
-    noun = bool(following and not tight and not _GOES_ON_RE.match(following) and not _SUM_RE.search(following) and not _FINANCE_RE.match(following))
+    noun = bool(following and not tight and not _GOES_ON_RE.match(following) and not _SUM_RE.search(following) and not (_FINANCE_RE.search(following) and not _GOODS_SOLD_RE.match(following)))
+    big = _BIG_OF_RE.search(before)
+    big = big and not (_SUM_OF_RE.fullmatch(big.group(1)) or any(regex.search(big.group(1)) for regex in (_FINANCE_RE, _MONEY_RE, _SUM_RE, _TRADE_RE)))
+    if big or _LIMIT_RE.search(before) and not _LIMIT_OF_MONEY_RE.search(before):
+        return METRES
     if (sized and not _FINANCE_RE.search(clause)) or one or noun or _DOWN_AFTER_RE.match(after) or (_PLACE_AFTER_RE.match(after) and not (money or soft)):
         return METRES
     if (money or soft or counted) and not (hinted and not (money and not spaced)):

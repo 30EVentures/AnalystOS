@@ -51,6 +51,14 @@ class QuoteTest(unittest.TestCase):
         self.check(LABELS, "Weight: 200 g", 200, ["Label A weighs {value}, more than Label B."], ["Label B weighs {value}.", "Label B weighs {value}, more than Label A."])
         self.check(LABELS, "8", 8, ["Label A lasts {value}."], ["Label B lasts {value}."])
 
+    def test_a_rival_with_its_own_number_behind_it(self):
+        doc = "Variety | Protein (%)\nOstara | 13.6\nMirabel | 12.3\nFalkenrot | 11.1"
+        facts = Facts([dict(type="quote", label="", sentence="{value}", citation=c, value=float(c)) for c in ("13.6", "12.3", "11.1")], doc)
+        for join in ("on", "with", "at"):
+            with self.subTest(join=join):
+                self.assertIsNone(facts.owners.text_problem(f"Ostara led on protein with {{{{0}}}}, ahead of Mirabel {join} {{{{1}}}} and Falkenrot {join} {{{{2}}}}.", facts))
+                self.assertIsNotNone(facts.owners.text_problem(f"Ostara led on protein with {{{{1}}}}, ahead of Mirabel {join} {{{{0}}}}.", facts))
+
     def test_the_label_is_judged_too(self):
         for label, verdict in [("Label A battery life", True), ("Label B battery life", False), ("Battery life (Label B)", False), ("Battery life", True)]:
             with self.subTest(label=label):

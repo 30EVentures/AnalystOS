@@ -559,6 +559,8 @@ def _build_manifest(segments):
         labels = [] if horizon == "reported" else [horizon]
         if segment.get("gaap_status") == "non_gaap":
             labels.append("non-gaap")
+        if segment.get("attribution") == "unresolved":
+            labels.append("the document does not say whether this is " + " or ".join(neutralize(n) for n in segment["attribution_names"]))
         tag = f" [{', '.join(labels)}]" if labels else ""
         if segment["type"] == "prose":
             body = f'Fact {i} [context, not citable]{tag}: "{neutralize(segment["text"])}"'

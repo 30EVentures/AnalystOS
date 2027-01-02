@@ -2,8 +2,15 @@
   "devlog": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-31T22:10:51.894Z",
+  "generated": "2027-01-02T18:07:26.207Z",
   "entries": [
+    {
+      "id": "devlog/analystos/8533cea80885",
+      "at": "2027-01-02T13:07:18-05:00",
+      "summary": "Merge pull request #144 from 30EVentures/slice-163-unclear-owner",
+      "commitSha": "8533cea808851e78fc0f3e0b93a311bdec094af7",
+      "ref": "https://github.com/30EVentures/analystos/commit/8533cea808851e78fc0f3e0b93a311bdec094af7"
+    },
     {
       "id": "devlog/analystos/98064996826c",
       "at": "2026-12-31T17:10:42-05:00",

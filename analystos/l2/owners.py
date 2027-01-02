@@ -18,6 +18,8 @@ as before; so is a claim about a number the document puts under no name.
 import re
 from collections import Counter
 
+from analystos.l2 import unclear
+from analystos.l2.spoken import Spoken, has_it, is_place, leads_to
 from analystos.l4.seal_verify import _digit_after, _digit_before, _numbers, _TRAILING_SCALE_RE, match_key
 from analystos.l4.two_items import _OTHER_PERIOD_RE, period_token
 
@@ -42,7 +44,6 @@ _SPACED_FIELD_RE = re.compile(r"\s*(?:[-*\u2022\u00b7]\s*)?([^\W\d_][^:|=\d]{1,4
 _LISTED_FIELD_RE = re.compile(r"(?:^\s*[:=\t\u2013\u2014-]|[,;])\s*([^\W\d_][^\d,;:|]{1,40}?)\s+[$\u20ac\u00a3\u00a5]?\d")
 _VALUE_LINE_RE = re.compile(r"\s*[(\-$\u20ac\u00a3\u00a5]*\d")
 _LETTERED_RE = re.compile(r"\b([A-Z][a-z]+|[A-Z]{2,})[ \u00a0-]([A-Z])\b(?!['\u2019]?[a-z])")
-_THE_NAME_RE = re.compile(r"\b[Tt]he ([A-Z][\w-]+(?: (?:[A-Z]|\d)[\w-]*){0,4}) (?:weighs|lasts|costs|runs|measures|holds|carries|draws|delivers|has|is|was)\b")
 _NOT_LETTERED = frozenset("table figure fig note notes appendix exhibit schedule section part item annex page chapter form rule vitamin".split())
 _NOT_ITEMS = frozenset((
     "total totals subtotal other others change changes result results outlook guidance summary overview highlights notes note budget "
@@ -76,6 +77,7 @@ _BREAK_RE = re.compile(r"[;:(\u2013\u2014]|,(?!\s*(?:and|but)\b)")
 _TOTAL_RE = re.compile(r"\b(?:total|totals|subtotal|overall|combined|together|sum|altogether|consolidated|group|all)\b", re.IGNORECASE)
 # The only words that may stand between a field's name and its number for the claim to be about that field.
 _FIELD_GAP_RE = re.compile(r"(?:['\u2019]s|[\s,:()]|\b(?:is|was|were|are|of|for|in|at|to|as|a|an|the|just|only|about|around|stands|stood|came|comes|totall?ed|reached|hit|(?:rose|fell|grew|dropped)\s+to|listed|given|stated|q[1-4]|fy|year|quarter)\b|\d+)*", re.IGNORECASE)
+_WITH_RE = re.compile(r"\b[A-Z][\w&.-]*\s+(?:and|&)\s+(?:the\s+|its\s+|their\s+)?$")
 _WINDOW = 600  # characters either side of a number that can say whose it is
 _AFTER_A_RE = re.compile(r"['\u2019]s\b|\s+(?:is|has|was|had|weighs|lasts|costs|runs|gives|lists|states|offers|and|or|vs|versus|to)\b|\s*(?:$|[,;:()|/])")
 _ALL_OF_THEM_RE = re.compile(r"\b(?:both|each|every|all|either|neither|together|combined|respectively|other)\b", re.IGNORECASE)
@@ -156,7 +158,7 @@ def _differ_by_name(a, b):
 class _Axis:
     """Names of which a number stands under one: the products, or the fields, of one block or table."""
 
-    def __init__(self, names, items):
+    def __init__(self, names, items, short=None, more=None):
         self.names, self.items = _unique(names), items
         words = {n: set(_fold(n).split()) for n in self.names}
         whole, self.named, self.aliases, self.sure_names = {}, {_fold(n): n for n in self.names}, {}, set()
@@ -169,7 +171,7 @@ class _Axis:
             whole[name] = r"[\s_&+/.,'\u2019()-]+".join(re.escape(w) for w in _WORD_RE.findall(plain))
             kind = set.intersection(*words.values()) if len(words) > 1 else set()  # the "plan" of "Starter plan", "Enterprise plan"
             proper = all(w[0].isupper() or w[0].isdigit() or len(w) < 4 or w in kind for w in _WORD_RE.findall(name))
-            if items and proper and len(words[name]) > 1 and len(words) > 1:
+            if short is None and items and proper and len(words[name]) > 1 and len(words) > 1:
                 shared = set().union(*(w for n, w in words.items() if n != name))
                 parts = _WORD_RE.findall(name)
                 while parts and parts[-1].lower() in shared:
@@ -181,6 +183,14 @@ class _Axis:
                 for word in _WORD_RE.findall(name):  # "B" for "Label B", "Heron" for "Heron X2"
                     if word.lower() not in shared and not word.isdigit() and word[0].isupper() and word.lower() not in _NOT_ITEMS | _ORDINARY:
                         self.aliases.setdefault(word, name)
+            if short is not None and len(words[name]) > 1:  # read from running text: its own short names, and a telling first word
+                first = _WORD_RE.findall(name)[0]
+                if len(first) > 2 and first[0].isupper() and first.lower() not in _ORDINARY | _NOT_ITEMS and not any(first.lower() in w for n, w in words.items() if n != name):
+                    self.sure_names.add(first)
+                    self.aliases.setdefault(first, name)
+        self.aliases.update({s: n for s, n in {**(short or {}), **(more or {})}.items() if _fold(s) not in self.named})
+        self.sure_names.update(more or {})
+        self.lower = {n for n in self.names if n.islower()} if short is not None else set()  # "mid-market"
         names = "|".join(sorted(whole.values(), key=len, reverse=True))
         short = "|".join(re.escape(a) for a in sorted(self.aliases, key=len, reverse=True))
         self.pattern = re.compile(rf"(?<![^\W_])(?:(?i:{names}){'|' + short if short else ''})(?![^\W_])") if names else None
@@ -197,7 +207,7 @@ class _Axis:
                     continue  # "A 200 g pack"
                 if len(said) > 1 and " " not in said and said not in self.sure_names and _OPENS_RE.search(text[max(0, m.start() - 4):m.start()]) and not _DOES_RE.match(text, m.end()):
                     continue  # "Home sales": any word has a capital there, so only "Heron lasts" is the Heron
-            elif self.items and " " not in said and not any(w[0].isupper() or w[0].isdigit() for w in _WORD_RE.findall(said)):
+            elif self.items and " " not in said and name not in self.lower and not any(w[0].isupper() or w[0].isdigit() for w in _WORD_RE.findall(said)):
                 continue  # "the heron" is a bird; "Heron" is the product
             if not re.search(r"\bnon[ -]$", text[max(0, m.start() - 5):m.start()], re.IGNORECASE):  # "Non-Cloud revenue"
                 found.append((m.start(), m.end(), name))
@@ -229,6 +239,8 @@ class _Axis:
             end = m[1]
             if m[1] <= at and _BRACKETED_RE.fullmatch(text[m[1]:at]):
                 return {m[2]}, True
+            if m[1] <= at and _CONTRAST_RE.search(text[max(0, m[0] - 40):m[0]]) and has_it(text[m[1]:at]) and re.search(r"\d|\{\{", text[:m[0]]):
+                return {m[2]}, True  # "with 13.6, ahead of Mirabel on 12.3"
             if m[1] <= at and (_TAKEN_RE.search(lead_of[m]) or _PRICED_RE.search(lead_of[m])) and not _DIRECT_RE.match(text[m[1]:at]):
                 continue  # "500 in Cloud and ...": that name has its number already
             aside = _CONTRAST_RE.search(text[max(0, m[0] - 40):m[0]]) and not (m[1] <= at and _DIRECT_RE.match(text[m[1]:at]))
@@ -288,8 +300,9 @@ class _Axis:
 class _Place:
     """What one printed number stands under: ``(axis, own names)`` pairs, and every item its line names."""
 
-    def __init__(self, stands, nearby=(), total=False, rows=()):
-        self.rows = rows
+    def __init__(self, stands, nearby=(), total=False, rows=(), spoken=None, one_of=None):
+        self.one_of = one_of
+        self.rows, self.spoken = rows, spoken or {}
         self.nearby = frozenset(nearby)
         self.stands = [(axis, frozenset(own)) for axis, own in stands if own and len(axis.names) > 1]
         self.total = total and not any(axis.items for axis, _ in self.stands)
@@ -307,6 +320,17 @@ class Owners:
         self._tables()
         self._blocks()
         self._places = {}
+        self.spoken = Spoken(self.text, self.lines, self.starts, _can_be_item, _MEASURE_WORDS, _MOST_NAMES, self.items.names)
+        self.groups = [_Axis(names, True, self.spoken.short[k]) for k, names in enumerate(self.spoken.groups)]
+        self.everyone = _Axis(self.spoken.names, True, self.spoken.also)
+        self.one_of, left = unclear.read(self.spoken, self.items)  # Slice 163
+        for at, name in left.items():  # "Bracken Farm pays 14 pounds, the other grower 11": of two, the 11 is the second's
+            for k in list(self.spoken.owners.get(at, ())):
+                rest = [n for n in self.spoken.groups[k] if self.spoken._whole(self.spoken._key(n)) != name]
+                if len(rest) == 1 and len(self.spoken.groups[k]) == 2:
+                    self.spoken.owners[at][k] = (frozenset(rest), frozenset())
+                elif len(rest) < len(self.spoken.groups[k]):
+                    del self.spoken.owners[at][k]
 
     # --- the document's own structure ---
 
@@ -479,8 +503,7 @@ class Owners:
             if len(names) > 1:
                 items += names.values()
         items += self._listed_items(fields)
-        spoken = _unique(n for n in _THE_NAME_RE.findall(self.text) if _can_be_item(n) and not set(_fold(n).split()) & _NOT_ITEMS)
-        items = _unique(items + self.table_items + (spoken if len(spoken) > 1 else []))
+        items = _unique(items + self.table_items)
         self.items = _Axis(items[:_MOST_NAMES] if len(items) <= _MOST_NAMES else [], True)
         known = {_fold(n): n for n in self.items.names}
         repeated = {}
@@ -609,7 +632,11 @@ class Owners:
         if i in self.field_of:
             told = [m for m in self.fields.mentions(line[low:inside]) if re.match(r"\s*(?:[:=\t]|[\u2013\u2014-]\s|$)", line[low + m[1]:inside]) or low + m[0] == len(line) - len(line.lstrip())]
             stands.append((self.fields, [told[-1][2]] if told else [self.field_of[i]]))
-        return _Place(stands, named)
+        digit = re.compile(r"\d").search(self.text, at, at + 4)
+        return _Place(stands, named, spoken=self.spoken.owners.get(digit.start()) if digit else None, one_of=self.one_of.get(digit.start()) if digit else None)
+
+    def _every_name(self, text):
+        return sorted(m for axis in (self.items, *self.groups) for m in axis.mentions(text))
 
     def _told(self, text, at, named):
         """Who a sentence of the document gives a number to, when it is plain; otherwise nobody."""
@@ -638,6 +665,59 @@ class Owners:
             return self.computed_problem(label, sentence, segment.get("citation") or [], segment.get("operands") or [], segment.get("operation"))
         return None
 
+    def unclear(self, segment):
+        """The names a verified segment's number could be for, when the document gives it to "one" of them and
+        the segment says which; otherwise ``()``. The claim may be true, so this is not a ``problem``."""
+        at = _VALUE_RE.search(str(segment.get("sentence") or ""))
+        return self._unclear(segment, [(str(segment.get("label") or ""), None)] + ([(str(segment["sentence"]), at.start())] if at else []))
+
+    def _unclear(self, segment, texts):
+        if segment.get("value") is None or not self.one_of:
+            return ()
+        pairs = [(segment.get("citation"), segment["value"])] if segment.get("type") == "quote" else \
+            zip(segment.get("citation") or [], segment.get("operands") or []) if segment.get("type") == "computed" else ()
+        for citation, value in pairs:
+            names = self._could_be(citation, value)
+            axis = self._any_of(names)
+            for text, at in texts if names else ():
+                if at is not None and at > _WINDOW:
+                    text, at = text[at - _WINDOW:], _WINDOW
+                text = text[:2 * _WINDOW]
+                said = self._label_names(axis, text) if at is None else axis.credits(text, at)[0]
+                if said and said != set(names):
+                    return names
+        return ()
+
+    def _any_of(self, names):
+        """An axis of just these names, which also knows their short forms: "Holm" for "Anders Holm"."""
+        words, more = {n: set(self.spoken._key(n).split()) for n in names}, {}
+        for key, form in self.spoken.known.items():
+            whose = [n for n in names if set(key.split()) <= words[n]]
+            if len(whose) == 1 and form != whose[0]:
+                more[form] = whose[0]
+        return _Axis(names, True, more=more)
+
+    def _could_be(self, citation, value):
+        """The names one printed number could be for, unless the same number stands with one of them elsewhere."""
+        found = {place.one_of for place in self.places(citation, value)}
+        if len(found) != 1 or None in found:
+            return ()
+        names, printed = found.pop()
+        axis = self._any_of(names)
+        number = re.match(r"[^\s\d]*\d(?:[\d,.]*\d)?", printed)
+        bare = [] if not number or number.group(0) == printed else [  # "the Helio Nine stores 13."
+            (a, b) for a, b in self._found(number.group(0)) if re.match(r"\s*(?:$|[.,;:)](?!\d)|(?:and|while|but|whereas)\b)", self.text[b:b + 12])]
+        for start, end in [*self._found(printed), *bare]:
+            for at in self._number_spots(start, end, value):
+                place, i = self._place(at), self._line(at)
+                line, inside = self.lines[i], at - self.starts[i]
+                begin = max((m.end() for m in re.finditer(r"[.!?]\s+", line[:inside])), default=0)
+                stop = re.compile(r"[.!?](?:\s|$)").search(line, inside)
+                own = set().union(*(own for a, own in place.stands if a.items), *(who for who, _ in (place.spoken or {}).values()))
+                if not place.one_of and (own & set(names) or axis.mentions(line[begin:stop.start() if stop else len(line)])):
+                    return ()
+        return names
+
     def quote_problem(self, label, sentence, citation, value):
         label, at = label[:_WINDOW], _VALUE_RE.search(sentence)
         if at and at.start() > _WINDOW:
@@ -647,6 +727,72 @@ class Owners:
         return self._first_problem(texts, self.places(citation, value))
 
     def _first_problem(self, texts, places):
+        return self._structure_problem(texts, places) or self._spoken_problem(texts, places)
+
+    def _spoken_problem(self, texts, places):
+        """The same for names that only sentences give. Every place the number could be from must be another's,
+        and a name its sentence mentions without a number of its own may have a share in it."""
+        for k, axis in enumerate(self.groups):
+            problem = None
+            for place in places:
+                own, beside = place.spoken.get(k, ((), ()))
+                problem = next((f"credits it to {_list(said)}, but the document gives it for {_list(own)}" for text, at in texts if own
+                                for said, sure in [(self._label_names(axis, text), False) if at is None else self._said_of(axis, text, at)]
+                                if said and not said & (own | beside) and self._plainly(axis, text, own, sure, at)), None)
+                if not problem:
+                    break
+            if problem:
+                return problem
+        return None
+
+    @staticmethod
+    def _plainly(axis, text, own, sure, at):
+        """The text credits another name. If it names the owner too, the owner must be there only to be compared
+        ("more than Granite") or with a figure of its own."""
+        if not axis.names_any(text, own):
+            return True
+        mine = [m for m in axis.mentions(text) if m[2] in own]
+        if at is None or not sure or not mine:
+            return False
+        for m in mine:
+            after = min((n[0] for n in axis.mentions(text) if n[0] >= m[1]), default=len(text))
+            before = re.search(r"(?:\{+\w+\}+|\d[\d.,]*)([^{}\d]*)$", text[:m[0]])
+            if not (_CONTRAST_RE.search(text[max(0, m[0] - 40):m[0]]) or re.search(r"\b(?:like|as)\s+(?:the\s+)?$", text[:m[0]]) or re.search(r"\{\{\d", text[m[1]:after]) or before and leads_to(before.group(1))):
+                return False
+        return True
+
+    def _said_of(self, axis, text, at):
+        """``_said_in``, unless a name that is not compared with these stands nearer to the number."""
+        said, sure = self._said_in(axis, text, at)
+        if said:
+            named = [m for m in self.everyone.mentions(text) if m[2] not in axis.names and not is_place(text[max(0, m[0] - 12):m[0]])]
+            mine = [m for m in axis.mentions(text) if m[2] in said]
+            stop = at + len(re.match(r"(?:\{+\w+\}+)?", text[at:]).group(0))
+            if any(_WITH_RE.search(text[:m[0]]) and not axis.mentions(_WITH_RE.search(text[:m[0]]).group(0)) for m in mine):
+                return set(), False  # "the Voltaic and Daehan plant": theirs together
+            if any(m[1] <= at and m[0] > max((n[0] for n in mine if n[1] <= at), default=-1) or m[0] >= stop and leads_to(text[stop:m[0]]) for m in named):
+                return set(), False
+        return said, sure
+
+    @staticmethod
+    def _said_in(axis, text, at):
+        """``credits`` for names that only sentences give: a name right behind the number has it ("the decline to 40
+        in Desktop"), and one further on without a link to it is only mentioned ("40, twice that of the Customer")."""
+        mark = re.match(r"\{+\w+\}+", text[at:])
+        stop = at + (mark.end() if mark else 0)
+        behind = next((m for m in axis.mentions(text[:stop + _WINDOW]) if m[0] >= stop), None)
+        if behind and leads_to(text[stop:behind[0]]):
+            figures = [m for m in re.finditer(r"\{+\w+\}+|(?<!\w)\d[\d.,]*", text[:at])]
+            before = [m for m in axis.mentions(text) if m[1] <= at]
+            taken = before and (figures and figures[-1].start() >= before[-1][1] or any(f.end() <= before[-1][0] and leads_to(text[f.end():before[-1][0]]) for f in figures[-1:]))
+            return {behind[2]}, bool(not before or taken)
+        last = next((m for m in reversed(axis.mentions(text)) if m[1] <= at), None)
+        if last and has_it(text[last[1]:at]):
+            return {last[2]}, True  # "ahead of Ridewell with 27"
+        said, sure = axis.credits(text, at)
+        return (said, sure) if sure or any(m[1] <= at for m in axis.mentions(text)) else (set(), False)
+
+    def _structure_problem(self, texts, places):
         """``None`` if any place the number could come from fits every text. A place that names no
         item ("the longest battery life is 8 hours") is no evidence that it is the claimed one's,
         when another place says whose it is."""
@@ -691,10 +837,11 @@ class Owners:
     def _label_names(axis, text):
         return {m[2] for m in axis.mentions(text) if not re.search(r"\b(?:than|unlike|versus|vs|by|against|over|excluding|except|without|outside|ex)\.?\s+(?:the\s+)?$", text[max(0, m[0] - 40):m[0]], re.IGNORECASE)}
 
-    def _alone(self, text, at):
+    def _alone(self, text, at, axis=None):
         """The one name a total is plainly given to: "Europe sold 280.7", not "Europe helped take sales to 280.7"."""
-        said, sure = self.items.credits(text, at)
-        before = [m for m in self.items.mentions(text) if m[1] <= at]
+        axis = axis or self.items
+        said, sure = axis.credits(text, at)
+        before = [m for m in axis.mentions(text) if m[1] <= at]
         return said if sure and len(said) == 1 and before and len(text[before[-1][1]:at].split()) <= 2 + (text[before[-1][1]:at][:1] in "'\u2019") else set()
 
     @staticmethod
@@ -719,7 +866,7 @@ class Owners:
         if re.search(r"\b(?:of|on|per|to|from|in|by|for|with|over|before|after|as|than|and|or|against|under|above|below|versus|vs)\s+(?:the\s+)?$", text[:start], re.IGNORECASE):
             return set()  # "share of revenue", "profit on sales"
         gap = text[end:] if at is None else text[end:at]
-        for m in reversed(self.items.mentions(gap)):
+        for m in reversed(self._every_name(gap)):
             gap = gap[:m[0]] + " " + gap[m[1]:]
         if at is None:
             return set() if re.sub(r"\([^)]*\)", " ", gap).split() else {name}
@@ -727,23 +874,28 @@ class Owners:
         return {name} if _FIELD_GAP_RE.fullmatch(gap) and not after else set()
 
     def computed_problem(self, label, sentence, citations, values, operation):
+        return next((p for axis in (self.items, *self.groups) for p in [self._computed_problem(axis, label, sentence, citations, values, operation)] if p), None)
+
+    def _computed_problem(self, axis, label, sentence, citations, values, operation):
         """The same for a calculation. A comparison may be credited only to items its inputs came from,
         and say "lighter" only of the lower one. A total given to one item must be all that item's, and one
         given to several may not name an item that is not in it."""
         label, sentence = label[:_WINDOW], sentence[:4 * _WINDOW]
-        if operation not in _COMPARES and any(_KIN_RE.match(text, m[1]) for text in (label, sentence) for m in self.items.mentions(text)):
+        if operation not in _COMPARES and any(_KIN_RE.match(text, m[1]) for text in (label, sentence) for m in axis.mentions(text)):
             return None  # "the Cloud units" are the rows under Cloud, by other names
-        inputs = [self._item_of(c, v) for c, v in zip(citations, values)]
+        inputs = [self._item_of(c, v, axis) for c, v in zip(citations, values)]
+        if operation == "percent_of_total" and axis is not self.items and len(inputs) == 2 and not inputs[1]:
+            inputs.pop()  # a share of a figure that is nobody's is still the share of the one it was taken from
         if not inputs or any(not own for own in inputs):
             return None
-        axis, at = self.items, _VALUE_RE.search(sentence or "")
+        at = _VALUE_RE.search(sentence or "")
         every = set().union(*inputs)
         said, sure = axis.credits(sentence, at.start()) if at else (set(), False)
         for text, names, plain in ((label, self._label_names(axis, label), False), (sentence, said, sure)):
             if names and not names & every and self._wrong(axis, text, every, plain):
                 return f"credits it to {_list(names)}, but its inputs are for {_list(every)}"
         if operation in _COMPARES:
-            other = re.match(r"[^,;:.]*\bthan\s+(?:the\s+)?$", sentence[at.end():at.end() + 80][:self._next_name(sentence, at.end())], re.IGNORECASE) if at else None
+            other = re.match(r"[^,;:.]*\bthan\s+(?:the\s+)?$", sentence[at.end():at.end() + 80][:self._next_name(sentence, at.end(), axis)], re.IGNORECASE) if at else None
             than = {m[2] for m in axis.mentions(sentence) if at and m[0] == at.end() + other.end()} if other else set()
             if than - every:
                 return f"compares with {_list(than)}, but its inputs are for {_list(every)}"
@@ -752,19 +904,23 @@ class Owners:
             return None
         if sure and len(said) > 1 and said - every:
             return f"adds up {_list(said)}, but its inputs are for {_list(every)}"
-        alone = self._alone(sentence, at.start()) if at else set()
+        alone = self._alone(sentence, at.start(), axis) if at else set()
         for names in (self._label_names(axis, label), alone):
             for own in inputs:
                 if len(names) == 1 and not names & own:
                     return f"credits it to {_list(names)}, but an input is for {_list(own)}"
         return None
 
-    def _next_name(self, text, at):
-        return next((m[0] - at for m in self.items.mentions(text) if m[0] >= at), 0)
+    @staticmethod
+    def _next_name(text, at, axis):
+        return next((m[0] - at for m in axis.mentions(text) if m[0] >= at), 0)
 
-    def _item_of(self, citation, value):
+    def _item_of(self, citation, value, axis):
         """Every item the number could be for; empty if no place it could come from names one."""
         places = self.places(citation, value)
+        if axis is not self.items:
+            found = [p.spoken.get(self.groups.index(axis)) for p in places]
+            return set().union(*(own | beside for own, beside in found)) if found and all(found) else set()
         found = [set(own) for place in places for axis, own in place.stands if axis is self.items]
         return set().union(*found, *(place.nearby for place in places)) if found and not any(p.total for p in places) else set()
 
@@ -790,7 +946,7 @@ class Owners:
             for m in _FACT_RE.finditer(sentence):
                 index, gap, last = int(m.group(1)), sentence[last:m.start()], m.end()
                 fact = segments[index] if index < len(segments) else {}
-                unnamed = _CONTRAST_RE.search(gap) or _ALL_OF_THEM_RE.search(gap[max((n[1] for n in self.items.mentions(gap)), default=0):])  # "against {{0}}", "the other {{1}}"
+                unnamed = _CONTRAST_RE.search(gap) or _ALL_OF_THEM_RE.search(gap[max((n[1] for n in self._every_name(gap)), default=0):])  # "against {{0}}", "the other {{1}}"
                 listed = "{{" in sentence[:m.start()] and _LISTED_RE.fullmatch(gap)  # "weigh {{0}} and {{1}}"
                 if fact.get("value") is None or unnamed or listed:
                     continue
@@ -803,14 +959,18 @@ class Owners:
         if at is not None and at > _WINDOW:
             text, at = text[at - _WINDOW:], _WINDOW
         text = text[:2 * _WINDOW]
+        could_be = self._unclear(fact, [(text, at)]) if fact.get("attribution") != "unresolved" else ()
+        if could_be:
+            return f"credits it to one name, but the document does not say whether it is {' or '.join(could_be)}"
         if fact.get("type") == "quote":
             return self._first_problem([(text, at)], self.places(fact.get("citation"), fact.get("value")))
-        said, sure = self.items.credits(text, at) if at is not None else (self._label_names(self.items, text), False)
         values = list(fact.get("operands") or [])
-        inputs = [self._item_of(c, v) for c, v in zip(fact.get("citation") or [], values)]
-        every = set().union(*inputs) if inputs and all(inputs) else set()
-        if said and every and not said & every and self._wrong(self.items, text, every, sure):
-            return f"credits it to {_list(said)}, but its inputs are for {_list(every)}"
+        for axis in (self.items, *self.groups):
+            said, sure = axis.credits(text, at) if at is not None else (self._label_names(axis, text), False)
+            inputs = [self._item_of(c, v, axis) for c, v in zip(fact.get("citation") or [], values)]
+            every = set().union(*inputs) if inputs and all(inputs) else set()
+            if said and every and not said & every and self._wrong(axis, text, every, sure):
+                return f"credits it to {_list(said)}, but its inputs are for {_list(every)}"
         return None
 
     def label_problem(self, label, fact):

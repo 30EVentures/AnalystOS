@@ -3,6 +3,10 @@
 _This is the changelog. "Devlog" and "changelog" name the same document here —_
 _see `devlog/1` in `packages/shiplog/SPEC.md` if that reads like it needs reconciling._
 
+## 2027-01-02
+
+- Merge pull request #144 from 30EVentures/slice-163-unclear-owner ([`8533cea80885`](https://github.com/30EVentures/analystos/commit/8533cea808851e78fc0f3e0b93a311bdec094af7))
+
 ## 2026-12-31
 
 - Merge pull request #143 from 30EVentures/slice-161-whose-number ([`98064996826c`](https://github.com/30EVentures/analystos/commit/98064996826c89f3c56ca9f69b74f0e36ac07211))

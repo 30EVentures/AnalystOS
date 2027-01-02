@@ -40,7 +40,7 @@ from reportlab.platypus.tableofcontents import TableOfContents
 from reportlab.graphics.shapes import Circle, Drawing, Line, Rect, String
 
 from analystos.l4 import house
-from analystos.l4.basis import basis_text
+from analystos.l4.basis import UNCLEAR, basis_text
 from analystos.l4.charts import columns, line_range, needs_rows
 from analystos.l4.headings import GAPS_HEADING, OUTLOOK_HEADING, QUESTIONS_HEADING, WATCH_HEADING
 from analystos.l4.report_data import all_figures, changes, cited_figures, figure_row, method, prepared, timeline
@@ -152,7 +152,7 @@ _STYLES = {
     "hash": ParagraphStyle("hash", fontName="IBMPlexMono", fontSize=7, leading=10, textColor=_INK_SOFT, spaceAfter=8),
 }
 
-_TAG_RE = re.compile(r"\[(GUIDANCE|PROJECTED|NON-GAAP|FROM IMAGE)\]")
+_TAG_RE = re.compile(r"\[(GUIDANCE|PROJECTED|NON-GAAP|FROM IMAGE|UNCLEAR WHICH)\]")
 _TAG_COLOR = _INTERP.hexval()[2:]  # "#RRGGBB" -> "RRGGBB", reportlab's own hex form
 _VERIFIED_HEX = _VERIFIED.hexval()[2:]
 
@@ -177,7 +177,8 @@ def _substitute_pdf(text, segments, source_hash, currency_unit, footnote_number,
         h_tag = f" [{horizon.upper()}]" if horizon in _FORWARD_HORIZONS else ""
         g_tag = " [NON-GAAP]" if segment.get("gaap_status") == "non_gaap" else ""
         i_tag = " [FROM IMAGE]" if segment.get("source") == "image" else ""
-        return f"{rendered}{h_tag}{g_tag}{i_tag}\u00a0⟦#{n}⟧"
+        u_tag = f" [{UNCLEAR.upper()}]" if segment.get("attribution") == "unresolved" else ""
+        return f"{rendered}{h_tag}{g_tag}{i_tag}{u_tag}\u00a0⟦#{n}⟧"
 
     return _PLACEHOLDER_RE.sub(_sub, plain(text))
 

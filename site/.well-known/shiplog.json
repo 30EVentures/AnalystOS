@@ -2,8 +2,27 @@
   "shipped": "1",
   "source": "repo/analystos",
   "org": "org/analystos",
-  "generated": "2026-12-31T22:10:51.892Z",
+  "generated": "2027-01-02T18:07:26.206Z",
   "entries": [
+    {
+      "id": "ship/analystos/8533cea80885",
+      "repo": "repo/analystos",
+      "at": "2027-01-02T13:07:18-05:00",
+      "kind": "feature",
+      "title": "Merge pull request #144 from 30EVentures/slice-163-unclear-owner",
+      "by": [
+        "person/30e-founder"
+      ],
+      "asserted": "2027-01-02",
+      "assertedBy": "agent/analystos-ci",
+      "visibility": "public",
+      "detail": "Slices 162 and 163: whose number it is in ordinary sentences, and \"can't tell\"",
+      "refs": {
+        "commit": "8533cea808851e78fc0f3e0b93a311bdec094af7",
+        "pr": "https://github.com/30EVentures/analystos/pull/144"
+      },
+      "digest": "e02520e4dbcebbb9cf354b1e8ea19c4f3fbafde48a7a936e7028f280d915071c"
+    },
     {
       "id": "ship/analystos/98064996826c",
       "repo": "repo/analystos",

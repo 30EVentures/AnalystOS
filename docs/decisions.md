@@ -4084,3 +4084,48 @@ warning. Everywear's agent proposed the case, and the owner asked for it to be f
   probe of 34 true claims had 2 more wrongly marked. All three were then fixed, with some of the misses, and have tests; no
   third blind set was run, so the figures to quote are the second test's. Unclear claims and swaps are still missed.
 - **A fault from slice 162 was fixed on the way**: in "had 15. Pike passed", "Pike" was taken for a unit and lost as a name.
+
+## Slice 164 - a length is not millions (2027-01-02)
+
+"5,000 mm" on a tent was refused at 5,000 and accepted at five billion, and "6.8 m" was refused outright. Found by an
+independent tester while measuring slice 162; it was live. Replaces two rules of slice 159: that one "mm" outside a bare
+"Width: 200 mm" line makes every "mm" a million, and that "m" is always a million.
+
+- **A million needs evidence, as a length does.** A currency, a money word, a counted thing or a declared scale on one side; the
+  words beside the number, its row or its heading on the other. Before, million was what was left when nothing was said.
+- **With neither, or with both, the figure is left out.** "Reach: 5m", "Phase two: 45mm" and "Revenue width: 5 mm" are
+  refused at both sizes. A missing figure is a smaller fault than one a million times out.
+- **Each number is judged where it is printed**, so a report may have "$5 mm" of sales and a plate 5 mm thick. A quote that fits
+  both places ("5 mm") is refused.
+- **Evidence must be attached to the number.** The first version took a word near the number for proof. An independent review on 66 documents of
+  its own (265 figures) counted 14 sizes wrong against 111 on main and no money wrong, but its attacks found money read as a length, which main
+  never did: "Cable | 45 m" in a segment table, "Elevation Partners | 45m", "Cheque: 12 mm". And lengths still became millions: "The bridge spans
+  420 m and cost $86m". Now the word must lead up to the number or follow it, and a clause that also speaks of trade is left out.
+- **The noun after the number can belong to either reading.** A second review, on 74 fresh documents (360 figures), counted 2 of 222 sizes wrong
+  (main: 164) and no money wrong, and of 426 true comparisons 16 refused (main: 222) with none of 768 wrong-product claims accepted. But its attacks read money as lengths
+  again: "our 26m panel of registered members", "4m wire transfers", "Altitude | Seed | 12m". An "m" touching its number is how millions are written, so a noun
+  after it no longer makes it a length, save a few ("10m hose") that end the phrase. The other way, "the loan paid for a 28m yacht" and "sales of 20 mm pavers" were millions;
+  a thing that is measured, not a sum, now leaves the figure out. So does a round "4000K" without money or a count.
+- **A third review, on 61 fresh documents (355 figures):** sizes 71 right, 103 left out, 5 wrong (main: 0, 76 and 103); money 168 right, 8 left out, none wrong
+  (main: 174, 2, 0). True lengths refused in comparisons: 18 of 100 (main: all 100); wrong product accepted: 0 of 156. The five ("joints at 6 m centres", "77 K",
+  "4.2 K", "3,000K and 4,000K versions", "4,000K" under "Colour") and four attack lines that main had left out ("sold 18m yachts", "nine 60 m wells") were closed after it, so those
+  numbers describe the version before. On its attacks no figure is now wrong that main had not wrong. That last edit has had no review of its own.
+- **Things are weaker evidence than measures.** "Length" and "height" decide on their own. "Cable" and "depth" are also a segment and an order
+  book's, so as labels they count only on a product sheet: no money words, and a weight or a plain length printed too.
+- **A whole table row of lengths is credited to the right product.** `Owners._number_spots` (slice 161) looked for the claimed
+  number only at the size the reader gives it, so 520 was not found in "520 mm" (read as 520 million) and the first number of the row was taken.
+  From "Width | 680 mm | 520 mm", Heron's width was accepted as 520 and Kestrel's true 520 refused; live for "mm" since slice 161, and this slice
+  would have added "m". It now also compares the digits as printed: `printed = float(number.group(2).replace(",", ""))`. Measured for
+  right and wrong product, with a number printed twice: grams and dollars were right before, mm and m are right after. Dividing by
+  a million was tried first and dropped, because it could match an unrelated number in the row.
+- **The other short units are left out in doubt:** "3000K" on a lamp, "18K gold", "4K video", "64 b", a "12 B" packet. "10K gold coins" may be ten
+  thousand coins, so "K" is read as printed only after "Colour temperature:".
+  "bn", "mn", "mln" and "tn" are no physical unit and are unchanged.
+- **A declared scale still governs.** A length in a text "in millions" is left out, as in slice 159.
+- **The price:** a bare "mm" or "b" with no money word near it ("The pipeline stands at 90mm") used to be read as millions and is now left out.
+- **Earlier seals that now fail:** those that sealed a plain length as millions. Where the text leaves it open the seal verifier still supports the
+  millions, so that true earlier seals hold; only the analyzer leaves such a figure out.
+- **Known gaps.** A money word in the same clause still makes a size of a length: "The fee rises once excavation passes 6m", "Extra cost for 8mm: £14", "Sales of 45mm units fell".
+  Main reads these the same way. Telling them apart needs grammar, not word lists. Two products described in prose with one verb ("Stickfast tape is 48 mm wide. Gripwell tape is 36 mm wide.") can still be confused, as with
+  grams. The consulting pack has its own number reader, which still takes "6.8 m" as millions. It is a word list, so a length said in
+  other words is left out. "45m" as minutes is left out.

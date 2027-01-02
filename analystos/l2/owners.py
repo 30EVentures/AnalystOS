@@ -600,8 +600,9 @@ class Owners:
             first = offset if first is None else first
             if value is None or number.value is None:
                 continue
-            for size in (1, 1e3, 1e5, 1e6, 1e7, 1e9, 1e12):
-                if abs(abs(number.value) * size - abs(value)) <= 1e-6 * max(1.0, abs(value)):
+            printed = float(number.group(2).replace(",", ""))  # "5.2 m" is read as millions, and is 5.2 as a length
+            for size in (printed, *(abs(number.value) * k for k in (1, 1e3, 1e5, 1e6, 1e7, 1e9, 1e12))):
+                if abs(size - abs(value)) <= 1e-6 * max(1.0, abs(value)):
                     spots.add(offset)
         return spots or {start if first is None else first}
 

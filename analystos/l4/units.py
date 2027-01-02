@@ -18,7 +18,7 @@ import re
 
 # One canonical name per unit, then its spellings. "mm" can only match where the
 # verifier read it as a length: as million, the value would not equal the number beside it.
-# Left out on purpose: "in" (a word), "m" (always read as million), "min" (also "minimum"), a bare "degrees" (of which scale?), and
+# So can "m", and never in brackets ("Revenue (m)"). Left out on purpose: "in" (a word), "min" (also "minimum"), a bare "degrees" (of which scale?), and
 # basis/percentage points, which the reports already word for themselves.
 _UNITS = """
 gram: g gram grams gm gms gramme grammes
@@ -37,7 +37,7 @@ day: day days
 week: week weeks
 month: month months
 year: yr yrs year years
-metre: metre metres meter meters
+metre: m metre metres meter meters
 centimetre: cm centimetre centimetres centimeter centimeters
 millimetre: mm millimetre millimetres millimeter millimeters
 kilometre: km kms kilometre kilometres kilometer kilometers
@@ -144,7 +144,7 @@ _NEXT_LABEL_RE = re.compile(r"[^.,;:=|\t\n\r\d]*[:=]\s*[$€£]?\d")
 _NEXT_CELL_RE = re.compile(rf"[ \xa0]*[|\t]\s*[$€£]?\d[\d.,]*{_GAP}({_WORD})?")
 # "Weight (g): 200": the bracket belongs to the label right before this number.
 _BRACKET_RE = re.compile(rf"\w[ \t\xa0]+[(\[](?:in )?({_WORD}(?:/{_WORD})?)[)\]][ \t\xa0:=|]*$")
-_NOT_IN_BRACKETS = {"s", "h", "L", "l", "W", "J", "V", "N"}
+_NOT_IN_BRACKETS = {"m", "s", "h", "L", "l", "W", "J", "V", "N"}
 _SCALE = {"thousand": 1e3, "million": 1e6, "billion": 1e9}
 
 

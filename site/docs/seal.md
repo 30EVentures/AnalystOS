@@ -174,7 +174,7 @@ reads; unknown extra properties are allowed and ignored.
     letters are a scale word, or a unit or currency code on the list below this
     section (`200g`, `12.5x`, `25bps`). So `2024E` gives no number, and
     never `202`. The section below gives the exceptions: money, a declared
-    scale, and `mm`, and the next one how sizes are found. The document's *declared scale* is the
+    scale, and short units, and the next one how sizes are found. The document's *declared scale* is the
     largest a heading in the text declares, else 1. A quote's `value`, and each
     calculation operand's value (`citation[i]` is operand `i`; a `percent_of_total`
     total is the citation after the operands), must equal one of those numbers at the
@@ -210,13 +210,7 @@ pt pts pct percent usd eur gbp cad aud chf jpy 円 元 원`
 - *Declared scale:* where the text declares one, only a rate or a currency code may touch a number. In
   `1,842d` and `1,842in 2023` the letters are a footnote or the next word.
 - *Footnote marks:* superscript letters and digits, and circled numbers, do not count as letters.
-- *`mm`* multiplies nothing when the text declares no scale and **every** line that
-  prints a number in `mm` (any case) is only this: an optional `overall`; one of
-  `width height diameter radius circumference wingspan wheelbase dimensions`;
-  an optional `(mm)` or `(W x H)`; `:`, `=` or `|`; then numbers, each bare or in
-  lower-case `mm`, with `| , x × / to and` or a `(W)` between them, and an optional
-  full stop, in under 400 characters. A currency sign that is not before a number, or
-  an `mm` that is not after one, anywhere else in the text cancels this.
+- *`m`, `mm`, `K` and `b`* may be lengths, kelvin, karat or bits: see "Short units" below.
 
 ### How a size is found (rule 10, since Slice 160)
 
@@ -236,7 +230,7 @@ pt pts pct percent usd eur gbp cad aud chf jpy 円 元 원`
   separator (`1.234,56`, `1.2.3`), an apostrophe group (`1'234`), and groups split by a no-break or thin space, or by a
   space when a size word follows (`NOK 1 234 million`); fractions (`5 1/8%`) and powers (`5 x 10^8`). A quote of only
   such a number's digits is not read either.
-- *Not certain:* `350m` where the words near it speak of depth or distance, or of neither money nor a count; an amount with a `$` of seven or
+- *Not certain:* a short unit with no evidence, or with both kinds (see "Short units"); an amount with a `$` of seven or
   more digits, or of five ending in `000`, under a scale of millions; `6.118` where the text writes thousands with a full stop, or declares thousands; and any bare amount if a heading names a size in words not listed here.
 - *`negative $12 million`* and `was minus $12 million` are below zero.
 - *A heading* declares a size as: `in [currency] thousands/millions/billions/trillions/crore/lakhs`; `in 000s`;
@@ -248,6 +242,33 @@ pt pts pct percent usd eur gbp cad aud chf jpy 円 元 원`
 - *A row* that declares its own size (`Revenue (£m) | 200`) uses that one.
 - *A citation that stops before the size word* has the text's size: `Revenue: 50` from `Revenue: 50 million`
   is 50 million. Where the text prints the same digits both with and without a size word, either is supported.
+
+### Short units that are also sizes (rule 10, since Slice 164)
+
+`mm` and `m` are million in finance and a length on a label; `K` is also kelvin and karat, and `b` bits. Each number printed
+with one is judged where the text prints it, never by the citation. The word lists are in `seal_verify.py`, from
+`LENGTH_NAMES` on; the first of these that applies decides:
+
+1. *A size:* a currency beside it (`$5 mm`, `5mm EUR`), or the plural of a counted thing right after it (`2.1m users`).
+2. *As printed,* when it is marked as a length: after it `long`, `wide`, `tall`, `high`, `deep`, `thick`, `in diameter`, `above sea level`,
+   `x 3 m`; or before it, at most four words away, or as its row or column heading, one of the names listed here. If
+   the same clause or heading also has a money word, it is not certain.
+3. *As printed,* where there is no money word near and none in the whole text: an area or speed (`120 m²`, `5 m/s`), or a thing with a length
+   (`rope`, `cable`, `depth`, `range`), if a space comes before the unit or the text also prints a weight or the like. Otherwise not certain.
+4. *A size:* a money word, or for `m` touching its number a counted thing, near it.
+5. *As printed:* any other `mm`, where the text has no money word and no `mm` that is a size, and prints another length or a weight.
+6. Otherwise not certain; but where the text declares a scale, `mm` and `b` are sizes.
+
+A capital `M` is a length only by rule 2, or where the whole line is in capitals. `K` is as printed for a colour temperature or beside `gold`; else a thousand.
+`b` is a size with a count near it or a money word anywhere in the text, and `B` always is, except beside words such as `packet` or `memory`.
+In a text that declares a scale, a length is not certain.
+A number taken as printed supports only the value of its digits, and nothing if the citation adds a `$`, a size word or another unit to it.
+Where one text prints the same digits both ways, the citation's own place decides; if it fits both, it is not certain.
+
+<!-- length names -->
+`length`, `width`, `height`, `breadth`, `diameter`, `radius`, `circumference`, `perimeter`, `wingspan`, `wheelbase`, `dimensions`,
+`altitude`, `elevation`, `wavelength`, `hydrostatic head`, `water column`, `waterproof rating`, `waterproof to`
+<!-- length names -->
 
 A record may also carry `shown_as` and `inputs_shown_as`: the unit the report printed. They are sealed with
 the record but no rule above checks them.

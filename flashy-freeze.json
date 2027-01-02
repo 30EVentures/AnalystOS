@@ -298,6 +298,15 @@
     "file changed: docs/seal.md",
     "file changed: site/docs/seal.md"
    ]
+  },
+  {
+   "date": "2027-01-02",
+   "reason": "Slice 164: lengths in mm and m are not read as millions (seal_verify.py, docs)",
+   "moved": [
+    "file changed: analystos/l4/seal_verify.py",
+    "file changed: docs/seal.md",
+    "file changed: site/docs/seal.md"
+   ]
   }
  ],
  "files": {
@@ -328,7 +337,7 @@
   "analystos/api_v1/audit.py": "2fdccaca6360d550a727bd59bc92e7f24eada853abaaf30acc0a5a665fc9ac75",
   "analystos/l4/seal.py": "2f3a9b951a1d006f0aefbc5ad75f8b6322ac69a787e2016f97881184014b3250",
   "analystos/l4/seal_schema.py": "a817693c37951186f39298d948ce777eb00a6b2df6cfc2918d840e1894c393b1",
-  "analystos/l4/seal_verify.py": "9eb3a5f1f4172ee795ef52f84ab213d1105bfe740fe4ed32dce926749bf2060a",
+  "analystos/l4/seal_verify.py": "36a3ebc5b057bc5610f0ddd5342ea4d8e63652cdea496509589d2932cff4b0dd",
   "analystos/l4/acceptance.py": "44d047c9dcdf4b1166b66a81ec83997e1ea35e7501dd837dc0685facb22b8cd3",
   "tools/build_flashyos_handshake.py": "f7a3867c99dad7da050643824cfe089a9d3c3ef0c296700a09ad0e4b8cf9d8a1",
   "tools/build_conformance_corpus.py": "eebf6659b48b666a8bc5bf1e34ccb8a711ac5cc447f6e753ed5968e046f578f0",
@@ -342,12 +351,12 @@
   "tools/flashy_freeze.py": "295d68958126d096121a49153f5f5e27278165104c7a165404d9950f6d96b0b7",
   "docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "docs/mesh-identity.md": "62b3fee3e63c4a11b8d04471752ed3850703461bb3c55b0e74e6297575ffdc7e",
-  "docs/seal.md": "e8bb4427c946a62fce55ac8fc2ea849297c6f8a5b567dbf71d3b94a45a1f8fcb",
+  "docs/seal.md": "f46f664df5d4567e55c33c29daf58c76d36ac66bcc822c2d3f7d302ea76fd9be",
   "docs/flashyos-alignment-2026-09-25.md": "7c37b13892e9484e2088a7e102bb7772796e8a647c99f3ab4426e5a7e995b28c",
   "docs/flashyos-spec-notes-2026-09-25.md": "6aa7571b231840bc494f0c6f6568b1a7716dcabf52152e2f3ef89979160d2479",
   "site/docs/aao.md": "25bd9ea1290feb4798b6088c866257b3f8dbf3be94d2470f0340723c37d8dede",
   "site/docs/mesh-identity.md": "62b3fee3e63c4a11b8d04471752ed3850703461bb3c55b0e74e6297575ffdc7e",
-  "site/docs/seal.md": "e8bb4427c946a62fce55ac8fc2ea849297c6f8a5b567dbf71d3b94a45a1f8fcb"
+  "site/docs/seal.md": "f46f664df5d4567e55c33c29daf58c76d36ac66bcc822c2d3f7d302ea76fd9be"
  },
  "dirs": {
   "analystos/aao": {
@@ -462,6 +471,8 @@
   "site/.well-known/shiplog.json": {
    "header": "d027ee66d402759db0e080f961c4c9802debd1606ded04b80e5189d0307ec19c",
    "entries": [
+    "3cba2802a7c76407d834906570aeb5872759556ebab723bf2f8813633e53180c",
+    "4a6886861c4e032e11b0ebe66b58e9aea22e5bf7c58aa64f657168ae0e56491d",
     "5d76d581065c6243dbb7ebd82f6230e1f19bfdcfa7ca36ccdf88e2bb7ddf3215",
     "aa662c09e309fb86698ca548a521336a66fbf282597e69012a284db267126412",
     "24a9a601fad61fe4ec7aa9cf11d5373dd2e37ae19c40bdef5c7193a9848201b0",
@@ -543,6 +554,8 @@
   "site/.well-known/devlog.fragment.json": {
    "header": "d886f7a3673fea53108860ea0b534e19eb316d0b88e9307c19462103169954ae",
    "entries": [
+    "ab25250408548b93761e0741b762e23349e6716bfed867b811bed73d3ac31f56",
+    "9d3d38aa250b79b763d4dfe320dcc9895d46af67a71f2234b3433115d51f1a4c",
     "3416d0e5f8b8ccfa5b188532bb25f121d3763056aab5c7358674e10a97b686b2",
     "3f15ade541ec5d4f92c96e135014200ac95a23bda17a29595378c7ff9aabdef2",
     "20af634a6742f3744a7410ef8cd048d72716f5feadb7505f52a467640071509b",

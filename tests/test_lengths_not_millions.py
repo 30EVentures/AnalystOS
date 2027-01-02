@@ -1,0 +1,171 @@
+"""Slice 164 - "5,000 mm" is a length, not five billion; a million needs evidence of its own."""
+
+import time
+import unittest
+
+from analystos.l4 import measure, seal_verify
+from analystos.l4.export import display_value
+from analystos.l4.seal_verify import detect_scale, document_classes, supported_values, value_supported
+from tests.test_attached_units import segment, verified
+
+M = 1e6
+TENT = "The tent groundsheet is rated to a hydrostatic head of 5,000 mm. The pole is 6.8 m long."
+
+
+def sure(document, citation=None):
+    """The values the analyzer may accept for ``citation``."""
+    scale = detect_scale(document)
+    return [v for v, certain in supported_values(citation or document, scale, document_classes(document)) if certain]
+
+
+def sealed(document, citation, value):
+    return value_supported(value, citation, detect_scale(document), document_classes(document))
+
+
+class TentTest(unittest.TestCase):
+    """The document the fault was found on."""
+
+    def accepts(self, citation, value, document=TENT):
+        return [s["value"] for s in verified(document, segment(exact_text=citation, value=value))]
+
+    def test_lengths_are_accepted_as_printed(self):
+        for citation, value in [("5,000 mm", 5000), ("5,000", 5000), ("a hydrostatic head of 5,000 mm", 5000), (TENT.split(". ")[0], 5000),
+                                ("6.8 m", 6.8), ("The pole is 6.8 m long", 6.8), ("6.8", 6.8)]:
+            with self.subTest(citation=citation):
+                self.assertEqual(self.accepts(citation, value), [value])
+                self.assertTrue(sealed(TENT, citation, value))
+
+    def test_and_never_a_million_times_larger(self):
+        for citation, value in [("5,000 mm", 5e9), ("5,000", 5e9), ("6.8 m", 6.8e6), ("6.8", 6.8e6)]:
+            with self.subTest(citation=citation):
+                self.assertEqual(self.accepts(citation, value), [])
+                self.assertFalse(sealed(TENT, citation, value))
+
+    def test_the_length_is_shown_with_its_unit(self):
+        for citation, value, shown in [("6.8 m", 6.8, "6.8 m"), ("5,000 mm", 5000, "5,000 mm"), ("The pole is 6.8 m long", 6.8, "6.8 m")]:
+            facts = verified(TENT, segment(exact_text=citation, value=value))
+            self.assertEqual([display_value(f) for f in facts], [shown])
+
+
+class EvidenceTest(unittest.TestCase):
+    def test_lengths_read_at_face_value(self):
+        for line, value in [
+            ("Width: 200 mm", 200), ("They are 5mm wide", 5), ("Length: 5 m", 5), ("LENGTH: 6.8 M", 6.8), ("WIDTH: 200 MM", 200),
+            ("Packed length 1.5m", 1.5), ("The mast reaches a height of 12 m.", 12), ("A 12 m tall mast", 12), ("Rope: 60 m", 60),
+            ("Waterproof rating: 10,000 mm", 10000), ("Supplied with a 3 m cable", 3), ("Water resistant to 50 m", 50),
+            ("The bridge is 120 m long and carries vehicles", 120), ("The peak is 4,810 m above sea level", 4810), ("Depth: 90 mm", 90),
+            ("Floor area: 120 m\u00b2", 120), ("Top speed: 5 m/s", 5), ("Equipment length: 5 m", 5), ("Price: $200 (pole length 2.5 m)", 2.5),
+            ("Notes: the 5 m long pole folds flat", 5), ("Battery life: 10 hours, width 30 mm", 30),
+        ]:
+            with self.subTest(line=line):
+                self.assertIn(value, sure(f"Label A\n{line}\n", line))
+                self.assertFalse([v for v in sure(f"Label A\n{line}\n", line) if v >= 1e5])
+
+    def test_ranges_and_dimensions(self):
+        for line, values in [("Strap length: 20-30 mm", [20, 30]), ("Dimensions: 200 x 100 x 50 mm", [200, 100, 50]), ("Dimensions: 2 m x 3 m", [2, 3]),
+                             ("The pole is between 1.2 and 2.4 m long", [1.2, 2.4]), ("It is 5 to 10 mm thick", [5, 10])]:
+            with self.subTest(line=line):
+                self.assertEqual(sure(f"Label A\n{line}\n", line), values)
+
+    def test_tables_say_it_in_the_row_or_the_heading(self):
+        table = "Product | Pole length | Waterproof rating | Price\nHeron | 6.8 m | 5,000 mm | $320\nKestrel | 5.2 m | 3,000 mm | $280\n"
+        for citation, value in [("6.8 m", 6.8), ("5,000 mm", 5000), ("3,000 mm", 3000), ("$320", 320)]:
+            self.assertEqual(sure(table, citation), [value])
+        table = "Field | Heron | Kestrel\nHeight | 1.2 m | 1.1 m\nWidth | 900 mm | 850 mm\n"
+        for citation, value in [("1.2 m", 1.2), ("850 mm", 850)]:
+            self.assertEqual(sure(table, citation), [value])
+
+    def test_mm_on_a_product_sheet_needs_no_length_word(self):
+        sheet = "Camera lens\nFilter thread: 82 mm\nFocal length: 50 mm\nWeight: 480 g\nHood: 67 mm\n"
+        for citation, value in [("Filter thread: 82 mm", 82), ("Hood: 67 mm", 67), ("67", 67)]:
+            self.assertEqual(sure(sheet, citation), [value])
+
+    def test_millions_stay_millions(self):
+        for line, value in [
+            ("$5 mm", 5 * M), ("Revenue was $5 mm", 5 * M), ("revenue of 6.8m", 6.8 * M), ("Revenue: 5mm", 5 * M), ("EBITDA of 45mm", 45 * M),
+            ("Monthly users reached 2.1m", 2.1 * M), ("5m shares were issued", 5 * M), ("Downloads: 5m", 5 * M), ("The fund raised 5mm", 5 * M),
+            ("Synergies of 45mm", 45 * M), ("USD 50m", 50 * M), ("\u20ac5m", 5 * M), ("The app reached a height of 12m users", 12 * M), ("5mm EUR", 5 * M),
+            ("Length of 5m pounds", 5 * M), ("Profit rose to 12 m", 12 * M), ("Revenue of 5b", 5e9), ("Market cap 45mm", 45 * M),
+        ]:
+            with self.subTest(line=line):
+                self.assertEqual(sure(f"Update\n{line}\n", line), [value])
+
+    def test_a_declared_scale_is_unchanged(self):
+        for document, citation, value in [("$ in mm | 2026\nRevenue | 45.2\n", "45.2", 45.2 * M), ("(in millions)\nRevenue was 45mm in the year.\n", "45mm", 45 * M)]:
+            self.assertEqual(sure(document, citation), [value])
+
+    def test_a_length_under_a_declared_scale_is_left_out(self):
+        for line in ["The tunnel is 350 m long.", "The plate is 5 mm thick.", "Plate width: 5 mm"]:
+            self.assertEqual(sure(f"In millions of U.S. dollars\nRevenue was $1,842.\n{line}\n", line), [])
+
+    def test_no_evidence_or_both_is_refused_at_either_size(self):
+        for line in ["Reach: 5m", "Phase two: 45mm", "Run time: 45m", "Swim 50m a day", "Battery life: 10 hours, range unknown, mode two 30m", "Revenue width: 5 mm",
+                     "Class B tranche thickness: 5mm", "Market depth: 5mm high", "Capacity: 64 b", "FIGURE TWO: 60 M", "Up 3m from the prior year", "The walkway is 3 m from the wall"]:
+            with self.subTest(line=line):
+                self.assertFalse([v for v in sure(f"Update\n{line}\n", line) if v not in (10,)])
+
+    def test_a_finance_document_needs_more_than_a_thing_that_may_be_a_business(self):
+        # "Cable" is a segment here, "depth" is an order book's
+        for line in ["Cable: 45 m", "Depth: 5mm", "Hood: 67 mm", "Range: 30 m"]:
+            self.assertEqual(sure(f"Results\nRevenue was $120m, EBITDA $30m.\n{line}\n", line), [])
+        self.assertEqual(sure("Segment | 2026\nCable | 45m\nWireless | 60m\nTotal revenue | 105m\n", "Cable | 45m"), [])
+
+
+class EachPlaceTest(unittest.TestCase):
+    def test_lengths_and_millions_in_one_document(self):
+        document = "Annual review\nRevenue was $6.8 mm.\nThe groundsheet resists a hydrostatic head of 5,000 mm.\nSales of poles were $12m.\nThe pole is 2.4 m long.\n"
+        for citation, value in [("$6.8 mm", 6.8 * M), ("5,000 mm", 5000), ("$12m", 12 * M), ("2.4 m", 2.4)]:
+            with self.subTest(citation=citation):
+                self.assertEqual(sure(document, citation), [value])
+
+    def test_the_same_digits_twice(self):
+        document = "Revenue was $5 mm in 2026.\nThe plate is 5 mm thick.\n"
+        self.assertEqual(sure(document, "Revenue was $5 mm"), [5 * M])
+        self.assertEqual(sure(document, "The plate is 5 mm thick"), [5])
+        for citation in ("5 mm", "$5 mm", "5"):  # could be either
+            self.assertEqual(sure(document, citation), [])
+        self.assertEqual(sure(document, "The plate is $5 mm thick"), [])
+
+    def test_the_quote_cannot_supply_the_evidence(self):
+        for document, citation in [(TENT, "$5,000 mm"), (TENT, "5,000 million"), (TENT, "$6.8 m"), (TENT, "a hydrostatic head of $5,000"), ("Width: 200 mm\n", "$200 mm"),
+                                   ("Market depth: $5mm\n", "Market depth: 5mm"), ("Order book depth was 5mm shares\n", "5mm")]:
+            with self.subTest(citation=citation):
+                self.assertFalse([v for v in sure(document, citation) if v != 5 * M])
+        for document, citation, value in [("Width: 5 mm\n", "Width: 5 m", 5), ("Length: 5 m\n", "Length: 5 mm", 5), (TENT, "5,000 million", 5e9), (TENT, "$5,000 mm", 5e9)]:
+            self.assertFalse(sealed(document, citation, value), citation)
+
+
+class OtherShortUnitsTest(unittest.TestCase):
+    def test_kelvin_and_karat(self):
+        for line, value in [("Colour temperature: 3000K", 3000), ("Color temperature: 2,700 K", 2700), ("Lamp 3000K", 3000), ("18K gold case", 18), ("Band: 14k gold", 14)]:
+            with self.subTest(line=line):
+                self.assertEqual(sure(f"Label\n{line}\n", line), [value])
+        for line, value in [("Revenue: 300K", 3e5), ("Salary: $18K", 18e3), ("340K users", 34e4), ("Resistor: 10k", 1e4), ("Gold sales of $18k", 18e3)]:
+            self.assertEqual(sure(f"Label\n{line}\n", line), [value])
+
+    def test_bits_and_bytes_are_not_billions(self):
+        for line in ["Capacity: 64 b", "Packet size: 12 B", "Payload: 256 b"]:
+            self.assertEqual(sure(f"Label\n{line}\n", line), [])
+        for line in ["Revenue: 12B", "Revenue: 12b", "$12 B", "12b users", "Deal value: 12B"]:
+            self.assertEqual(sure(f"Label\n{line}\n", line), [12e9])
+
+
+class SafetyTest(unittest.TestCase):
+    def test_hostile_text_is_read_in_linear_time(self):
+        for text in ["5 mm " * 20_000, "$5 mm 5 mm " * 10_000, "5 mm\n$5 mm\n" * 5_000, "width " * 20_000 + "5 mm", "5 mm x " * 20_000, "5 m | " * 20_000,
+                     "a | 5 m\n" * 10_000, "5-" * 30_000 + "5 mm", "1 m " + " " * 60_000 + "long"]:
+            with self.subTest(text=text[:12]):
+                start = time.monotonic()
+                supported_values("5 mm", 1, document_classes(text))
+                self.assertLess(time.monotonic() - start, 3)
+
+    def test_the_seal_doc_states_the_rule(self):
+        from pathlib import Path
+        doc = (Path(__file__).resolve().parents[1] / "docs" / "seal.md").read_text()
+        listed = doc.split("<!-- length names -->")[1].replace("`", " ").split(",")
+        self.assertEqual({" ".join(name.split()) for name in listed}, set(seal_verify.LENGTH_NAMES))
+        self.assertTrue(measure)
+
+
+if __name__ == "__main__":
+    unittest.main()

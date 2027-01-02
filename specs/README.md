@@ -173,3 +173,6 @@ spec folder must appear below, and every slice without one must be marked.
 | 159 | a number with its unit attached is read whole | [spec](slice-159/spec.md) |
 | 160 | every number and unit is read, and shown, as the document prints it | [spec](slice-160/spec.md) |
 | 161 | a number is credited to the product the document gives it for | [spec](slice-161/spec.md) |
+| 162 | (unrecorded gap) | none |
+| 163 | (unrecorded gap) | none |
+| 164 | a length is not millions | [spec](slice-164/spec.md) |

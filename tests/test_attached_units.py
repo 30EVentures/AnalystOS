@@ -92,8 +92,9 @@ class WholeNumberTest(unittest.TestCase):
 
 
 class LengthTest(unittest.TestCase):
-    """"mm" is million in a financial document. It is millimetres only where the document's own
-    lines say so, never on the word of the citation a model wrote."""
+    """"mm" is million in a financial document. It is millimetres only where the document itself
+    says so, never on the word of the citation a model wrote. Each number is judged where it is
+    printed since Slice 164 (``test_lengths_not_millions``)."""
 
     def reads(self, document, citation):
         classes = document_classes(document)
@@ -110,18 +111,18 @@ class LengthTest(unittest.TestCase):
 
     def test_money_and_counts_stay_millions(self):
         for line in ["Market depth: 5mm shares", "Market depth: 5mm", "Order book depth was 5mm shares", "Backlog length: 5mm", "Width: $5mm", "Width: 5mm EUR",
-                     "Depth ($): 5mm", "Width: USD 5mm", "The height of 5mm users", "Class B tranche thickness: 5mm", "Revenue: 5mm", "WIDTH: 5MM",
-                     "They are 5mm wide", "5mm long", "Depth: 5mm", "Length: 5mm", "Thickness: 5mm", "The width was 5mm."]:
+                     "Depth ($): 5mm", "Width: USD 5mm", "The height of 5mm users", "Class B tranche thickness: 5mm", "Revenue: 5mm",
+                     "Depth: 5mm", "Thickness: 5mm"]:
             with self.subTest(line=line):
                 self.assertEqual(self.reads(f"Update\n{line}\n", line), [5e6])
 
-    def test_one_money_use_of_mm_anywhere_settles_it(self):
-        for other in ["Revenue | 20mm", "Results ($mm)", "Metric ($) | 2023", "Results (in mm)", "US$ in mm", "Results (USD mm)", "Results (mm)", "Results (\u20b9 mm)", "Metric (\u20b9) | 2023"]:
+    def test_a_heading_in_mm_or_money_settles_it(self):
+        for other in ["Results ($mm)", "Metric ($) | 2023", "Results (in mm)", "US$ in mm", "Results (USD mm)", "Results (mm)", "Results (\u20b9 mm)", "Metric (\u20b9) | 2023"]:
             with self.subTest(other=other):
                 self.assertEqual(self.reads(f"{other}\nHeight | 5mm\n", "Height | 5mm"), [5e6])
 
-    def test_m_is_always_million(self):
-        for line in ["Length: 5 m", "Market depth: 5m shares", "The app reached a height of 12m users", "Adjusted EBITDA: 45m\u00b2", "SEK 45m\u00b2", "Length of 5m pounds"]:
+    def test_m_is_million_beside_money_or_a_count(self):
+        for line in ["Market depth: 5m shares", "The app reached a height of 12m users", "Adjusted EBITDA: 45m\u00b2", "SEK 45m\u00b2", "Length of 5m pounds"]:
             with self.subTest(line=line):
                 self.assertTrue(all(v >= 5e6 for v in self.reads(f"Update\n{line}\n", line)))
 
@@ -227,7 +228,7 @@ class ShownUnitTest(unittest.TestCase):
                 self.assertEqual(self.shown(citation, value), unit)
 
     def test_a_decade_a_name_and_a_million_are_not_units(self):
-        for citation, value in [("since the 1990s", 1990), ("Revenue: 5m", 5e6), ("Length: 5m", 5), ("12x leverage", 12), ("a 747s fleet", 747)]:
+        for citation, value in [("since the 1990s", 1990), ("Revenue: 5m", 5e6), ("Revenue (m): 5", 5), ("12x leverage", 12), ("a 747s fleet", 747)]:
             with self.subTest(citation=citation):
                 self.assertEqual(self.shown(citation, value), "")
 

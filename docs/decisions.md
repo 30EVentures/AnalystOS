@@ -4036,3 +4036,25 @@ document, "Label B's battery life is 8 hours" verified from Label A's line. The 
   - A period (2022 for 2023); a segment's figure called the total; which of two measures a table splits by a line of its
     own ("Operating income:" over the segments); a part named with its region when only one of the two is wrong.
   - A claim with no number ("B lasts longer"). The memo, workbook and deck do not use this path.
+
+## Slice 164 - a length is not millions (2027-01-02)
+
+"5,000 mm" on a tent was refused at 5,000 and accepted at five billion, and "6.8 m" was refused outright. Found by an
+independent tester while measuring slice 162; it was live. Replaces two rules of slice 159: that one "mm" outside a bare
+"Width: 200 mm" line makes every "mm" a million, and that "m" is always a million.
+
+- **A million needs evidence, as a length does.** A currency, a money word, a counted thing or a declared scale on one side; the
+  words beside the number, its row or its heading on the other. Before, million was what was left when nothing was said.
+- **With neither, or with both, the figure is left out.** "Reach: 5m", "Phase two: 45mm" and "Revenue width: 5 mm" are
+  refused at both sizes. A missing figure is a smaller fault than one a million times out.
+- **Each number is judged where it is printed**, so a report may have "$5 mm" of sales and a plate 5 mm thick. A quote that fits
+  both places ("5 mm") is refused.
+- **Things are weaker evidence than measures.** "Length" and "height" decide on their own. "Cable", "range" and "depth" are also
+  a segment, a target and an order book's, so they count only in a text with no money words in it.
+- **The other short units:** "3000K" on a lamp and "18K gold" are 3,000 and 18; "64 b" and a "12 B" packet are left out.
+  "bn", "mn", "mln" and "tn" are no physical unit and are unchanged.
+- **A declared scale still governs.** A length in a text "in millions" is left out, as in slice 159, never multiplied.
+- **The price:** a bare "mm" or "b" with no money word near it ("The pipeline stands at 90mm") used to be read as millions and is now left out.
+- **Earlier seals that now fail:** those that sealed a length as millions.
+- **Known gaps.** The consulting pack has its own number reader, which still takes "6.8 m" as millions. It is a word list, so a length said in
+  other words is left out. "45m" as minutes is left out.

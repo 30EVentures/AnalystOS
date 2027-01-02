@@ -4129,3 +4129,18 @@ independent tester while measuring slice 162; it was live. Replaces two rules of
   Main reads these the same way. Telling them apart needs grammar, not word lists. Two products described in prose with one verb ("Stickfast tape is 48 mm wide. Gripwell tape is 36 mm wide.") can still be confused, as with
   grams. The consulting pack has its own number reader, which still takes "6.8 m" as millions. It is a word list, so a length said in
   other words is left out. "45m" as minutes is left out.
+
+## Slice 165 - the consulting pack reads a length as a length (2027-01-02)
+
+The consulting pack accepted "6.8 m long" only as 6,800,000. Its reader sees a few quoted words and multiplies every short unit.
+
+- **One rule, not two.** `analystos/packs/short_units.py` judges the number in the client's own text with slice 164's rule
+  (`supported_values`). `find_numbers` is unchanged: it also reads the model's prose, where any number is refused anyway.
+- **Clients write "We turn over 12m".** Slice 164 leaves that open, rightly for a label, but here it would drop a client's main figures.
+  Where the rule leaves an "m" touching its number open, it is millions if the client's words around it are about money or growth and
+  nothing there is about a length. Only "m": "5mm" and "12 m" stay open.
+- **Open means refused at both sizes**, and the message tells the model to leave the figure out. Guessing was considered and dropped: a
+  figure a million times out is worse than a missing one.
+- **A length is never months.** "6.8 m" at 6.8 would otherwise have passed the months check, which accepts an "m" after the digits.
+- **The price:** "We need 15m to open two sites" and "our rival does 50m" used to be read as millions and are now left out.
+- **Left open on purpose:** "a 12m contract" and "a 7m runway" may be months.

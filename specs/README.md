@@ -176,3 +176,4 @@ spec folder must appear below, and every slice without one must be marked.
 | 162 | names that appear only in ordinary sentences | [spec](slice-162/spec.md) |
 | 163 | a number the document gives to "one" of two products is marked unclear | [spec](slice-163/spec.md) |
 | 164 | a length is not millions | [spec](slice-164/spec.md) |
+| 165 | the consulting pack reads a length as a length | [spec](slice-165/spec.md) |

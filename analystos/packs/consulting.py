@@ -28,7 +28,7 @@ from analystos.l2.prompt_safety import neutralize
 from analystos.l3.engagement import validate_engagement
 from analystos.l4.seal_verify import CURRENCY_CODES, UNIT, detect_scale, document_classes
 from analystos.l4.units import canonical as unit_name, quoted_unit as unit_printed
-from analystos.packs import work as work_products
+from analystos.packs import short_units, work as work_products
 from analystos.packs.numbers import SMALL_WORDS, find_numbers
 from analystos.models import model_name
 
@@ -615,8 +615,15 @@ def _figure_problems(figures, client_text):
                 problems.append(f"{where}: its quote cuts off the number the client wrote there "
                                 f"(quote the number with its unit and scale)")
                 ok = False
+            elif (read := short_units.read(quote, tokens[0], client_text))[0] is None:
+                problems.append(f"{where}: the client's words do not say whether {tokens[0].text.strip()!r} is a length or an "
+                                f"amount; leave this figure out")
+                ok = False
             elif fig["unit"] not in _unit_from_quote(tokens[0]):
                 problems.append(f"{where}: the quote writes {tokens[0].text.strip()!r}, which is not unit {fig['unit']}")
+                ok = False
+            elif fig["unit"] == "months" and read[1]:
+                problems.append(f"{where}: the quote states {tokens[0].text.strip()!r}, a length, not months")
                 ok = False
             elif fig["unit"] == "months" and not re.search(r"\bmonth|\bmos?\b|\dm\b|\d m\b", quote, re.IGNORECASE):
                 problems.append(f"{where}: its quote does not say months")
@@ -627,11 +634,11 @@ def _figure_problems(figures, client_text):
             elif fig["unit"] == "months" and unit_name(unit_printed({**fig, "unit": "other"})) not in ("", "m", "mo", "mos", "month"):
                 problems.append(f"{where}: the quote states {unit_printed({**fig, 'unit': 'other'})}, not months")
                 ok = False
-            elif fig["value"] != tokens[0].value:
-                problems.append(f"{where}: the quote states {tokens[0].value:g}, not {fig['value']:g}")
+            elif fig["value"] != read[0]:
+                problems.append(f"{where}: the quote states {read[0]:g}, not {fig['value']:g}")
                 ok = False
             else:
-                canonical = tokens[0].value
+                canonical = read[0]
         elif ok and basis == "computed":
             op, inputs = fig.get("operation"), fig.get("inputs")
             if op not in OPERATIONS:

@@ -63,6 +63,10 @@ class ConsultingLengthsTest(unittest.TestCase):
                 ("Profit is flat. We hit 10m last year.", "hit 10m last year", 10 * M),
                 ("The board wants growth. We want to go from 10m to 25m.", "to 25m", 25 * M),
                 ("We lose 1m a year on returns.", "lose 1m a year", M), ("We were quoted 1.5m for the new site.", "quoted 1.5m", 1.5 * M),
+                ("Cloud bill is 1.2m.", "Cloud bill is 1.2m", 1.2 * M), ("We owe the bank 4m.", "owe the bank 4m", 4 * M), ("We wrote off 4m.", "wrote off 4m", 4 * M),
+                ("Costs are up. Did 1.2m last year, hoping for 2m.", "Did 1.2m last year", 1.2 * M), ("We sold the building for 1.9m.", "building for 1.9m", 1.9 * M),
+                ("We've raised 11m so far and have 14 months of runway.", "raised 11m so far", 11 * M), ("We're a 12m business.", "a 12m business", 12 * M),
+                ("Our revenue is flat. We need 15m to open two sites.", "need 15m to open", 15 * M), ("The gap to plan is 3m in revenue.", "plan is 3m in revenue", 3 * M),
                 ("We ship 2m parcels a year.", "ship 2m parcels", 2 * M)):
             with self.subTest(quote=quote):
                 self.reads(client, quote, value)
@@ -73,7 +77,7 @@ class ConsultingLengthsTest(unittest.TestCase):
                 ("Our revenue is falling. Trucks must be under 4.5m.", "must be under 4.5m", 4.5),
                 ("Our revenue is falling. We cut 6 m poles.", "cut 6 m poles", 6), ("We have a 7m runway.", "a 7m runway", 7),
                 ("Profit is flat. The new site has a bridge of 340m.", "bridge of 340m", 340),
-                ("We store 64 b per record.", "store 64 b", 64), ("We have been on a 12m contract.", "a 12m contract", 12),
+                ("We store 64 b per record.", "store 64 b", 64), ("We have been on a 12m contract.", "a 12m contract", 12), ("Every contract is 12m long.", "contract is 12m long", 12),
                 ("The gap is 5 mm.", "gap is 5 mm", 5), ("Margins fell. The line is 340m.", "line is 340m", 340)):
             with self.subTest(quote=quote):
                 self.refused(client, quote, value, value * M, value * 1e9, says="leave this figure out")
@@ -91,6 +95,35 @@ class ConsultingLengthsTest(unittest.TestCase):
         self.assertIn("F1", by_id)
         self.assertNotIn("F3", by_id)
         self.assertIn("mixes the units", problems[0])
+
+    def test_a_length_is_not_added_to_money_or_counts(self):
+        client = "Revenue was 12m. We have 40k customers. The pole is 6.8 m long and the mast is 3 m high."
+        money, people = figure("Revenue was 12m", 12 * M), figure("40k customers", 40e3, "count", "F2")
+        pole, mast = figure("pole is 6.8 m long", 6.8, fid="F3"), figure("mast is 3 m high", 3, fid="F4")
+        for left, op, value, unit, right, ok in ((money, "sum", 12 * M + 6.8, "other", pole, False), (pole, "percent_of_total", 6.8 / 12e4, "percent", money, False),
+                                                 (people, "sum", 40006.8, "count", {**pole, "unit": "count"}, False), (pole, "sum", 9.8, "other", mast, True),
+                                                 (money, "ratio", 12 * M / 6.8, "other", pole, True)):
+            total = {"id": "F9", "label": "total", "value": value, "unit": unit, "basis": "computed", "operation": op, "inputs": [left["id"], right["id"]]}
+            problems, by_id = _figure_problems([left, right, total], client)
+            with self.subTest(op=op, left=left["quote"]):
+                self.assertEqual("F9" in by_id, ok, problems)
+
+    def test_a_length_beside_words_of_trade_is_not_millions(self):
+        for client, quote, value in (
+                ("Revenue is flat. We sold 500m of ribbon.", "sold 500m of ribbon", 500), ("We paid for 50m of decking.", "paid for 50m of decking", 50),
+                ("Sales of 3m poles are up.", "Sales of 3m poles", 3), ("The new sales counter is 4m.", "sales counter is 4m", 4),
+                ("Our market stall is 3m.", "market stall is 3m", 3), ("The river bank is 4m.", "river bank is 4m", 4),
+                ("Revenue is flat. Our drones go up to 120m.", "go up to 120m", 120), ("Nursery with revenue of 900k. Our bamboo grows 3m a year.", "grows 3m a year", 3),
+                ("Sales are down. Customers want 3m.", "Customers want 3m", 3), ("Our profits come from 6m boats.", "come from 6m boats", 6),
+                ("We charge extra for 2m parcels.", "extra for 2m parcels", 2), ("Revenue is flat. We hit a 9m high in 2024.", "hit a 9m high", 9)):
+            with self.subTest(quote=quote):
+                self.refused(client, quote, value * M)
+        for client, quote, value in (("Most popular is the couch to 5k.", "couch to 5k", 5), ("Customers want us to shoot in 4k now.", "shoot in 4k", 4)):
+            self.refused(client, quote, value * 1e3)
+
+    def test_a_quote_over_a_line_break(self):
+        for client, quote in (("We turn over\n12m a year.", "turn over 12m"), ("We turn over\n12m a year.", "turn over\n12m"), ("We turn over 12m a\nyear.", "turn over 12m a year")):
+            self.reads(client, quote, 12 * M)
 
     def test_bullets_are_read_one_at_a_time(self):
         client = "- We turn over 12m\n- Our gate is 4m\n- Revenue: 9m"

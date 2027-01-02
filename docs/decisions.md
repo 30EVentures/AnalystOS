@@ -4137,10 +4137,15 @@ The consulting pack accepted "6.8 m long" only as 6,800,000. Its reader sees a f
 - **One rule, not two.** `analystos/packs/short_units.py` judges the number in the client's own text with slice 164's rule
   (`supported_values`). `find_numbers` is unchanged: it also reads the model's prose, where any number is refused anyway.
 - **Clients write "We turn over 12m".** Slice 164 leaves that open, rightly for a label, but here it would drop a client's main figures.
-  Where the rule leaves an "m" touching its number open, it is millions if the client's words around it are about money or growth and
-  nothing there is about a length. Only "m": "5mm" and "12 m" stay open.
+  Where the rule leaves an "m" touching its number open, it is millions if the word it belongs to is an amount ("Payroll is 2.4m", "we owe
+  the bank 4m"), or a business is growing to it. The first version only asked for a word of trade nearby; the first review showed that
+  this also made millions of "sold 500m of ribbon" and "the market stall is 3m".
+- **The shared rule is overruled towards open, never towards a size:** "500m of ribbon", "Sales of 3m poles", "couch to 5k", "a 9m high in
+  2024", "every contract is 12m long".
 - **Open means refused at both sizes**, and the message tells the model to leave the figure out. Guessing was considered and dropped: a
   figure a million times out is worse than a missing one.
-- **A length is never months.** "6.8 m" at 6.8 would otherwise have passed the months check, which accepts an "m" after the digits.
-- **The price:** "We need 15m to open two sites" and "our rival does 50m" used to be read as millions and are now left out.
-- **Left open on purpose:** "a 12m contract" and "a 7m runway" may be months.
+- **A length is never months, and is never added to or compared with a client's figure that prints no unit.** A ratio of the two is allowed.
+- **First blind review (87 texts, 402 figures, before its findings were fixed):** lengths 55 right, 78 left out, 3 wrong (before: 0, 2, 134);
+  amounts 203 right, 41 left out, 0 wrong (before: 230, 14, 0); unclear 20 of 22 refused (before: 0).
+- **Known gaps.** Amounts said loosely are left out: "New oven 3.2m", "online 2.1m", "20m loaves a year", "Lender will do 2.5m". "Sales of 12mm are
+  strong" still reads as millions. A quote with a pound or euro sign is refused, as before this slice: the pack's money unit is dollars.

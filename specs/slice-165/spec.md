@@ -18,8 +18,9 @@ Cause: `find_numbers` multiplies every "m", "mm", "k" and "b" it sees. It is giv
 1. **A short unit is judged in the client's text, by slice 164's rule**, not by a second one.
 2. **A length is worth what its digits say**, is shown with its unit, and is never months.
 3. **A client's own amounts still read.** Clients write "We turn over 12m" with no currency. Slice 164 leaves that open, because it
-   also reads product labels. Where it is open, an "m" touching its number is millions if the client's words around it are about
-   money or growth and nothing near it is a length.
+   also reads product labels. Where it is open, an "m" touching its number is millions if the word it belongs to is an amount
+   ("Payroll is", "we owe"), or a business is growing to it.
+   The reverse holds too: a word of trade is not enough ("sold 500m of ribbon", "the sales counter is 4m").
 4. **Anything still open is refused**, at either size, and the message tells the model to leave it out.
 5. Figures with a currency, and "million", "bn" and "mn", are not touched.
 
@@ -30,9 +31,9 @@ Cause: `find_numbers` multiplies every "m", "mm", "k" and "b" it sees. It is giv
 
 ## Done when
 
-- [ ] the fault above is a test that failed first and now passes, through `_figure_problems` and a whole deck spec;
-- [ ] "$5 mm", "revenue of 6.8m", "2.1m users", "turn over 12m", "from 8m to 12m" still read as millions;
-- [ ] a length is refused as months, and cannot be added to another unit;
-- [ ] an unclear figure is refused at both sizes, with a message that says what to do;
-- [ ] no golden case, sample or saved consulting run changes; full suite OK;
+- [x] the fault above is a test that failed first and now passes, through `_figure_problems` and a whole deck spec;
+- [x] "$5 mm", "revenue of 6.8m", "2.1m users", "turn over 12m", "from 8m to 12m" still read as millions;
+- [x] a length is refused as months, and cannot be added to another unit;
+- [x] an unclear figure is refused at both sizes, with a message that says what to do;
+- [x] no golden case, sample or saved consulting run changes; full suite OK;
 - [ ] an independent review on client texts written before seeing the code finds nothing blocking, and its first result is recorded.

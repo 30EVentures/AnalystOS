@@ -144,7 +144,8 @@ Method:
 Figures - this is checked by code, and content that breaks it is rejected:
 - Every number you use is a figure with an id F1, F2, ... and a basis:
   client: copy the exact words from the client's text that state it (quote),
-    and give the value at its real size (12 million is 12000000).
+    and give the value at its real size (12 million is 12000000; 6.8 m of
+    length is 6.8).
   computed: name an operation ({", ".join(OPERATIONS)}) and its input figure
     ids, all defined earlier in the list; code recomputes it. percent_of takes
     [total, percent] and gives total * percent / 100; product multiplies.
@@ -533,11 +534,27 @@ def _scaled_elsewhere(token, client_text):
     return document_classes(client_text).get(digits, {UNIT}) != {UNIT}
 
 
+_ADDS = ("sum", "average", "difference", "remainder", "growth_percent", "percent_of_total")
+
+
+def _mixes_a_length(op, inputs, by_id):
+    """True if a length is added to, or compared with, a client's figure that prints no unit: 6.8 m plus 12m of revenue."""
+    def unit(fid):
+        figure = by_id[fid]
+        if figure["basis"] == "client" and figure["unit"] in ("count", "other"):
+            return unit_name(unit_printed(figure)) or "none"
+        if figure["basis"] == "computed" and figure.get("operation") in ("sum", "average", "difference", "remainder"):
+            return unit(figure["inputs"][0])
+        return ""
+    found = {unit(x) for x in inputs}
+    return op in _ADDS and "none" in found and bool(found & {"metre", "millimetre"})
+
+
 def _units_clash(op, printed):
     """True if the units printed in the inputs' own quotes cannot go through ``op``: 180 g plus 6.5
     seconds, or anything multiplied by basis points as if they were a plain number."""
     known = {unit_name(u) for u in printed if u}
-    if op in ("sum", "average", "difference", "remainder", "growth_percent", "percent_of_total"):
+    if op in _ADDS:
         return len(known) > 1
     return op in ("product", "percent_of") and "basis-point" in known
 
@@ -656,7 +673,7 @@ def _figure_problems(figures, client_text):
                 if fig["unit"] not in derived_units(op, units):
                     problems.append(f"{where}: {op} of units {units} cannot be unit {fig['unit']}")
                     ok = False
-                elif _units_clash(op, [unit_printed(by_id[x], by_id) for x in inputs]):
+                elif _units_clash(op, [unit_printed(by_id[x], by_id) for x in inputs]) or _mixes_a_length(op, inputs, by_id):
                     problems.append(f"{where}: {op} of {inputs} mixes the units their quotes print")
                     ok = False
                 elif result is None or not math.isfinite(result) or not _close_enough(result, fig["value"]):

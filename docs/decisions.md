@@ -4036,3 +4036,51 @@ document, "Label B's battery life is 8 hours" verified from Label A's line. The 
   - A period (2022 for 2023); a segment's figure called the total; which of two measures a table splits by a line of its
     own ("Operating income:" over the segments); a part named with its region when only one of the two is wrong.
   - A claim with no number ("B lasts longer"). The memo, workbook and deck do not use this path.
+
+## Slice 162 - names that appear only in ordinary sentences (2026-12-31)
+
+Slice 161 knew a product by the heading, table or list that introduces it. "Granite has offered $31.50. Ostrava has
+offered $33.00." has none, so a claim that swapped them passed. The owner asked for that to be fixed.
+
+- **Two things must be plain before a claim is refused.** `analystos/l2/spoken.py` reads capitalised names, hyphenated ones
+  ("mid-market"), and lower-case ones that fill the same slot ("8.9 percent in the ravotinib group and 7.7 percent in the
+  enalor group"). It keeps only names the document *compares*: it gives each a figure with the same verb, preposition or
+  unit, or in contrast. And the sentence must say plainly whose the number is.
+- **Names that do something to each other are not compared**, where a sentence says so: a buyer and what it buys, a supplier
+  and its customer, "Acme's Cloud", "the operator Northmoor". The one in the document's title is left out too. This is read
+  from a list of verbs and roles, so a relation the document only implies is missed. Swaps between such names pass.
+- **A name in the number's own sentence with no number of its own is given the benefit of the doubt**, and a third name
+  nearer to the number leaves it undecided.
+- **Short and long forms are one name** ("Tempo", "Dunmore Tempo"; "Vale", "Vale of Teifi"). Slice 161 took them for two products and refused true
+  claims; its own list of "The Maple weighs" phrases is gone, since this module covers them.
+- **Kept apart from the names Slice 161 finds.** Each group is judged on its own.
+- **"It" and "Its" at the start of the next sentence** go on about the one name before. "The company", "the former" and
+  "respectively" do not, and are judged as before.
+- **Measured on documents the author had not seen**, 24 at a time, written and frozen by a separate agent. First set: 12 of
+  586 true claims refused (7 of them by Slice 161 too). After fixes, a new set: 5 of 540 true claims refused (Slice 161: 9),
+  and 84 of 147 plain swaps caught (Slice 161: 21), 14 of 49 hard ones (Slice 161: 2). The causes of those five are fixed
+  as well and have tests; no third set was written. So about four in ten plain swaps in running text still pass.
+
+## Slice 163 - a number the document gives to "one" of two products is marked unclear (2027-01-02)
+
+"We tested Moss and Fern. One lasted 8 hours and the other lasted 6." The claim "Moss lasts 8 hours" passed with no
+warning. Everywear's agent proposed the case, and the owner asked for it to be fixed.
+
+- **A third result, not a refusal.** The claim may be true, so refusing it would call a true fact false. It is kept with
+  `attribution: "unresolved"` and `attribution_names`, which are sealed with the fact, and counted apart (`unresolved`).
+- **The reader is told** by the tag "unclear which" wherever the figure shows, and by its source note. It uses the same
+  path as "from image", so the page, the PDF, tiles and tables all have it.
+- **What is read** (`analystos/l2/unclear.py`): names set side by side, then, up to eight sentences on, a clause about "one",
+  "another" or "the other" with the number in it. "One drug" counts only if the document shows the names are drugs, so
+  "one customer" and "one day" do not. If the same number stands with one of the names elsewhere, or the next sentence
+  says who it was, nothing is marked.
+- **"The other" after a single name** is no longer read as that name: a blind test had a true claim refused over it.
+- **The report writer may not settle it.** A fact worded "one of the two lasted 8 hours" cannot be written up as Moss's.
+- **Not covered:** "the former", "the first", "respectively" (the order says whose), an answer given by a later sentence
+  ("Moss was the longer-lasting"), and looser wording ("some models"). The memo, workbook and deck do not use this path.
+- **Measured by two blind tests**, each written by a separate agent before it saw the code. The first version marked 24 of 65
+  unclear claims and refused 1 of 181 true ones. After a rewrite, a second set of 30 new documents gave: 58 of 75 unclear
+  claims marked, 247 of 248 true claims accepted, 1 wrongly marked, none refused, and 74 of 81 plain swaps refused. Its extra
+  probe of 34 true claims had 2 more wrongly marked. All three were then fixed, with some of the misses, and have tests; no
+  third blind set was run, so the figures to quote are the second test's. Unclear claims and swaps are still missed.
+- **A fault from slice 162 was fixed on the way**: in "had 15. Pike passed", "Pike" was taken for a unit and lost as a name.

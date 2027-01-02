@@ -47,7 +47,7 @@ from analystos.l4.charts import (
     line_range,
     waterfall_chart_svg,
 )
-from analystos.l4.basis import FORWARD_HORIZONS, IMAGE_FOOTNOTE, basis_text
+from analystos.l4.basis import FORWARD_HORIZONS, IMAGE_FOOTNOTE, UNCLEAR, basis_text, unclear_note
 from analystos.l4.report_data import (all_figures, changes, cited_figures, figure_row, growth_ends, method,
                                       prepared, timeline)
 from analystos.l4.export import (
@@ -68,7 +68,7 @@ _PLACEHOLDER_RE = re.compile(r"\{\{(\d+)\}\}")
 # convert two-pass the [n] markers use. U+27E6/27E7 never occur in
 # financial prose and pass through html.escape untouched.
 #   guidance/projected -> a forward-looking marker
-_TAG_RE = re.compile("⟦(guidance|projected|non-gaap|image)⟧")
+_TAG_RE = re.compile("⟦(guidance|projected|non-gaap|image|unclear)⟧")
 _FORWARD_HORIZONS = FORWARD_HORIZONS
 # Our own note marker. A bracketed number in the source ("Clause [2]") is the source's text, not a note.
 NOTE_RE = re.compile("⟦#(\\d+)⟧")
@@ -225,8 +225,9 @@ def _substitute(text, segments, source_hash, currency_unit, footnote_number, foo
         # though it were the audited measure. See specs/slice-45/spec.md.
         g_tag = " ⟦non-gaap⟧" if segment.get("gaap_status") == "non_gaap" else ""
         i_tag = " ⟦image⟧" if segment.get("source") == "image" else ""
+        u_tag = " ⟦unclear⟧" if segment.get("attribution") == "unresolved" else ""
         # Whether it was quoted or calculated is said in the note itself (Slice 157).
-        return f"{rendered}{h_tag}{g_tag}{i_tag}\u00a0⟦#{n}⟧"
+        return f"{rendered}{h_tag}{g_tag}{i_tag}{u_tag}\u00a0⟦#{n}⟧"
 
     return _PLACEHOLDER_RE.sub(_sub, plain(text))
 
@@ -243,7 +244,7 @@ def _para_html(text, footnotes):
 
     def _tag(match):
         kind = match.group(1)
-        label = "from image" if kind == "image" else kind
+        label = {"image": "from image", "unclear": UNCLEAR}.get(kind, kind)
         return f'<span class="horizon-tag">{label}</span>'
 
     esc = _TAG_RE.sub(_tag, esc)
@@ -376,7 +377,8 @@ def note_text(segment, currency_unit):
         text += f" Inputs: {quoted}." if quoted else ""
     else:
         text = f"Quoted: {quoted}." if quoted else "Stated in the source document."
-    return text + (" " + IMAGE_FOOTNOTE if segment.get("source") == "image" else "")
+    text += " " + IMAGE_FOOTNOTE if segment.get("source") == "image" else ""
+    return f"{text} {unclear_note(segment)}".rstrip()
 
 
 BASIS_NOTE = ("Every figure is quoted from the source document or calculated from it and recomputed. "
